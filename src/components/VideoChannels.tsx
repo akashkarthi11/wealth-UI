@@ -1,0 +1,286 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type FormEvent, useEffect, useState } from "react";
+
+import { apiPost } from "@/lib/api";
+import { ENDPOINTS, ROUTES } from "@/lib/constants";
+import { formatDay } from "@/lib/format";
+import type { VideoChannel, VideoChannelsView } from "@/lib/types";
+import { useApi } from "@/lib/useApi";
+
+import Button from "./Button";
+import Chip from "./Chip";
+import kit from "./Kit.module.css";
+import PageHead from "./PageHead";
+import Panel from "./Panel";
+import Stack from "./Stack";
+import StateMessage from "./StateMessage";
+import { LANGUAGE_TEXT, VideoParts, dayWords, useChosenChannel } from "./VideoChannelBar";
+import styles from "./VideoChannels.module.css";
+import { weekday } from "./VideoPlan";
+
+const NOTE_MS = 6000;
+const TITLE_MAX = 80;
+const TEXT_MAX = 200;
+const WORDS_MAX = 24;
+const WORD = /^[a-z0-9 ]{2,60}$/;
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+const YOUTUBE_CHANNEL = "https://www.youtube.com/channel/";
+const NEW_CHANNEL: VideoChannel = {
+  id: "", title: "", youtubeChannelId: null, topic: "", descriptionLine: "", longTime: "17:00", shortTime: "18:00", active: true,
+  languages: ["en"], searchWords: [], longDays: [2, 5], shortDays: [3, 6],
+};
+
+const languageLine = (languages: string[]): string => {
+  const [sound, ...rest] = languages.map((code) => LANGUAGE_TEXT[code] ?? code);
+  if (!sound) return "";
+  return rest.length ? `${sound} sound, ${rest.join(" and ")} captions` : `${sound} sound`;
+};
+
+const nextVideo = (channel: VideoChannel): string =>
+  channel.nextVideoOn ? `${weekday(channel.nextVideoOn)}, ${formatDay(channel.nextVideoOn)}${channel.nextVideoAt ? ` at ${channel.nextVideoAt}` : ""}` : "None planned";
+
+function ChannelCard({ channel, onIdeas, onSettings }: { channel: VideoChannel; onIdeas: () => void; onSettings: () => void }) {
+  return (
+    <Panel title={channel.title} aside={channel.active ? undefined : <Chip tone="warn">Paused</Chip>}>
+      <dl className={styles.facts}>
+        <div><dt>Language</dt><dd>{languageLine(channel.languages)}</dd></div>
+        <div><dt>Long videos</dt><dd>{dayWords(channel.longDays, true)} at {channel.longTime}</dd></div>
+        <div><dt>Shorts</dt><dd>{dayWords(channel.shortDays, true)} at {channel.shortTime}</dd></div>
+        <div><dt>Ideas to decide</dt><dd>{channel.ideasToDecide ?? 0}</dd></div>
+        <div><dt>Next video</dt><dd>{nextVideo(channel)}</dd></div>
+        <div><dt>On YouTube</dt><dd>{channel.youtubeChannelId ? <a href={`${YOUTUBE_CHANNEL}${channel.youtubeChannelId}`} target="_blank" rel="noopener noreferrer">Open the channel</a> : "Not linked yet"}</dd></div>
+      </dl>
+      <p className={styles.actions}>
+        <Button onClick={onIdeas}>Ideas</Button>
+        <Button onClick={onSettings}>Settings</Button>
+      </p>
+    </Panel>
+  );
+}
+
+function DayPills({ label, value, onChange }: { label: string; value: number[]; onChange: (days: number[]) => void }) {
+  return (
+    <span className={`${kit.pills} ${styles.days}`} role="group" aria-label={label}>
+      {DAY_NAMES.map((name, index) => {
+        const day = index + 1;
+        const on = value.includes(day);
+        return <button key={name} type="button" className={kit.pill} aria-pressed={on} onClick={() => onChange(on ? value.filter((one) => one !== day) : [...value, day].sort((a, b) => a - b))}>{name}</button>;
+      })}
+    </span>
+  );
+}
+
+interface FormProps {
+  channel: VideoChannel;
+  busy: boolean;
+  problem: string;
+  onSave: (channel: VideoChannel) => void;
+  onCancel: () => void;
+}
+
+// One channel's settings, or a new channel. Nothing is saved until Save.
+function ChannelForm({ channel, busy, problem, onSave, onCancel }: FormProps) {
+  const [draft, setDraft] = useState<VideoChannel>(channel);
+  const [word, setWord] = useState("");
+  const [wordProblem, setWordProblem] = useState("");
+  const fresh = !channel.id;
+  const sound = draft.languages[0] ?? "en";
+  const others = Object.keys(LANGUAGE_TEXT).filter((code) => code !== sound);
+  const ready = draft.title.trim().length > 0 && draft.longDays.length > 0 && draft.shortDays.length > 0 && Boolean(draft.longTime) && Boolean(draft.shortTime);
+  const set = (change: Partial<VideoChannel>) => setDraft((now) => ({ ...now, ...change }));
+
+  function addWord() {
+    const clean = word.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!clean) return;
+    if (!WORD.test(clean)) {
+      setWordProblem("Use letters, digits and spaces only, 2 to 60 long.");
+      return;
+    }
+    if (draft.searchWords.length >= WORDS_MAX && !draft.searchWords.includes(clean)) {
+      setWordProblem(`At most ${WORDS_MAX} words.`);
+      return;
+    }
+    if (!draft.searchWords.includes(clean)) set({ searchWords: [...draft.searchWords, clean] });
+    setWord("");
+    setWordProblem("");
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !ready) return;
+    onSave({ ...draft, title: draft.title.trim(), topic: draft.topic.trim(), descriptionLine: draft.descriptionLine.trim() });
+  }
+
+  return (
+    <form onSubmit={save} noValidate>
+      <Stack>
+        <PageHead title={fresh ? "New channel" : channel.title} sub={fresh ? "Ideas are gathered for it every morning from 7:00." : "Channel settings"}>
+          <Button onClick={onCancel} disabled={busy}>Cancel</Button>
+          <Button look="primary" type="submit" disabled={busy || !ready}>{busy ? "Saving…" : fresh ? "Add channel" : "Save"}</Button>
+        </PageHead>
+        <VideoParts on="channels" />
+        {problem ? <StateMessage kind="error" text={problem} /> : null}
+
+        <Panel title="About the channel">
+          <div className={styles.form}>
+            <label className={styles.field}>
+              <span className={kit.label}>Name</span>
+              <input className={kit.input} value={draft.title} maxLength={TITLE_MAX} autoFocus={fresh} onChange={(event) => set({ title: event.target.value })} />
+            </label>
+            <label className={styles.field}>
+              <span className={kit.label}>Topic</span>
+              <input className={kit.input} value={draft.topic} maxLength={TEXT_MAX} onChange={(event) => set({ topic: event.target.value })} />
+              <small>One line. The AI reads it when it looks for ideas.</small>
+            </label>
+            <label className={styles.field}>
+              <span className={kit.label}>Language of the sound</span>
+              <select className={kit.input} value={sound} onChange={(event) => set({ languages: [event.target.value, ...draft.languages.filter((code) => code !== event.target.value)] })}>
+                {Object.entries(LANGUAGE_TEXT).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              </select>
+            </label>
+            <div className={styles.field}>
+              <span className={kit.label}>Captions and titles also in</span>
+              <span className={kit.pills} role="group" aria-label="Captions and titles also in">
+                {others.map((code) => {
+                  const on = draft.languages.includes(code);
+                  return <button key={code} type="button" className={kit.pill} aria-pressed={on} onClick={() => set({ languages: on ? draft.languages.filter((one) => one !== code) : [...draft.languages, code] })}>{LANGUAGE_TEXT[code]}</button>;
+                })}
+              </span>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="Where ideas come from">
+          <div className={`${styles.form} ${styles.one}`}>
+            <div className={styles.field}>
+              <label className={kit.label} htmlFor="channel-word">Search words</label>
+              <span className={`${kit.pills} ${styles.words}`}>
+                {draft.searchWords.map((one) => (
+                  <button key={one} type="button" className={kit.pill} aria-pressed="true" aria-label={`Remove ${one}`} onClick={() => set({ searchWords: draft.searchWords.filter((other) => other !== one) })}>{one} ×</button>
+                ))}
+                <input id="channel-word" className={kit.input} value={word} placeholder="Add a word" maxLength={60}
+                  onChange={(event) => setWord(event.target.value)} onBlur={addWord}
+                  onKeyDown={(event) => { if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addWord(); } }} />
+              </span>
+              {wordProblem ? <small data-bad="true" role="alert">{wordProblem}</small> : null}
+              <small>The app reads what people type on YouTube after each word. With no words it uses its own list of money words.</small>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="Upload days" hint="India time">
+          <div className={styles.form}>
+            <div className={styles.field}>
+              <span className={kit.label}>Long videos</span>
+              <DayPills label="Days for long videos" value={draft.longDays} onChange={(days) => set({ longDays: days })} />
+              {draft.longDays.length === 0 ? <small data-bad="true">Pick at least one day.</small> : null}
+            </div>
+            <label className={styles.field}>
+              <span className={kit.label}>Public at</span>
+              <input className={kit.input} type="time" value={draft.longTime} onChange={(event) => set({ longTime: event.target.value })} />
+            </label>
+            <div className={styles.field}>
+              <span className={kit.label}>Shorts</span>
+              <DayPills label="Days for Shorts" value={draft.shortDays} onChange={(days) => set({ shortDays: days })} />
+              {draft.shortDays.length === 0 ? <small data-bad="true">Pick at least one day.</small> : null}
+            </div>
+            <label className={styles.field}>
+              <span className={kit.label}>Public at</span>
+              <input className={kit.input} type="time" value={draft.shortTime} onChange={(event) => set({ shortTime: event.target.value })} />
+            </label>
+          </div>
+          <p className={`${kit.note} ${styles.after}`}>An approved idea gets the next free day of its kind. One video a day for a channel.</p>
+        </Panel>
+
+        <Panel title="Every description ends with">
+          <div className={`${styles.form} ${styles.one}`}>
+            <label className={styles.field}>
+              <span className={kit.label}>Fixed line</span>
+              <input className={kit.input} value={draft.descriptionLine} maxLength={TEXT_MAX} onChange={(event) => set({ descriptionLine: event.target.value })} />
+              <small>The line every video description of this channel ends with.</small>
+            </label>
+          </div>
+        </Panel>
+
+        {fresh ? null : (
+          <Panel title={channel.active ? "Pause this channel" : "This channel is paused"}>
+            <p className={kit.note}>{channel.active ? "No ideas are gathered for this channel until you turn it on again. Nothing is deleted." : "No ideas are gathered for it. Its ideas and its plan are kept."}</p>
+            <p className={styles.actions}>
+              <Button onClick={() => onSave({ ...channel, active: !channel.active })} disabled={busy}>{channel.active ? "Pause channel" : "Turn on again"}</Button>
+            </p>
+          </Panel>
+        )}
+      </Stack>
+    </form>
+  );
+}
+
+// The user's YouTube channels: each has its own ideas, upload days and numbers.
+export default function VideoChannels() {
+  const { data, loading, error, reload } = useApi<VideoChannelsView>(ENDPOINTS.videoIdeas.channels);
+  const router = useRouter();
+  const [, choose] = useChosenChannel();
+  // "" = the list, "new" = a new channel, else the id of the channel whose settings are open.
+  const [editing, setEditing] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!note) return undefined;
+    const timer = setTimeout(() => setNote(""), NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [note]);
+
+  async function save(channel: VideoChannel) {
+    setBusy(true);
+    setProblem("");
+    const result = await apiPost<VideoChannelsView>(ENDPOINTS.videoIdeas.saveChannel, { ...channel, id: channel.id || null });
+    setBusy(false);
+    if (result.ok && result.data?.savedId) {
+      setEditing("");
+      setNote(`Saved: ${channel.title}`);
+      reload();
+      return;
+    }
+    setProblem(result.ok ? result.data?.note || "It was not saved. Try again." : result.error || "It was not saved. Try again.");
+  }
+
+  if (loading && !data) return <StateMessage kind="loading" text="Reading the channels…" />;
+  if (error || !data) return <StateMessage kind="error" text={error || "The channels could not be loaded."} onRetry={reload} />;
+
+  const open = (id: string) => {
+    setProblem("");
+    setEditing(id);
+  };
+  const edited = editing === "new" ? NEW_CHANNEL : data.channels.find((channel) => channel.id === editing);
+  if (edited) {
+    return <ChannelForm key={editing} channel={edited} busy={busy} problem={problem} onSave={(channel) => void save(channel)} onCancel={() => open("")} />;
+  }
+
+  return (
+    <Stack>
+      <PageHead title="Channels" sub="Each channel has its own ideas, upload days and numbers.">
+        <Button look="primary" onClick={() => open("new")}>Add channel</Button>
+      </PageHead>
+      <VideoParts on="channels" />
+      {data.channels.length === 0 ? (
+        <Panel title="No channel yet">
+          <div className={styles.empty}>
+            <p className={kit.note}>Add your YouTube channel first. The app then gathers ideas for it every morning from 7:00.</p>
+            <Button look="primary" onClick={() => open("new")}>Add channel</Button>
+          </div>
+        </Panel>
+      ) : (
+        <div className={styles.grid}>
+          {data.channels.map((channel) => (
+            <ChannelCard key={channel.id} channel={channel} onSettings={() => open(channel.id)} onIdeas={() => { choose(channel.id); router.push(ROUTES.videoIdeas); }} />
+          ))}
+        </div>
+      )}
+      <p className={note ? kit.note : undefined} role="status">{note}</p>
+    </Stack>
+  );
+}

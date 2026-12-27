@@ -10,7 +10,7 @@ import type { VideoIdea, VideoIdeaSource, VideoIdeaTrend, VideoIdeasView } from 
 import { useApi, whenVisible } from "@/lib/useApi";
 
 import formStyles from "./AddAccountForm.module.css";
-import Button from "./Button";
+import Button, { LinkButton } from "./Button";
 import ChannelReports from "./ChannelReport";
 import Chip from "./Chip";
 import cardStyles from "./ConnectionCard.module.css";
@@ -20,8 +20,9 @@ import PageHead from "./PageHead";
 import Panel from "./Panel";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
+import { ChannelSwitch, VIDEO_CHANNELS_ROUTE, VideoParts, dayWords, useChosenChannel } from "./VideoChannelBar";
 import styles from "./VideoIdeas.module.css";
-import VideoPlan, { dayOf, freeDays, planState, planText, weekday } from "./VideoPlan";
+import VideoPlan, { type Slots, USUAL_SLOTS, dayOf, freeDays, planState, planText, weekday } from "./VideoPlan";
 
 const POLL_MS = 4000;
 const NOTE_MS = 6000;
@@ -29,7 +30,8 @@ const TITLE_MAX = 100;
 const ANGLE_MAX = 400;
 const URGENCY_TEXT = { this_week: "Best this week", this_month: "Best this month", evergreen: "Good any time" } as const;
 const FORMAT_TEXT = { long: "Long video", short: "Short" } as const;
-const SLOT_TEXT = { long: "Tuesday or Friday", short: "Wednesday or Saturday" } as const;
+// Until a channel says otherwise.
+const USUAL_DAYS = { long: [2, 5], short: [3, 6] };
 const STATUS_TEXT = { proposed: "To decide", approved: "Approved", rejected: "Rejected", expired: "Expired", built: "Video made", uploaded: "Uploaded" } as const;
 const LEVEL_TEXT = { high: "High", medium: "Medium", low: "Low" } as const;
 const LEVEL_TONE = { high: "pos", medium: "line", low: undefined } as const;
@@ -252,7 +254,7 @@ function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan }: Ide
 }
 
 // The owner's own idea: a title is enough. It goes straight to Approved, on the day picked or the next free one.
-function OwnIdeaForm({ today, busy, onAdd, onClose }: { today: string; busy: boolean; onAdd: (idea: OwnIdea) => Promise<Outcome>; onClose: () => void }) {
+function OwnIdeaForm({ today, busy, slotText, onAdd, onClose }: { today: string; busy: boolean; slotText: Record<Format, string>; onAdd: (idea: OwnIdea) => Promise<Outcome>; onClose: () => void }) {
   const [title, setTitle] = useState("");
   const [angle, setAngle] = useState("");
   const [format, setFormat] = useState<Format>("long");
@@ -290,7 +292,7 @@ function OwnIdeaForm({ today, busy, onAdd, onClose }: { today: string; busy: boo
           <input id="own-idea-day" className={formStyles.input} type="date" min={today} value={day} onChange={(event) => setDay(event.target.value)} />
         </div>
       </div>
-      <p className={formStyles.hint}>{day ? "It goes to Planned on the day you picked." : `With no day, it gets the next free ${SLOT_TEXT[format]}.`}</p>
+      <p className={formStyles.hint}>{day ? "It goes to Planned on the day you picked." : `With no day, it gets the next free ${slotText[format]}.`}</p>
       {problem ? <p className={`${cardStyles.error} ${styles.problem}`} role="alert">{problem}</p> : null}
       <div className={styles.actions}>
         <Button look="primary" type="submit" disabled={busy || !title.trim()}>Add to the plan</Button>
@@ -312,7 +314,10 @@ function lastRunLine(view: VideoIdeasView): string {
 // Video ideas for the owner's explainer channel. The AI agent proposes topics from the week's money news; each one shows the headlines it came from. The owner can add an own idea too.
 // Nothing is made or uploaded from this screen: approving only puts the idea on the plan with a day.
 export default function VideoIdeas() {
-  const { data, loading, error, reload } = useApi<VideoIdeasView>(ENDPOINTS.videoIdeas.view);
+  const [chosen, choose] = useChosenChannel();
+  // The body names the channel; none = the first one.
+  const asked = chosen ? { id: chosen } : undefined;
+  const { data, loading, error, reload } = useApi<VideoIdeasView>(ENDPOINTS.videoIdeas.view, asked);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -327,6 +332,11 @@ export default function VideoIdeas() {
     const timer = setInterval(whenVisible(reload), POLL_MS);
     return () => clearInterval(timer);
   }, [running, reload]);
+
+  // A remembered channel that is no longer the user's: back to the first one.
+  useEffect(() => {
+    if (error && chosen) choose("");
+  }, [error, chosen, choose]);
 
   // The confirmation floats over the list, so it goes away by itself.
   useEffect(() => {
@@ -356,6 +366,26 @@ export default function VideoIdeas() {
   if (loading && !data) return <StateMessage kind="loading" text="Reading the video ideas…" />;
   if (error || !data) return <StateMessage kind="error" text={error || "Video ideas could not be loaded."} onRetry={reload} />;
 
+  const channels = data.channels ?? [];
+  const channel = channels.find((one) => one.id === data.channelId) ?? null;
+  if (!channel) {
+    return (
+      <Stack>
+        <PageHead title="Video ideas" sub="Ideas are gathered for a channel." />
+        <VideoParts on="ideas" />
+        <Panel title="No channel yet">
+          <p className={kit.note}>Add your YouTube channel first. The app then gathers ideas for it every morning from 7:00.</p>
+          <p className={styles.actions}><LinkButton look="primary" href={VIDEO_CHANNELS_ROUTE}>Add channel</LinkButton></p>
+        </Panel>
+      </Stack>
+    );
+  }
+  const days = { long: channel.longDays.length ? channel.longDays : USUAL_DAYS.long, short: channel.shortDays.length ? channel.shortDays : USUAL_DAYS.short };
+  // The calendar counts weekdays from Sunday = 0.
+  const slots: Slots = channel.longDays.length || channel.shortDays.length ? { long: days.long.map((day) => day % 7), short: days.short.map((day) => day % 7) } : USUAL_SLOTS;
+  const slotText = { long: dayWords(days.long), short: dayWords(days.short) };
+  const channelBody = { id: channel.id };
+
   // The day comes from the server's answer, so the line never promises a day that was not saved.
   const plannedLine = (view: VideoIdeasView, match: (idea: VideoIdea) => boolean): string => {
     const idea = view.ideas.find((one) => one.status === "approved" && match(one));
@@ -367,7 +397,7 @@ export default function VideoIdeas() {
       decision === "approve" ? plannedLine(view, (idea) => idea.id === id) : decision === "reject" ? `Rejected: ${title}. You can bring it back from History.` : `Back in To decide: ${title}`);
   };
   const plan = (id: string, day: string) => act(ENDPOINTS.videoIdeas.decide, { id, decision: "plan", plannedOn: day }, true, (view) => plannedLine(view, (idea) => idea.id === id));
-  const add = (idea: OwnIdea) => act(ENDPOINTS.videoIdeas.add, idea, true, (view) => plannedLine(view, (one) => one.origin === "manual" && one.title === idea.title));
+  const add = (idea: OwnIdea) => act(ENDPOINTS.videoIdeas.add, { ...idea, channelId: channel.id }, true, (view) => plannedLine(view, (one) => one.origin === "manual" && one.title === idea.title));
   // Strongest trend first; an idea with no trend goes last, and a tie keeps the order the ideas came in.
   const proposed = data.ideas.filter((idea) => idea.status === "proposed").sort((a, b) => (b.trend?.score ?? -1) - (a.trend?.score ?? -1));
   const approved = data.ideas.filter((idea) => idea.status === "approved").sort((a, b) => (a.plannedOn || "9999").localeCompare(b.plannedOn || "9999"));
@@ -391,16 +421,19 @@ export default function VideoIdeas() {
     <Stack>
       <PageHead title="Video ideas" sub={data.agentReady && !running && !failed ? lastRunLine(data) : undefined}>
         <Button onClick={() => setAdding(true)} disabled={busy || adding}>Add my own</Button>
-        <Button onClick={() => void act(ENDPOINTS.videoIdeas.gather)} disabled={busy || running || !data.agentReady}>{running ? "Gathering…" : "Gather now"}</Button>
+        <Button onClick={() => void act(ENDPOINTS.videoIdeas.gather, channelBody)} disabled={busy || running || !data.agentReady || !channel.active}>{running ? "Gathering…" : "Gather now"}</Button>
       </PageHead>
+      <VideoParts on="ideas" />
+      <ChannelSwitch channels={channels} value={channel.id} onChange={(id) => { choose(id); setOpenId(""); setAdding(false); }} disabled={busy} />
+      {channel.active ? null : <StateMessage kind="empty" text="This channel is paused, so no ideas are gathered for it. Turn it on again in Channels." />}
       {data.agentReady && (running || failed) ? <StateMessage kind={running ? "loading" : "error"} text={lastRunLine(data)} /> : null}
       {actionError ? <StateMessage kind="error" text={actionError} /> : null}
       {data.agentReady ? null : <StateMessage kind="empty" text="The AI agent is not set up, so no ideas can be gathered. Add it in Connections (provider ai-agent) and turn it on. You can still add your own ideas." />}
-      {adding ? <Panel title="Add my own idea"><OwnIdeaForm today={data.today} busy={busy} onAdd={add} onClose={() => setAdding(false)} /></Panel> : null}
+      {adding ? <Panel title="Add my own idea"><OwnIdeaForm today={data.today} busy={busy} slotText={slotText} onAdd={add} onClose={() => setAdding(false)} /></Panel> : null}
 
       <ChannelReports reports={data.reports ?? []} />
 
-      <VideoPlan ideas={data.ideas} today={data.today} onOpen={openIdea} />
+      <VideoPlan ideas={data.ideas} today={data.today} onOpen={openIdea} slots={slots} />
 
       <div className={kit.pills} role="group" aria-label="Which ideas to show">
         {tabs.map((one) => (
@@ -415,7 +448,7 @@ export default function VideoIdeas() {
           <ul className={styles.rows}>
             {shown.ideas.map((idea) => (
               <Idea key={`${idea.id}:${idea.status}`} idea={idea} today={data.today} busy={busy} open={openId === idea.id}
-                free={idea.status === "approved" ? freeDays(data.ideas, data.today, idea.format, FREE_DAYS_SHOWN) : []}
+                free={idea.status === "approved" ? freeDays(data.ideas, data.today, idea.format, FREE_DAYS_SHOWN, slots) : []}
                 onToggle={() => setOpenId((now) => (now === idea.id ? "" : idea.id))} onDecide={decide} onPlan={plan} />
             ))}
           </ul>
@@ -432,7 +465,7 @@ export default function VideoIdeas() {
       <details className={styles.how}>
         <summary>How this works</summary>
         <p>Every morning at 7:00 the AI reads what people type in YouTube&apos;s search box about money in India, and this week&apos;s money news, and proposes topics for explainer videos. The YouTube figures count videos of 4 to 20 minutes, not Shorts.</p>
-        <p>An approved idea gets the first free day: Tuesday or Friday for a long video, Wednesday or Saturday for a short. One video a day.</p>
+        <p>An approved idea gets the first free day: {slotText.long} for a long video, {slotText.short} for a short. One video a day. The days are set in Channels.</p>
         <p>In the calendar, green is a video on YouTube, public or with the time it goes public, grey is one not scheduled yet, and red is one not scheduled whose day is tomorrow or earlier, or an upload day tomorrow with no video.</p>
         <p>The YouTube report counts every public video of the plan about every three hours. The blog report comes once a day from the laptop. YouTube and Google give searches two to three days late.</p>
         <p>An AI idea nobody decides on is dropped after 14 days, because its news is old by then. Rejected ideas show for 30 days, and a rejected topic is not proposed again. Nothing is made or uploaded from here.</p>

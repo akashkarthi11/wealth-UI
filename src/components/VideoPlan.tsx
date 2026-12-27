@@ -12,14 +12,18 @@ const WEEKDAY = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "
 const INDIA_TIME = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const INDIA_DAY = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" });
 const KIND = { long: "Long video", short: "Short" } as const;
-// The weekdays the server plans on (0 = Sunday): Tuesday and Friday for a long video, Wednesday and Saturday for a short.
-const SLOTS = { long: [2, 5], short: [3, 6] } as const;
+// The weekdays a channel uploads on (0 = Sunday). Usual: Tuesday and Friday for a long video, Wednesday and Saturday for a short.
+export interface Slots {
+  long: readonly number[];
+  short: readonly number[];
+}
+export const USUAL_SLOTS: Slots = { long: [2, 5], short: [3, 6] };
 
 export type PlanState = "scheduled" | "waiting" | "urgent";
 
 const at = (day: string): Date => new Date(`${day}T00:00:00Z`);
 const plus = (day: string, days: number): string => new Date(at(day).getTime() + days * DAY_MS).toISOString().slice(0, 10);
-const isSlot = (day: string, format: VideoIdea["format"]): boolean => (SLOTS[format] as readonly number[]).includes(at(day).getUTCDay());
+const isSlot = (day: string, format: VideoIdea["format"], slots: Slots): boolean => (slots[format] ?? []).includes(at(day).getUTCDay());
 
 export const weekday = (day: string | null): string => (day ? WEEKDAY.format(at(day)) : "");
 
@@ -48,13 +52,13 @@ export function planText(idea: VideoIdea): string {
 const rank = (idea: VideoIdea, today: string): number => (planState(idea, today) === "urgent" ? 0 : idea.status === "uploaded" && !isPublic(idea) ? 1 : 2);
 
 // The next days of this kind that have no video yet. The server checks the day again when it is saved.
-export function freeDays(ideas: VideoIdea[], today: string, format: VideoIdea["format"], count: number): string[] {
+export function freeDays(ideas: VideoIdea[], today: string, format: VideoIdea["format"], count: number, slots: Slots = USUAL_SLOTS): string[] {
   const taken = new Set(ideas.filter((idea) => idea.status === "approved" || idea.status === "built").map((idea) => idea.plannedOn));
-  return Array.from({ length: DAYS_SEARCHED }, (_, n) => plus(today, n + 1)).filter((day) => isSlot(day, format) && !taken.has(day)).slice(0, count);
+  return Array.from({ length: DAYS_SEARCHED }, (_, n) => plus(today, n + 1)).filter((day) => isSlot(day, format, slots) && !taken.has(day)).slice(0, count);
 }
 
 // The next two weeks: the video of each day and whether it is scheduled, and the upload days still free. A phone shows only those days, side by side.
-export default function VideoPlan({ ideas, today, onOpen }: { ideas: VideoIdea[]; today: string; onOpen: (idea: VideoIdea) => void }) {
+export default function VideoPlan({ ideas, today, onOpen, slots = USUAL_SLOTS }: { ideas: VideoIdea[]; today: string; onOpen: (idea: VideoIdea) => void; slots?: Slots }) {
   const planned = ideas.filter((idea) => dayOf(idea) && ["approved", "built", "uploaded"].includes(idea.status));
   const days = Array.from({ length: DAYS_SHOWN }, (_, n) => plus(today, n));
   const inView = planned.filter((idea) => days.includes(dayOf(idea) ?? ""));
@@ -67,7 +71,7 @@ export default function VideoPlan({ ideas, today, onOpen }: { ideas: VideoIdea[]
         {days.map((day, n) => {
           const all = planned.filter((one) => dayOf(one) === day).sort((a, b) => rank(a, today) - rank(b, today) || (a.publishAt ?? "").localeCompare(b.publishAt ?? ""));
           const idea = all[0];
-          const free = !idea && n > 0 ? (isSlot(day, "long") ? "Long" : isSlot(day, "short") ? "Short" : "") : "";
+          const free = !idea && n > 0 ? (isSlot(day, "long", slots) ? "Long" : isSlot(day, "short", slots) ? "Short" : "") : "";
           const state = idea ? planState(idea, today) : free ? (n === 1 ? "urgent" : "free") : "rest";
           return (
             <li key={day} data-state={state}>

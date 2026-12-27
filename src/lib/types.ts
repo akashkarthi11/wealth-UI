@@ -2511,7 +2511,38 @@ export interface ChannelReport {
   origins: ChannelCount[];
 }
 
+// One YouTube channel of the user. languages: codes, the first is the language of the sound. Days are weekdays, 1 = Monday to 7 = Sunday; times are HH:mm in India.
+export interface VideoChannel {
+  id: string;
+  title: string;
+  youtubeChannelId: string | null;
+  topic: string;
+  descriptionLine: string;
+  longTime: string;
+  shortTime: string;
+  active: boolean;
+  languages: string[];
+  // Empty = the AI uses its own list of money words.
+  searchWords: string[];
+  longDays: number[];
+  shortDays: number[];
+  // Only in the list of channels.
+  ideasToDecide?: number | null;
+  nextVideoOn?: string | null;
+  nextVideoAt?: string | null;
+}
+
+// The Channels screen. After a save, savedId is the saved channel; a note says why nothing was saved.
+export interface VideoChannelsView {
+  note: string | null;
+  savedId: string | null;
+  channels: VideoChannel[];
+}
+
 export interface VideoIdeasView {
+  // The channel these ideas belong to (none when the user has no channel) and all of the user's channels.
+  channelId?: string | null;
+  channels?: VideoChannel[];
   agentReady: boolean;
   // A YouTube key is saved and on: a run also counts what people watch.
   youtubeReady: boolean;
