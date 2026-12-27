@@ -1,0 +1,1 @@
+Put the built Wealth SMS app here as wealth-sms.apk (from the GitHub run of wealth-sms-android: Artifacts > wealth-sms-apk > app-debug.apk, renamed). The Install button on Connections > SMS then serves it.
