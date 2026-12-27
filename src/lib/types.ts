@@ -2539,6 +2539,66 @@ export interface VideoChannel {
   youtubeCheckedAt?: string | null;
 }
 
+// One key an AI tool uses for the video part. The key itself is never sent after it is made, only hint (its last 4 letters).
+// channelIds empty = every channel of the user. Times are yyyy-MM-ddTHH:mm in India.
+export interface AiKey {
+  id: string;
+  name: string;
+  hint: string | null;
+  channelIds: string[];
+  channelNames: string[];
+  createdAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  cut: boolean;
+  callsToday: number;
+}
+
+// One call an AI made with a key. ok false = refused, note says why. calledAt is yyyy-MM-ddTHH:mm:ss in India.
+export interface AiKeyCall {
+  id: string;
+  keyId: string;
+  keyName: string | null;
+  channelId: string | null;
+  channelName: string | null;
+  ideaId: string | null;
+  call: string;
+  ok: boolean;
+  note: string | null;
+  calledAt: string;
+}
+
+// The AI access screen. newKey is filled only in the answer to a create, the one time the key is shown. A request not done says why in note.
+export interface AiKeysView {
+  note: string | null;
+  newKey: string | null;
+  address: string | null;
+  keys: AiKey[];
+  calls: AiKeyCall[];
+}
+
+export type VideoGuideKind = "creator" | "seo" | "viewer_test" | "lessons";
+
+// One version of one guide of a channel. current = the version the AI reads. body is empty in a list of versions.
+export interface VideoGuide {
+  id: string;
+  channelId: string;
+  kind: VideoGuideKind;
+  version: number;
+  body: string | null;
+  savedBy: string | null;
+  createdAt: string | null;
+  current: boolean;
+}
+
+// The Guides screen of one channel: guides = the current version of each kind; versions = every version of the kind asked for, newest first.
+export interface VideoGuidesView {
+  note: string | null;
+  channelId: string | null;
+  guides: VideoGuide[];
+  versions: VideoGuide[];
+}
+
 // The Channels screen. After a save, savedId is the saved channel; a note says why nothing was saved.
 export interface VideoChannelsView {
   note: string | null;

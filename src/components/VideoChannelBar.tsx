@@ -10,10 +10,14 @@ import kit from "./Kit.module.css";
 import styles from "./VideoChannels.module.css";
 
 export const VIDEO_CHANNELS_ROUTE = `${ROUTES.videoIdeas}/channels`;
+export const VIDEO_GUIDES_ROUTE = `${ROUTES.videoIdeas}/guides`;
+export const VIDEO_AI_ACCESS_ROUTE = `${ROUTES.videoIdeas}/ai-access`;
 const CHOSEN_KEY = "wealth.video.channel";
 const PARTS = [
   { key: "ideas", label: "Ideas", href: ROUTES.videoIdeas },
   { key: "channels", label: "Channels", href: VIDEO_CHANNELS_ROUTE },
+  { key: "guides", label: "Guides", href: VIDEO_GUIDES_ROUTE },
+  { key: "ai-access", label: "AI access", href: VIDEO_AI_ACCESS_ROUTE },
 ] as const;
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 export const LANGUAGE_TEXT: Record<string, string> = { ta: "Tamil", en: "English" };
