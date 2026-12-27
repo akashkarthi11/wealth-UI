@@ -38,12 +38,33 @@ const languageLine = (languages: string[]): string => {
   return rest.length ? `${sound} sound, ${rest.join(" and ")} captions` : `${sound} sound`;
 };
 
+// "2026-12-27T23:40" as a day and a time.
+const dayAndTime = (at: string | null | undefined): string => (at ? `${formatDay(at.slice(0, 10))}, ${at.slice(11, 16)}` : "");
+
+const RIGHT_TEXT: Record<string, string> = {
+  upload: "upload videos",
+  manage: "change videos (captions, thumbnail, playlists, comments)",
+  numbers: "read the channel's numbers",
+};
+
+const rightsLine = (rights: string[] | undefined): string => {
+  const line = (rights ?? []).map((one) => RIGHT_TEXT[one]).filter(Boolean).join(", ");
+  return line ? line.charAt(0).toUpperCase() + line.slice(1) : "Nothing";
+};
+
+function SigninChip({ channel }: { channel: VideoChannel }) {
+  if (channel.youtubeSignin === "ok") return <Chip tone="pos">Connected</Chip>;
+  if (channel.youtubeSignin === "ended") return <Chip tone="warn">Sign-in ended</Chip>;
+  return null;
+}
+
 const nextVideo = (channel: VideoChannel): string =>
   channel.nextVideoOn ? `${weekday(channel.nextVideoOn)}, ${formatDay(channel.nextVideoOn)}${channel.nextVideoAt ? ` at ${channel.nextVideoAt}` : ""}` : "None planned";
 
 function ChannelCard({ channel, onIdeas, onSettings }: { channel: VideoChannel; onIdeas: () => void; onSettings: () => void }) {
   return (
-    <Panel title={channel.title} aside={channel.active ? undefined : <Chip tone="warn">Paused</Chip>}>
+    <Panel title={channel.title} aside={channel.active && !channel.youtubeSignin ? undefined : <span className={styles.chips}>{channel.active ? null : <Chip tone="warn">Paused</Chip>}<SigninChip channel={channel} /></span>}>
+      {channel.youtubeSignin === "ended" ? <p className={styles.warn}>Google no longer accepts the sign-in the app keeps for this channel. Ideas are still gathered.</p> : null}
       <dl className={styles.facts}>
         <div><dt>Language</dt><dd>{languageLine(channel.languages)}</dd></div>
         <div><dt>Long videos</dt><dd>{dayWords(channel.longDays, true)} at {channel.longTime}</dd></div>
@@ -76,12 +97,47 @@ interface FormProps {
   channel: VideoChannel;
   busy: boolean;
   problem: string;
+  signinNote: string;
   onSave: (channel: VideoChannel) => void;
+  onSignin: (what: "check" | "forget") => void;
   onCancel: () => void;
 }
 
+// The YouTube sign-in the app keeps for the channel: its state, a check now, and forgetting it.
+function SigninPanel({ channel, busy, note, onSignin }: { channel: VideoChannel; busy: boolean; note: string; onSignin: (what: "check" | "forget") => void }) {
+  const [sure, setSure] = useState(false);
+  if (!channel.youtubeSignin) {
+    return (
+      <Panel title="YouTube">
+        <p className={kit.note}>The app keeps no YouTube sign-in for this channel. Connecting a channel with Google on this screen is not built yet.</p>
+        {note ? <p className={`${kit.note} ${styles.after}`} role="status">{note}</p> : null}
+      </Panel>
+    );
+  }
+  const ended = channel.youtubeSignin === "ended";
+  return (
+    <Panel title="YouTube" aside={<SigninChip channel={channel} />}>
+      {ended ? <p className={styles.warn}>Google no longer accepts this sign-in, or this server can no longer read it. The channel has to be connected again.</p> : null}
+      <dl className={styles.facts}>
+        <div><dt>Kept since</dt><dd>{dayAndTime(channel.youtubeSigninAt)}</dd></div>
+        <div><dt>Last checked</dt><dd>{dayAndTime(channel.youtubeCheckedAt) || "Not yet"}</dd></div>
+        <div><dt>It allows the app to</dt><dd>{rightsLine(channel.youtubeRights)}</dd></div>
+      </dl>
+      <p className={`${kit.note} ${styles.after}`}>The sign-in is kept encrypted on the server and is never shown or given to an AI key. Today the app only asks Google once a day whether it still works; uploads through the app come in a later step.</p>
+      <p className={styles.actions}>
+        <Button onClick={() => { setSure(false); onSignin("check"); }} disabled={busy}>{busy ? "Asking Google…" : "Check now"}</Button>
+        {sure
+          ? <><Button look="danger" onClick={() => { setSure(false); onSignin("forget"); }} disabled={busy}>Yes, forget it</Button><Button look="quiet" onClick={() => setSure(false)} disabled={busy}>Keep it</Button></>
+          : <Button look="danger" onClick={() => setSure(true)} disabled={busy}>Forget sign-in</Button>}
+      </p>
+      {sure ? <p className={`${kit.note} ${styles.after}`}>The app deletes its copy. Google keeps listing the permission until it is removed in the Google account.</p> : null}
+      {note ? <p className={`${kit.note} ${styles.after}`} role="status">{note}</p> : null}
+    </Panel>
+  );
+}
+
 // One channel's settings, or a new channel. Nothing is saved until Save.
-function ChannelForm({ channel, busy, problem, onSave, onCancel }: FormProps) {
+function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onCancel }: FormProps) {
   const [draft, setDraft] = useState<VideoChannel>(channel);
   const [word, setWord] = useState("");
   const [wordProblem, setWordProblem] = useState("");
@@ -204,6 +260,8 @@ function ChannelForm({ channel, busy, problem, onSave, onCancel }: FormProps) {
           </div>
         </Panel>
 
+        {fresh ? null : <SigninPanel channel={channel} busy={busy} note={signinNote} onSignin={onSignin} />}
+
         {fresh ? null : (
           <Panel title={channel.active ? "Pause this channel" : "This channel is paused"}>
             <p className={kit.note}>{channel.active ? "No ideas are gathered for this channel until you turn it on again. Nothing is deleted." : "No ideas are gathered for it. Its ideas and its plan are kept."}</p>
@@ -227,6 +285,7 @@ export default function VideoChannels() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [note, setNote] = useState("");
+  const [signinNote, setSigninNote] = useState("");
 
   useEffect(() => {
     if (!note) return undefined;
@@ -248,16 +307,27 @@ export default function VideoChannels() {
     setProblem(result.ok ? result.data?.note || "It was not saved. Try again." : result.error || "It was not saved. Try again.");
   }
 
+  // Asks Google about the kept sign-in, or forgets it; the list that comes back is read again so the panel shows the new state.
+  async function signin(id: string, what: "check" | "forget") {
+    setBusy(true);
+    setSigninNote("");
+    const result = await apiPost<VideoChannelsView>(what === "check" ? ENDPOINTS.videoIdeas.checkChannelYoutube : ENDPOINTS.videoIdeas.forgetChannelYoutube, { id });
+    setBusy(false);
+    setSigninNote(result.ok ? result.data?.note || "" : result.error || "It did not work. Try again.");
+    if (result.ok) reload();
+  }
+
   if (loading && !data) return <StateMessage kind="loading" text="Reading the channels…" />;
   if (error || !data) return <StateMessage kind="error" text={error || "The channels could not be loaded."} onRetry={reload} />;
 
   const open = (id: string) => {
     setProblem("");
+    setSigninNote("");
     setEditing(id);
   };
   const edited = editing === "new" ? NEW_CHANNEL : data.channels.find((channel) => channel.id === editing);
   if (edited) {
-    return <ChannelForm key={editing} channel={edited} busy={busy} problem={problem} onSave={(channel) => void save(channel)} onCancel={() => open("")} />;
+    return <ChannelForm key={editing} channel={edited} busy={busy} problem={problem} signinNote={signinNote} onSave={(channel) => void save(channel)} onSignin={(what) => void signin(edited.id, what)} onCancel={() => open("")} />;
   }
 
   return (

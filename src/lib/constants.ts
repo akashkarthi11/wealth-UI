@@ -16,7 +16,7 @@ export const ENDPOINTS = {
   upstox: { status: `${BFF_PROXY}/upstox/status`, save: `${BFF_PROXY}/upstox/save`, session: `${BFF_PROXY}/upstox/session`, fetch: `${BFF_PROXY}/upstox/fetch`, remove: `${BFF_PROXY}/upstox/remove` },
   tax: { summary: `${BFF_PROXY}/tax/summary`, saveInputs: `${BFF_PROXY}/tax/inputs/save`, saveHoldingDate: `${BFF_PROXY}/tax/holding-date/save` },
   blog: { view: `${BFF_PROXY}/blog/view`, post: `${BFF_PROXY}/blog/post` },
-  videoIdeas: { view: `${BFF_PROXY}/video-ideas/view`, gather: `${BFF_PROXY}/video-ideas/gather`, decide: `${BFF_PROXY}/video-ideas/decide`, add: `${BFF_PROXY}/video-ideas/add`, channels: `${BFF_PROXY}/video-ideas/channels`, saveChannel: `${BFF_PROXY}/video-ideas/channels/save` },
+  videoIdeas: { view: `${BFF_PROXY}/video-ideas/view`, gather: `${BFF_PROXY}/video-ideas/gather`, decide: `${BFF_PROXY}/video-ideas/decide`, add: `${BFF_PROXY}/video-ideas/add`, channels: `${BFF_PROXY}/video-ideas/channels`, saveChannel: `${BFF_PROXY}/video-ideas/channels/save`, checkChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/check`, forgetChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/forget` },
   jobSearch: { get: `${BFF_PROXY}/jobs/get`, save: `${BFF_PROXY}/jobs/save`, clear: `${BFF_PROXY}/jobs/clear`, hide: `${BFF_PROXY}/jobs/hide`, fetchAlerts: `${BFF_PROXY}/jobs/alerts/fetch`, parseResume: `${BFF_PROXY}/jobs/resume/parse` },
   rewards: { view: `${BFF_PROXY}/rewards/view`, offers: `${BFF_PROXY}/rewards/offers`, saveOffer: `${BFF_PROXY}/rewards/offers/save`, deleteOffer: `${BFF_PROXY}/rewards/offers/delete` },
   stocks: { search: `${BFF_PROXY}/stocks/search` },

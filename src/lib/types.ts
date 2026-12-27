@@ -2530,6 +2530,13 @@ export interface VideoChannel {
   ideasToDecide?: number | null;
   nextVideoOn?: string | null;
   nextVideoAt?: string | null;
+  // The YouTube sign-in the app keeps for the channel: its state only, never the sign-in. Empty = none kept.
+  youtubeSignin?: "ok" | "ended" | null;
+  // upload, manage, numbers.
+  youtubeRights?: string[];
+  // yyyy-MM-ddTHH:mm in India.
+  youtubeSigninAt?: string | null;
+  youtubeCheckedAt?: string | null;
 }
 
 // The Channels screen. After a save, savedId is the saved channel; a note says why nothing was saved.

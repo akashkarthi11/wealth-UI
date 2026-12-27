@@ -105,6 +105,23 @@
   margin: 14px 0 0;
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.warn {
+  max-width: 66ch;
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  padding-left: 10px;
+  border-left: 3px solid var(--warn);
+  color: var(--text);
+}
+
 .empty {
   display: grid;
   gap: 12px;
