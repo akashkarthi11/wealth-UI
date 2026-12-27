@@ -7,7 +7,7 @@ import { EyeIcon, EyeOffIcon } from "./icons";
 
 interface FieldProps {
   id: string;
-  label: string;
+  label: ReactNode;
   type: "email" | "password" | "text";
   value: string;
   onChange: (value: string) => void;

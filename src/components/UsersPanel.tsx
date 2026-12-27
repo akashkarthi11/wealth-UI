@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { apiPost } from "@/lib/api";
-import { ENDPOINTS } from "@/lib/constants";
+import { ENDPOINTS, REMOVE_TIMEOUT_MS } from "@/lib/constants";
 import type { RolesOverview, UserAccess, UserRemoved } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -12,10 +12,8 @@ import Panel from "./Panel";
 import StateMessage from "./StateMessage";
 import styles from "./UsersPanel.module.css";
 
-// A removal copies and deletes every row of the user, so it gets longer than a normal save.
-const REMOVE_TIMEOUT_MS = 60000;
-
-type Ask = { kind: "role"; user: UserAccess; role: string } | { kind: "deactivate"; user: UserAccess } | { kind: "remove"; user: UserAccess };
+// forGood: the admin ticked that no backup copy is to be kept.
+type Ask = { kind: "role"; user: UserAccess; role: string } | { kind: "deactivate"; user: UserAccess } | { kind: "remove"; user: UserAccess; forGood: boolean };
 
 // Every user with their role. The admin can change the role, deactivate a user (no sign-in, data kept) or remove one for good.
 // Your own account cannot be changed here (the server refuses it too).
@@ -57,11 +55,11 @@ export default function UsersPanel({ currentUserId, isAdmin }: { currentUserId: 
       return { ok: result.ok, error: result.error, text: active ? `${user.email} can sign in again.` : `${user.email} is deactivated and was signed out.` };
     });
 
-  const remove = (user: UserAccess) =>
+  const remove = (user: UserAccess, forGood: boolean) =>
     run(user, async () => {
-      const result = await apiPost<UserRemoved>(ENDPOINTS.admin.removeUser, { userId: user.id, email: user.email }, REMOVE_TIMEOUT_MS);
+      const result = await apiPost<UserRemoved>(ENDPOINTS.admin.removeUser, { userId: user.id, email: user.email, forGood }, REMOVE_TIMEOUT_MS);
       const rows = result.data?.rows ?? 0;
-      return { ok: result.ok, error: result.error, text: `${user.email} was removed with ${rows} ${rows === 1 ? "record" : "records"}. A backup copy is kept.` };
+      return { ok: result.ok, error: result.error, text: `${user.email} was removed with ${rows} ${rows === 1 ? "record" : "records"}. ${forGood ? "No copy is kept." : "A backup copy is kept."}` };
     });
 
   if ((users.loading && !users.data) || (roles.loading && !roles.data)) return <StateMessage kind="loading" text="Loading users…" />;
@@ -112,7 +110,7 @@ export default function UsersPanel({ currentUserId, isAdmin }: { currentUserId: 
                     ) : (
                       <button type="button" className={styles.action} disabled={busy} onClick={() => void setActive(user, true)}>Activate</button>
                     )}
-                    <button type="button" className={`${styles.action} ${styles.remove}`} disabled={busy} onClick={() => setAsk({ kind: "remove", user })}>
+                    <button type="button" className={`${styles.action} ${styles.remove}`} disabled={busy} onClick={() => setAsk({ kind: "remove", user, forGood: false })}>
                       {busy ? "Working…" : "Remove"}
                     </button>
                   </span>
@@ -135,9 +133,25 @@ export default function UsersPanel({ currentUserId, isAdmin }: { currentUserId: 
         </ConfirmDialog>
       ) : null}
       {ask?.kind === "remove" ? (
-        <ConfirmDialog title={`Remove ${ask.user.email} for good?`} confirmLabel="Remove user" danger typedWord={ask.user.email} onConfirm={() => void remove(ask.user)} onCancel={() => setAsk(null)}>
+        <ConfirmDialog
+          title={`Remove ${ask.user.email} for good?`}
+          confirmLabel="Remove user"
+          danger
+          typedWord={ask.user.email}
+          fields={
+            <label className={styles.keepNone}>
+              <input type="checkbox" checked={ask.forGood} onChange={(event) => setAsk({ ...ask, forGood: event.target.checked })} />
+              <span>
+                <b>Delete for good, keep no copy</b>
+                <small>Use this when the person asked for their account to be deleted.</small>
+              </span>
+            </label>
+          }
+          onConfirm={() => void remove(ask.user, ask.forGood)}
+          onCancel={() => setAsk(null)}
+        >
           <p>This deletes the user and everything they recorded: accounts, transactions, balances, investments, people and connections.</p>
-          <p>A backup copy is kept in the database, but the app cannot bring the user back.</p>
+          <p>{ask.forGood ? "No copy is kept. It cannot be undone." : "A backup copy is kept in the database, but the app cannot bring the user back."}</p>
         </ConfirmDialog>
       ) : null}
       {message ? <p ref={messageRef} className={message.ok ? styles.ok : styles.error} role="status">{message.text}</p> : null}

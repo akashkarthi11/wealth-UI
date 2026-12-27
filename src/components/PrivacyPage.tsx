@@ -1,6 +1,10 @@
+import Link from "next/link";
+
+import { ACCOUNT_ROUTES, PRIVACY_CONTACT } from "@/lib/constants";
+
 import styles from "./SmsLinkPage.module.css";
 
-const UPDATED = "29 November 2026";
+const UPDATED = "27 December 2026";
 
 // Plain-words privacy policy for Wealth and the Wealth SMS app. Kept short on purpose: every sentence is something the code actually does.
 export default function PrivacyPage() {
@@ -29,10 +33,13 @@ export default function PrivacyPage() {
         <p>Nothing is sold or shared with anyone. Data goes only between your phone, your Wealth server and the services Wealth itself uses to run (its database and, when you connect them, your own Gmail or broker accounts).</p>
 
         <h2>Your choices</h2>
-        <p>You can disconnect a phone, remove a connection, or ask the Wealth administrator to delete your account and its data at any time.</p>
+        <p>You can disconnect a phone or remove a connection at any time. You can also delete your account and everything in it yourself: open My profile and choose Delete my account. If you cannot sign in, see <Link className={styles.link} href={ACCOUNT_ROUTES.deleteAccount}>Delete your Wealth account</Link>.</p>
+
+        <h2>After you delete your account</h2>
+        <p>Everything you recorded, your sign-in details and your connections are deleted at once, and no copy is kept. One line stays: the date, the role the account had and the number of records removed, with no name, no email and nothing you recorded. Safety copies of the database made before the deletion are removed within 30 days.</p>
 
         <h2>Contact</h2>
-        <p>Questions about this policy go to the administrator of the Wealth you signed up to.</p>
+        <p>Questions about this policy, or a request to delete an account you cannot sign in to, go to {PRIVACY_CONTACT ? <b>{PRIVACY_CONTACT}</b> : "the administrator of the Wealth you signed up to"}.</p>
       </div>
     </main>
   );

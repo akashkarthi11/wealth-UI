@@ -77,6 +77,22 @@
   composes: input from "./Kit.module.css";
 }
 
+/* The caller's own inputs, one under the other with the question's spacing. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields > div,
+.fields > p {
+  margin: 0;
+}
+
 .input:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 1px;
@@ -96,7 +112,9 @@
   composes: primary from "./Kit.module.css";
 }
 
-.confirmDanger {
+/* Two classes, so the shared green button style cannot win by loading later. */
+.confirm.confirmDanger,
+.confirm.confirmDanger:hover {
   color: var(--on-danger);
   background: var(--danger-fill);
   border-color: var(--danger-fill);

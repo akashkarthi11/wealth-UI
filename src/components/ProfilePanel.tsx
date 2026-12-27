@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
-import { apiPost } from "@/lib/api";
-import { ENDPOINTS, ROUTES } from "@/lib/constants";
+import { apiPost, resetApiCache } from "@/lib/api";
+import { ACCOUNT_ROUTES, ENDPOINTS, ERROR_CODE, REMOVE_TIMEOUT_MS, ROLE, ROUTES } from "@/lib/constants";
 import type { GmailStatus, User } from "@/lib/types";
 import { UPI_ID } from "@/lib/upi";
 import { useApi } from "@/lib/useApi";
 
+import Button from "./Button";
+import ConfirmDialog from "./ConfirmDialog";
 import cardStyles from "./ConnectionCard.module.css";
 import Field from "./Field";
 import formStyles from "./GmailAppCard.module.css";
-import { LockIcon, UserIcon } from "./icons";
+import { LockIcon, MailIcon, UserIcon } from "./icons";
 import PageHead from "./PageHead";
 import Panel from "./Panel";
 import styles from "./ProfilePanel.module.css";
@@ -31,8 +33,10 @@ const DATE_FORMATS: Array<[string, string]> = [
 ];
 const MOBILE_SHAPE = /^[0-9+ -]{7,20}$/;
 const NAME_MAX = 60;
+// Refusals decided before anything is touched: only after these does the screen say that nothing was deleted.
+const UNTOUCHED: string[] = [ERROR_CODE.wrongCredentials, ERROR_CODE.tooManyAttempts];
 
-// The signed-in user's own page: their details, how dates are shown and which screen opens after sign-in, the details their locked statements are opened with, and their password.
+// The signed-in user's own page: details, date format and first screen, statement details, password and passkeys, and deleting the account.
 export default function ProfilePanel({ user, homes }: { user: User; homes: Array<{ key: string; label: string }> }) {
   return (
     <Stack>
@@ -41,6 +45,7 @@ export default function ProfilePanel({ user, homes }: { user: User; homes: Array
       <StatementCard />
       <PasswordCard />
       <PasskeyCard />
+      {(user.role as string) === ROLE.demo ? null : <DeleteCard email={user.email} />}
     </Stack>
   );
 }
@@ -172,6 +177,72 @@ function PasswordCard() {
           </span>
         </div>
       </form>
+    </Panel>
+  );
+}
+
+// The last card: the user deletes their own account and everything in it, after typing their email and password.
+function DeleteCard({ email }: { email: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [locked, setLocked] = useState(false);
+
+  function edit(set: (value: string) => void, value: string) {
+    set(value);
+    setError("");
+    setLocked(false);
+  }
+
+  function close() {
+    setOpen(false);
+    edit(setTyped, "");
+    setPassword("");
+  }
+
+  async function remove() {
+    setBusy(true);
+    setError("");
+    const result = await apiPost<boolean>(ENDPOINTS.users.accountDelete, { email: typed.trim(), currentPassword: password }, REMOVE_TIMEOUT_MS);
+    if (!result.ok) {
+      setBusy(false);
+      setLocked(result.code === ERROR_CODE.tooManyAttempts);
+      setError(UNTOUCHED.includes(result.code ?? "") ? `${result.error} Nothing was deleted.` : result.error);
+      return;
+    }
+    await apiPost(ENDPOINTS.auth.logout);
+    resetApiCache();
+    router.replace(ACCOUNT_ROUTES.accountDeleted);
+    router.refresh();
+  }
+
+  const fields = (
+    <>
+      <Field id="delete-email" label={<>Type <b>{email}</b> to confirm</>} type="email" inputMode="email" autoComplete="off" icon={<MailIcon />} value={typed} onChange={(value) => edit(setTyped, value)} />
+      <Field id="delete-password" label="Current password" type="password" autoComplete="current-password" icon={<LockIcon />} value={password} onChange={(value) => edit(setPassword, value)} />
+      {error ? <p className={cardStyles.error} role="alert">{error}</p> : null}
+    </>
+  );
+  return (
+    <Panel title="Delete my account" hint="Deletes your account and everything you recorded in Wealth. This cannot be undone.">
+      <div className={formStyles.form}>
+        <p className={`${styles.note} ${formStyles.full}`}>Your accounts, balances, transactions, investments, people, tax details and AI chats are deleted, together with your sign-in and your Gmail, broker and phone SMS connections. No copy is kept.</p>
+        <div className={`${formStyles.footer} ${formStyles.full}`}>
+          <span className={cardStyles.hintText}>You confirm with your email and password.</span>
+          <span className={formStyles.buttons}>
+            <Button look="danger" onClick={() => setOpen(true)}>Delete my account</Button>
+          </span>
+        </div>
+      </div>
+      {open ? (
+        <ConfirmDialog title="Delete your account for good?" confirmLabel="Delete my account" danger fields={fields} canConfirm={!locked && typed.trim().toLowerCase() === email.toLowerCase() && password !== ""} busyLabel={busy ? "Deleting…" : undefined} onConfirm={() => void remove()} onCancel={close}>
+          <p>This deletes your account and everything you recorded: accounts, transactions, balances, investments, people and connections.</p>
+          <p>No copy is kept. Wealth cannot bring the account back.</p>
+        </ConfirmDialog>
+      ) : null}
     </Panel>
   );
 }

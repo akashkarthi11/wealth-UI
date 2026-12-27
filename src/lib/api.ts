@@ -8,6 +8,8 @@ export interface ApiResult<T> {
   data: T | null;
   // Ready to show: the message from our route or the BFF error code, or a generic one.
   error: string;
+  // The BFF error code of a refusal, for the few screens that act on which one it was.
+  code?: string | null;
 }
 
 interface Envelope {
@@ -24,7 +26,7 @@ const isEnvelope = (body: unknown): body is Envelope =>
   typeof body === "object" && body !== null && typeof (body as Envelope).status === "number" && "errorCode" in body;
 
 // A 401 from our own API means the session ended: back to the login page, once, never from a public page.
-const PUBLIC_PATHS = ["/login", "/signup", "/l/", "/pay", "/privacy", "/sms-link"];
+const PUBLIC_PATHS = ["/login", "/signup", "/l/", "/pay", "/privacy", "/sms-link", "/delete-account", "/account-deleted"];
 // Saved reads (see useApi) are dropped when the session ends.
 export const SAVED_PREFIX = "wx:swr:";
 export function clearSavedReads() {
@@ -71,6 +73,7 @@ async function request<T>(method: "GET" | "POST", endpoint: string, body?: unkno
         status: response.status,
         data: accepted ? (parsed.data as T | null) : null,
         error: accepted ? "" : messageFor(parsed.errorCode),
+        code: accepted ? null : parsed.errorCode,
       };
     }
     const plain = parsed as (T & { error?: string }) | null;

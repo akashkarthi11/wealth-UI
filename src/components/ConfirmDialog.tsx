@@ -18,6 +18,11 @@ export interface ConfirmDialogProps {
   reasonLabel?: string;
   // Asks to type this word exactly (any case) before Confirm turns on.
   typedWord?: string;
+  // The caller's own inputs (and its refusal text), under the text. With them the caller says when Confirm may turn on.
+  fields?: ReactNode;
+  canConfirm?: boolean;
+  // Set while the answer is on its way: nothing can be pressed and Confirm shows this text.
+  busyLabel?: string;
   onConfirm: (reason: string) => void;
   onCancel: () => void;
 }
@@ -25,7 +30,7 @@ export interface ConfirmDialogProps {
 const FOCUSABLE = 'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [href], select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Mount it only while the question is open. Escape and Cancel close it, focus comes back to what opened it, and Tab stays inside.
-export default function ConfirmDialog({ title, children, confirmLabel, cancelLabel = "Cancel", danger = false, reasonLabel, typedWord, onConfirm, onCancel }: ConfirmDialogProps) {
+export default function ConfirmDialog({ title, children, confirmLabel, cancelLabel = "Cancel", danger = false, reasonLabel, typedWord, fields, canConfirm = true, busyLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const [reason, setReason] = useState("");
   const [typed, setTyped] = useState("");
   const boxRef = useRef<HTMLFormElement>(null);
@@ -33,8 +38,13 @@ export default function ConfirmDialog({ title, children, confirmLabel, cancelLab
   const titleId = useId();
   const bodyId = useId();
 
-  useBackClose(true, onCancel);
-  const ready = (!reasonLabel || reason.trim().length > 0) && (!typedWord || typed.trim().toLowerCase() === typedWord.toLowerCase());
+  const busy = busyLabel !== undefined;
+  // Nothing closes the question while the answer is on its way.
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
+  useBackClose(true, cancel);
+  const ready = !busy && canConfirm && (!reasonLabel || reason.trim().length > 0) && (!typedWord || typed.trim().toLowerCase() === typedWord.toLowerCase());
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -51,7 +61,7 @@ export default function ConfirmDialog({ title, children, confirmLabel, cancelLab
   function onKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     if (event.key === "Escape") {
       event.stopPropagation();
-      onCancel();
+      cancel();
       return;
     }
     if (event.key !== "Tab" || !boxRef.current) return;
@@ -75,10 +85,11 @@ export default function ConfirmDialog({ title, children, confirmLabel, cancelLab
   }
 
   return createPortal(
-    <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
+    <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) cancel(); }}>
       <form ref={boxRef} className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={onKeyDown} onSubmit={submit} noValidate>
         <h2 id={titleId} className={`${styles.title} ${danger ? styles.titleDanger : ""}`}>{title}</h2>
         <div id={bodyId} className={styles.body}>{children}</div>
+        {fields ? <fieldset className={styles.fields} disabled={busy}>{fields}</fieldset> : null}
         {reasonLabel ? (
           <label className={styles.field}>
             <span>{reasonLabel}</span>
@@ -92,8 +103,8 @@ export default function ConfirmDialog({ title, children, confirmLabel, cancelLab
           </label>
         ) : null}
         <div className={styles.actions}>
-          <button ref={cancelRef} type="button" className={styles.cancel} onClick={onCancel}>{cancelLabel}</button>
-          <button type="submit" className={`${styles.confirm} ${danger ? styles.confirmDanger : ""}`} disabled={!ready}>{confirmLabel}</button>
+          <button ref={cancelRef} type="button" className={styles.cancel} disabled={busy} onClick={cancel}>{cancelLabel}</button>
+          <button type="submit" className={`${styles.confirm} ${danger ? styles.confirmDanger : ""}`} disabled={!ready}>{busyLabel ?? confirmLabel}</button>
         </div>
       </form>
     </div>,

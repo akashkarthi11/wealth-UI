@@ -113,6 +113,44 @@
   border-color: var(--danger);
 }
 
+/* The tick inside the Remove question: no backup copy is taken. */
+.keepNone {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+.keepNone input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+
+.keepNone span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.keepNone b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.keepNone small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 @media (max-width: 560px) {
   .controls {
     width: 100%;

@@ -69,7 +69,7 @@ export const ENDPOINTS = {
     fiStatus: `${BFF_PROXY}/aa/finvu/fi/status`,
     fiFetch: `${BFF_PROXY}/aa/finvu/fi/fetch`,
   },
-  users: { passwordReset: `${BFF_PROXY}/customers/users/password/reset`, profileSave: `${BFF_PROXY}/customers/users/profile/save`, passwordChange: `${BFF_PROXY}/customers/users/password/change` },
+  users: { passwordReset: `${BFF_PROXY}/customers/users/password/reset`, profileSave: `${BFF_PROXY}/customers/users/profile/save`, passwordChange: `${BFF_PROXY}/customers/users/password/change`, accountDelete: `${BFF_PROXY}/customers/users/account/delete` },
   bills: {
     alerts: `${BFF_PROXY}/bills/alerts`,
     confirm: `${BFF_PROXY}/bills/alerts/confirm`,
@@ -177,7 +177,12 @@ export const bankRoute = (accountId: string) => `${ROUTES.banks}/${accountId}`;
 // The menu keys the pages built so far check (the keys are rows of the table wealth_menus; what the menu shows, its order and route come from there).
 export const MENU = { overview: "overview", banks: "banks", investments: "investments", lending: "lending", transactions: "transactions", myConnections: "my-connections", dataQuality: "data-quality", statementHistory: "statement-history", connectionHealth: "connection-health", records: "records", settings: "settings", settingsMenus: "settings-menus", settingsUsers: "settings-users", settingsPassword: "settings-password", settingsConnections: "settings-connections", settingsSmsSenders: "settings-sms-senders", settingsClaudeWork: "settings-claude-work", settingsJvm: "settings-jvm", settingsApiUsage: "settings-api-usage", settingsEnvironment: "settings-environment", interest: "interest", alerts: "alerts", subscriptions: "subscriptions", rewards: "rewards", tax: "tax", jobs: "jobs", videoIdeas: "video-ideas", blog: "blog", aiDiscover: "ai-discover", aiLife: "ai-life", aiDiscover2: "ai-discover-2", orderBlocks: "order-blocks", movies: "movies", partyWatch: "party-watch" } as const;
 
-export const ROLE = { admin: "admin", user: "user" } as const;
+export const ROLE = { admin: "admin", user: "user", demo: "demo" } as const;
+
+// Pages about the account itself. All but the profile open without sign-in; Google Play links to deleteAccount.
+export const ACCOUNT_ROUTES = { profile: "/profile", privacy: "/privacy", deleteAccount: "/delete-account", accountDeleted: "/account-deleted" } as const;
+// Where a person writes to have an account deleted that they cannot sign in to. Empty until the owner names one.
+export const PRIVACY_CONTACT = "";
 
 // Server side only: paths under the BFF base (the address itself is WEALTH_BFF_URL, read once in bff.ts).
 export const BFF_API_PREFIX = "/wealth/api/v1/";
@@ -211,6 +216,8 @@ export const BLOG_SITE = "https://rupeebasics.blogspot.com";
 export const BLOG_PAGES: readonly string[] = ["bank-rates", "vda-report"];
 export const BFF_ACTUATOR_HEALTH = "/actuator/health";
 export const BFF_TIMEOUT_MS = 20000;
+// A removal walks every table of the user, so the screen waits longer for it than for a normal save.
+export const REMOVE_TIMEOUT_MS = 60000;
 export const HEALTH_TIMEOUT_MS = 8000;
 // The address check a new server instance makes before its first BFF call waits this long at most.
 export const BOOT_PICK_TIMEOUT_MS = 1500;

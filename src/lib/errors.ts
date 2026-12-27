@@ -103,6 +103,8 @@ const CODE_MESSAGES: Record<string, string> = {
   "6121": "You cannot deactivate or remove your own account.",
   "6122": "The email you typed is not that user's email.",
   "6123": "The user could not be removed, and nothing was deleted. Try again.",
+  "6124": "You are the only admin of this Wealth. Make another user the admin first, then delete this account.",
+  "6125": "The demo account cannot be deleted.",
   "6104": "That Kafka was not found.",
   "6105": "Write the work in 1 to 1000 characters.",
   "6106": "20 items are already waiting or running. Wait for some to finish, then add more.",
