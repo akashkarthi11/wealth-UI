@@ -2599,6 +2599,13 @@ export interface VideoGuidesView {
   versions: VideoGuide[];
 }
 
+// The start of Connect with Google for a channel: url is Google's page; a note says why it could not be started.
+export interface VideoChannelConnect {
+  id?: string | null;
+  url?: string | null;
+  note?: string | null;
+}
+
 // The Channels screen. After a save, savedId is the saved channel; a note says why nothing was saved.
 export interface VideoChannelsView {
   note: string | null;

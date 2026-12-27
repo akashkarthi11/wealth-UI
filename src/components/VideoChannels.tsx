@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { apiPost } from "@/lib/api";
-import { ENDPOINTS, ROUTES } from "@/lib/constants";
+import { ENDPOINTS, GMAIL_CALLBACK_PATH, GOOGLE_SIGNIN_ROOT, ROUTES } from "@/lib/constants";
 import { formatDay } from "@/lib/format";
-import type { VideoChannel, VideoChannelsView } from "@/lib/types";
+import type { VideoChannel, VideoChannelConnect, VideoChannelsView } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import Button from "./Button";
@@ -93,23 +93,29 @@ function DayPills({ label, value, onChange }: { label: string; value: number[]; 
   );
 }
 
+type SigninAct = "check" | "forget" | "connect";
+
 interface FormProps {
   channel: VideoChannel;
   busy: boolean;
   problem: string;
   signinNote: string;
   onSave: (channel: VideoChannel) => void;
-  onSignin: (what: "check" | "forget") => void;
+  onSignin: (what: SigninAct) => void;
   onCancel: () => void;
 }
 
-// The YouTube sign-in the app keeps for the channel: its state, a check now, and forgetting it.
-function SigninPanel({ channel, busy, note, onSignin }: { channel: VideoChannel; busy: boolean; note: string; onSignin: (what: "check" | "forget") => void }) {
+// The YouTube sign-in the app keeps for the channel: connecting with Google, its state, a check now, and forgetting it.
+function SigninPanel({ channel, busy, note, onSignin }: { channel: VideoChannel; busy: boolean; note: string; onSignin: (what: SigninAct) => void }) {
   const [sure, setSure] = useState(false);
   if (!channel.youtubeSignin) {
     return (
       <Panel title="YouTube">
-        <p className={kit.note}>The app keeps no YouTube sign-in for this channel. Connecting a channel with Google on this screen is not built yet.</p>
+        <p className={kit.note}>The app keeps no YouTube sign-in for this channel, so nothing can be uploaded to it. Connect it with Google: you sign in with the Google account of this channel and allow the app to upload videos, change them and read the channel&apos;s numbers.</p>
+        <p className={styles.actions}>
+          <Button look="primary" onClick={() => onSignin("connect")} disabled={busy}>{busy ? "Opening Google…" : "Connect with Google"}</Button>
+        </p>
+        <p className={`${kit.note} ${styles.after}`}>You go to Google and come back to the app. Changes on this page that are not saved yet are lost, so save them first.</p>
         {note ? <p className={`${kit.note} ${styles.after}`} role="status">{note}</p> : null}
       </Panel>
     );
@@ -123,8 +129,9 @@ function SigninPanel({ channel, busy, note, onSignin }: { channel: VideoChannel;
         <div><dt>Last checked</dt><dd>{dayAndTime(channel.youtubeCheckedAt) || "Not yet"}</dd></div>
         <div><dt>It allows the app to</dt><dd>{rightsLine(channel.youtubeRights)}</dd></div>
       </dl>
-      <p className={`${kit.note} ${styles.after}`}>The sign-in is kept encrypted on the server and is never shown or given to an AI key. Today the app only asks Google once a day whether it still works; uploads through the app come in a later step.</p>
+      <p className={`${kit.note} ${styles.after}`}>The sign-in is kept encrypted on the server and is never shown or given to an AI key. The app uses it to open an upload for an AI key, and asks Google once a day whether it still works.</p>
       <p className={styles.actions}>
+        {ended ? <Button look="primary" onClick={() => { setSure(false); onSignin("connect"); }} disabled={busy}>Connect again</Button> : null}
         <Button onClick={() => { setSure(false); onSignin("check"); }} disabled={busy}>{busy ? "Asking Google…" : "Check now"}</Button>
         {sure
           ? <><Button look="danger" onClick={() => { setSure(false); onSignin("forget"); }} disabled={busy}>Yes, forget it</Button><Button look="quiet" onClick={() => setSure(false)} disabled={busy}>Keep it</Button></>
@@ -307,8 +314,27 @@ export default function VideoChannels() {
     setProblem(result.ok ? result.data?.note || "It was not saved. Try again." : result.error || "It was not saved. Try again.");
   }
 
+  // Connect with Google: the server gives Google's page and the browser goes there; Google sends it back to the app's return page.
+  async function connect(id: string) {
+    setBusy(true);
+    setSigninNote("");
+    const result = await apiPost<VideoChannelConnect>(ENDPOINTS.videoIdeas.connectChannelYoutube, { id, redirectUri: `${window.location.origin}${GMAIL_CALLBACK_PATH}` });
+    const url = result.ok ? result.data?.url : null;
+    // Only Google's own sign-in page is opened; the button stays busy while the browser leaves.
+    if (url && url.startsWith(GOOGLE_SIGNIN_ROOT)) {
+      window.location.assign(url);
+      return;
+    }
+    setBusy(false);
+    setSigninNote(result.ok ? result.data?.note || "Google's page could not be opened. Try again." : result.error || "Google's page could not be opened. Try again.");
+  }
+
   // Asks Google about the kept sign-in, or forgets it; the list that comes back is read again so the panel shows the new state.
-  async function signin(id: string, what: "check" | "forget") {
+  async function signin(id: string, what: SigninAct) {
+    if (what === "connect") {
+      await connect(id);
+      return;
+    }
     setBusy(true);
     setSigninNote("");
     const result = await apiPost<VideoChannelsView>(what === "check" ? ENDPOINTS.videoIdeas.checkChannelYoutube : ENDPOINTS.videoIdeas.forgetChannelYoutube, { id });

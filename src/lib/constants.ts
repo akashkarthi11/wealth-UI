@@ -17,6 +17,7 @@ export const ENDPOINTS = {
   tax: { summary: `${BFF_PROXY}/tax/summary`, saveInputs: `${BFF_PROXY}/tax/inputs/save`, saveHoldingDate: `${BFF_PROXY}/tax/holding-date/save` },
   blog: { view: `${BFF_PROXY}/blog/view`, post: `${BFF_PROXY}/blog/post` },
   videoIdeas: { view: `${BFF_PROXY}/video-ideas/view`, gather: `${BFF_PROXY}/video-ideas/gather`, decide: `${BFF_PROXY}/video-ideas/decide`, add: `${BFF_PROXY}/video-ideas/add`, channels: `${BFF_PROXY}/video-ideas/channels`, saveChannel: `${BFF_PROXY}/video-ideas/channels/save`, checkChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/check`, forgetChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/forget`,
+    connectChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/connect-url`, finishChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/connect-finish`,
     aiKeys: `${BFF_PROXY}/video-ideas/ai-keys`, createAiKey: `${BFF_PROXY}/video-ideas/ai-keys/create`, cutAiKey: `${BFF_PROXY}/video-ideas/ai-keys/revoke`, aiKeyCalls: `${BFF_PROXY}/video-ideas/ai-keys/calls`,
     guides: `${BFF_PROXY}/video-ideas/guides`, saveGuide: `${BFF_PROXY}/video-ideas/guides/save`, restoreGuide: `${BFF_PROXY}/video-ideas/guides/restore` },
   jobSearch: { get: `${BFF_PROXY}/jobs/get`, save: `${BFF_PROXY}/jobs/save`, clear: `${BFF_PROXY}/jobs/clear`, hide: `${BFF_PROXY}/jobs/hide`, fetchAlerts: `${BFF_PROXY}/jobs/alerts/fetch`, parseResume: `${BFF_PROXY}/jobs/resume/parse` },
@@ -172,6 +173,9 @@ export const ROUTES = { login: "/login", signup: "/signup", overview: "/overview
 
 // Where Google sends the browser back to after the Gmail consent; it must be registered on the Google OAuth client.
 export const GMAIL_CALLBACK_PATH = `${ROUTES.myConnections}/gmail/callback`;
+// Google returns to the same address for Connect with Google on Channels; the server marks that state so the page can tell the two apart.
+export const YOUTUBE_STATE_MARK = "yt.";
+export const GOOGLE_SIGNIN_ROOT = "https://accounts.google.com/";
 
 // One account's page: /banks/<id>.
 export const bankRoute = (accountId: string) => `${ROUTES.banks}/${accountId}`;

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { bffPost } from "@/lib/bff";
 import { BFF_PATHS, MESSAGES } from "@/lib/constants";
-import { httpStatusFor, messageFor } from "@/lib/errors";
+import { messageFor } from "@/lib/errors";
 import { clientIp } from "@/lib/session";
 
 // An upload call asks Google before it answers, so this route waits longer than the others.
@@ -47,7 +47,8 @@ async function handle(request: Request, call: string, sent: Record<string, unkno
   }
   if (result.body.status !== 1 || !result.body.data) {
     const code = result.body.errorCode;
-    return answer(httpStatusFor(code), call, "refused", messageFor(code));
+    // The BFF answered with an error of its own (the server behind it is away or failed): not a refusal by a rule.
+    return answer(503, call, "not_reachable", messageFor(code));
   }
   const made = result.body.data;
   const ok = made.ok === true;
