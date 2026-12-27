@@ -8,11 +8,12 @@ import styles from "./OpenFrame.module.css";
 // The frame of a public page. On its own: the blog's name on top and the title. Inside a page of the blog (embed): only the tool, as the blog has both already.
 export default function OpenFrame({ title, embed, children }: { title: string; embed: boolean; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  // Inside the blog: tell the blog's page how tall this is, so there is one scroll bar only.
+  // Inside the blog, or the Blog screen of the app: tell that page how tall this is, so there is one scroll bar only.
   useEffect(() => {
     const el = box.current;
     if (!embed || !el || window.parent === window) return;
-    const watch = new ResizeObserver(() => window.parent.postMessage({ toolHeight: el.offsetHeight }, BLOG_SITE));
+    // Only these two may show this page (next.config), and the height is no secret; one address would need to know which it is.
+    const watch = new ResizeObserver(() => window.parent.postMessage({ toolHeight: el.offsetHeight }, "*"));
     watch.observe(el);
     return () => watch.disconnect();
   }, [embed]);

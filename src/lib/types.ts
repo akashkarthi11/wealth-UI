@@ -2540,5 +2540,6 @@ export interface BlogPost {
   videoTall: boolean;
   online: boolean;
   onlineAt: string;
+  // The whole text when one post is opened; in the list only its first paragraph.
   html?: string | null;
 }
