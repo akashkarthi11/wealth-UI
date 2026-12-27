@@ -225,6 +225,8 @@ export const CONNECTION_URL_MAX_LENGTH = 200;
 export const SMS_APP_FILE = "/downloads/wealth-sms.apk";
 // Used when the server gives no app link.
 export const SMS_APP_FALLBACK_URL = "https://github.com/akashkarthi11/wealth-sms-android/releases/download/latest/wealth-sms.apk";
+// The Play Store app shows this site in its own web view and ends its user agent with this. It reads the SMS itself, so nothing else is installed.
+export const PLAY_APP_AGENT = /\bWealthApp\//;
 
 // Error codes the UI reacts to (BaseError in wealth-common).
 export const ERROR_CODE = { invalidRequest: "611", wrongCredentials: "602", tooManyAttempts: "6003" } as const;

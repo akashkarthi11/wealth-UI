@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { apiGet, apiPost, fileExists } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { phoneQuietHours, smsSummary } from "@/lib/connectionState";
-import { ENDPOINTS, SMS_APP_FALLBACK_URL } from "@/lib/constants";
+import { ENDPOINTS, PLAY_APP_AGENT, SMS_APP_FALLBACK_URL } from "@/lib/constants";
 import { formatStamp } from "@/lib/format";
 import { qrModules } from "@/lib/qr";
 import type { ReminderResult, SmsConfig, SmsDevice } from "@/lib/types";
@@ -54,6 +54,9 @@ export default function SmsCard({ isAdmin = false }: { isAdmin?: boolean }) {
       cancelled = true;
     };
   }, [config]);
+  // Inside the Play Store app the phone links to itself: no install step, and the link opens the app's own Phone SMS screen.
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(PLAY_APP_AGENT.test(navigator.userAgent)), []);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [confirming, setConfirming] = useState("");
@@ -120,7 +123,8 @@ export default function SmsCard({ isAdmin = false }: { isAdmin?: boolean }) {
     reload();
   }
 
-  const hint = "Lets a phone with the Wealth SMS app send your bank SMS here. The app reads only SMS from your banks; the text is read into transactions and never stored.";
+  const hint = `${inApp ? "Lets this phone" : "Lets a phone with the Wealth SMS app"} send your bank SMS here. The app reads only SMS from your banks; the text is read into transactions and never stored.`;
+  const another = phones.length > 0 && phones.length < MAX_PHONES;
   let body;
   if (loading && !data) {
     body = <StateMessage kind="loading" text="Checking phones…" />;
@@ -129,7 +133,7 @@ export default function SmsCard({ isAdmin = false }: { isAdmin?: boolean }) {
   } else {
     body = (
       <>
-        {phones.length === 0 && !fresh ? <p className={gmail.note}>Not connected. Install the app on your Android phone, then choose Connect.</p> : null}
+        {phones.length === 0 && !fresh ? <p className={gmail.note}>{inApp ? "Not connected. Choose Connect to link this phone." : "Not connected. Install the app on your Android phone, then choose Connect."}</p> : null}
         {phones.length > 0 ? (
           <ul className={styles.list}>
             {phones.map((phone) => {
@@ -194,7 +198,7 @@ export default function SmsCard({ isAdmin = false }: { isAdmin?: boolean }) {
         {fresh ? (
           <div className={styles.codeBox} role="status">
             <b>{fresh.label} is linked. Finish in the app.</b>
-            <p>Open this link on your phone and tap Open in the Wealth SMS app, or scan the code below from another screen. Or copy the link and paste it into the app. It is shown only now; if you lose it, disconnect this phone and link it again.</p>
+            <p>{inApp ? "Tap Open the link below to finish on this phone." : "Open this link on your phone and tap Open in the Wealth SMS app, or scan the code below from another screen. Or copy the link and paste it into the app."} It is shown only now; if you lose it, disconnect this phone and link it again.</p>
             {qr ? (
               <svg className={styles.qr} viewBox={`-2 -2 ${qr.length + 4} ${qr.length + 4}`} role="img" aria-label="QR code with the link" shapeRendering="crispEdges">
                 <rect className={styles.qrLight} x="-2" y="-2" width={qr.length + 4} height={qr.length + 4} />
@@ -215,18 +219,25 @@ export default function SmsCard({ isAdmin = false }: { isAdmin?: boolean }) {
           </div>
         ) : null}
 
-        <div className={gmail.actions}>
-          {phones.length > 0 && phones.length < MAX_PHONES ? <button type="button" className={cardStyles.secondary} onClick={() => void link()} disabled={busy}><PhoneIcon /> {busy ? "Linking…" : "Connect another phone"}</button> : null}
-          {appUrl ? <a className={styles.install} href={appUrl} download><DownloadIcon /> Install the app</a> : <span className={styles.soon}>App coming soon</span>}
-        </div>
+        {another || !inApp ? (
+          <div className={gmail.actions}>
+            {another ? <button type="button" className={cardStyles.secondary} onClick={() => void link()} disabled={busy}><PhoneIcon /> {busy ? "Linking…" : "Connect another phone"}</button> : null}
+            {inApp ? null : appUrl ? <a className={styles.install} href={appUrl} download><DownloadIcon /> Install the app</a> : <span className={styles.soon}>App coming soon</span>}
+          </div>
+        ) : null}
 
-        {phones.length === 0 ? (
+        {phones.length > 0 ? null : inApp ? (
+          <ol className={styles.steps}>
+            <li><b>Connect</b> this phone here, then tap <b>Open the link</b>.</li>
+            <li>On the <b>Phone SMS</b> screen choose <b>I agree</b>, then allow SMS access. Bank SMS then arrive as transactions.</li>
+          </ol>
+        ) : (
           <ol className={styles.steps}>
             <li><b>Install</b> the Wealth SMS app on your Android phone{appUrl ? " (the Install button above)" : " (the app is coming soon)"}.</li>
             <li><b>Connect</b> a phone here, then open the link it gives on your phone (or copy it).</li>
             <li>Tap <b>Open in the Wealth SMS app</b> (or paste the link in the app) and allow SMS access. Bank SMS then arrive as transactions.</li>
           </ol>
-        ) : null}
+        )}
         <p className={styles.note}>What is read and kept: only SMS from the bank names you choose in the app; the text is turned into a transaction and never stored. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.</p>
       </>
     );
