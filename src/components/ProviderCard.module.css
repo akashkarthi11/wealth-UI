@@ -40,13 +40,17 @@
 .switch input {
   width: 20px;
   height: 20px;
-  accent-color: #6ce0b0;
+  accent-color: var(--green);
 }
 
 .checked {
   margin: 0;
   font-size: 12.5px;
   color: var(--muted);
+}
+
+.fetchButton {
+  composes: btn from "./Kit.module.css";
 }
 
 .fetchRow {
@@ -57,28 +61,51 @@
   padding: 0 14px 10px;
 }
 
-.danger {
-  min-height: 44px;
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
   padding: 0 16px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--danger);
+  color: var(--muted);
   background: transparent;
-  border: 1px solid rgba(255, 143, 154, 0.55);
-  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.danger:disabled {
-  opacity: 0.5;
+.toggle::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.toggleOn {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--green) 60%, transparent);
+}
+
+.toggleOn::before {
+  background: var(--green);
+}
+
+.toggle:disabled {
+  opacity: 0.6;
   cursor: default;
 }
 
-.danger:focus-visible {
+.toggle:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
 
+.danger {
+  composes: danger from "./ConnectionShared.module.css";
+}
 .add {
   display: flex;
   align-items: flex-end;
@@ -86,9 +113,9 @@
   gap: 10px;
   margin-bottom: 14px;
   padding: 14px;
-  background: var(--bg);
-  border: 1px dashed #35496a;
-  border-radius: 12px;
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-2);
 }
 
 .add > div {

@@ -1,0 +1,241 @@
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.modes {
+  display: flex;
+  gap: 8px;
+}
+
+.mode {
+  composes: btn from "./Kit.module.css";
+  flex: 1;
+}
+
+.modeOn {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+  border-color: color-mix(in srgb, var(--green) 55%, transparent);
+}
+
+.chip:focus-visible,
+.remove:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+
+.people {
+  display: grid;
+  gap: 8px;
+}
+
+.chosen {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 4px 4px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Saved people as tap targets, wrapping onto as many lines as they need. */
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.more {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip span {
+  color: var(--green);
+}
+
+.chip:active {
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+  border-color: color-mix(in srgb, var(--green) 55%, transparent);
+}
+
+.adder {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.adder > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.amount {
+  flex: none;
+  width: 110px;
+  text-align: right;
+}
+
+/* Phone: the amount box goes under the name, so the name keeps the whole line. */
+@media (max-width: 480px) {
+  .person {
+    flex-wrap: wrap;
+  }
+
+  .amount {
+    order: 3;
+    flex: 1 1 100%;
+    width: auto;
+    margin: 0 10px 8px 0;
+  }
+}
+
+.remove {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.add {
+  composes: quiet from "./Kit.module.css";
+  flex: none;
+}
+
+.parts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  font-size: 14px;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+
+.parts span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.parts b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  border-bottom: 0 !important;
+  color: var(--muted) !important;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.paid,
+.owes {
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.paid {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+
+.owes {
+  color: var(--warn);
+  background: var(--panel-2);
+}
+
+.markPaid {
+  composes: quiet small from "./Kit.module.css";
+  flex: none;
+}
+
+.cancelSplit {
+  composes: danger from "./Kit.module.css";
+}

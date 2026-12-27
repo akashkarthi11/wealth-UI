@@ -13,9 +13,9 @@
   padding: 0;
   list-style: none;
   overflow: hidden;
-  background: var(--bg);
+  background: transparent;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-2);
 }
 
 .row {
@@ -48,7 +48,7 @@
 
 .who small {
   font-size: 12px;
-  color: var(--blue);
+  color: var(--green);
 }
 
 .pick {
@@ -56,23 +56,8 @@
 }
 
 .select {
-  min-height: var(--tap);
+  composes: input from "./Kit.module.css";
   min-width: 160px;
-  padding: 0 12px;
-  font-size: 15px;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-.select:disabled {
-  opacity: 0.6;
-}
-
-.select:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
 }
 
 .srOnly {
@@ -96,4 +81,54 @@
 
 .error {
   color: var(--danger);
+}
+
+.off .who b {
+  color: var(--muted);
+}
+
+.who .offTag {
+  color: var(--danger);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action {
+  composes: btn from "./Kit.module.css";
+}
+
+.remove {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+@media (max-width: 560px) {
+  .controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .pick,
+  .select {
+    width: 100%;
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .action {
+    flex: 1;
+  }
 }

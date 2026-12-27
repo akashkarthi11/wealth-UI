@@ -1,0 +1,605 @@
+/* The activity list: a filter block, a totals line, then rows that wrap on a phone. */
+.filters {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.filterRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.search {
+  grid-column: 1 / -1;
+}
+
+.dateRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.date input {
+  width: 160px;
+  min-height: var(--tap);
+  font-size: 14px;
+}
+
+@media (min-width: 800px) {
+  .filterRow {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .search {
+    grid-column: auto;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chip {
+  composes: pill from "./Kit.module.css";
+}
+
+.chipOn {
+  composes: pillOn from "./Kit.module.css";
+}
+
+.link {
+  composes: quiet from "./Kit.module.css";
+}
+
+.danger {
+  composes: danger from "./Kit.module.css";
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.totals small {
+  color: var(--muted);
+}
+
+.figure {
+  display: grid;
+}
+
+.figure b {
+  font-size: 16px;
+  color: var(--text);
+}
+
+.figure .in {
+  color: var(--green);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child .rowButton {
+  border-radius: 13px 13px 0 0;
+}
+
+.row:last-child:not(.rowOpen) .rowButton {
+  border-radius: 0 0 13px 13px;
+}
+
+.row:only-child .rowButton:not([aria-expanded="true"]) {
+  border-radius: var(--radius-2);
+}
+
+/* The whole row is one button that opens the details. */
+.rowButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rowButton:hover {
+  background: var(--hover);
+}
+
+.rowButton:active,
+.rowOpen .rowButton {
+  background: var(--primary-soft);
+}
+
+.rowButton:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+.chevron {
+  width: 8px;
+  height: 8px;
+  margin: 4px 2px 0 0;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.rowOpen .chevron {
+  margin-top: 8px;
+  transform: rotate(-135deg);
+}
+
+.details {
+  display: grid;
+  gap: 12px;
+  padding: 4px 14px 14px;
+  background: var(--hover);
+}
+
+.facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.facts > div:last-child {
+  border-bottom: 0;
+}
+
+.facts dt {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  text-align: right;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.reference {
+  font-size: 12px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.details > p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.confirm p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.confirmButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.secondary {
+  composes: btn from "./Kit.module.css";
+}
+
+.exportRow {
+  display: flex;
+  align-items: center;
+}
+
+.exportBtn {
+  composes: btn from "./Kit.module.css";
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.inactive {
+  opacity: 0.55;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.main b {
+  font-size: 14.5px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.main small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.main {
+  align-self: flex-start;
+}
+
+.side b {
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.confirm {
+  display: block;
+}
+
+.in {
+  color: var(--green);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.splitTag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+  color: var(--green);
+  background: var(--primary-soft);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  border-radius: 999px;
+}
+
+.split {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  background: var(--primary-soft);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.split:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.more {
+  display: grid;
+  margin-top: 12px;
+}
+
+.end {
+  margin: 16px 0 4px;
+  padding-top: 14px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px dashed var(--line);
+}
+
+/* Phone: filters, then the kind tabs and the list; the dashboard is behind a button. */
+.summaryBtn {
+  display: none;
+}
+
+@media (max-width: 799px) {
+  .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .filters {
+    order: -3;
+  }
+
+  .summaryBtn {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    order: -2;
+    min-height: var(--tap);
+    margin: 0 0 10px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .summaryBtn[aria-expanded="true"] {
+    background: var(--primary-soft);
+    border-color: color-mix(in srgb, var(--primary) 50%, transparent);
+  }
+
+  .summary {
+    order: -1;
+  }
+
+  .summary:not(.summaryOpen) {
+    display: none;
+  }
+}
+
+/* Phone filters: search with a Filters button, the date chips in one scrolling row, the rest folded away. */
+.searchRow {
+  display: contents;
+}
+
+.filtersBtn {
+  display: none;
+}
+
+@media (max-width: 799px) {
+  .searchRow {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 8px;
+  }
+
+  .searchRow .search {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .filtersBtn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .filtersBtn[aria-expanded="true"] {
+    background: var(--primary-soft);
+    border-color: color-mix(in srgb, var(--primary) 50%, transparent);
+  }
+
+  .filtersBtn:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+  }
+
+  .filtersBadge {
+    min-width: 18px;
+    padding: 0 5px;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--bg);
+    background: var(--green);
+    border-radius: 999px;
+  }
+
+  .filters:not(.filtersOpen) .adv {
+    display: none;
+  }
+
+  /* The one column may shrink to the screen; without this the date chips row makes the whole page wider than the phone. */
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No wrap: a wrapping column would size the chips row to its content instead of the screen. */
+  .dateRow {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .dateRow > .chips {
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dateRow > .chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    flex: none;
+  }
+
+  .dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .date {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .date input {
+    width: 100%;
+  }
+
+  .count {
+    display: none;
+  }
+}
+
+.kindTabs {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.kindTabs::-webkit-scrollbar {
+  display: none;
+}
+
+.kindTabs .chip {
+  flex: none;
+}
+
+/* What the list is narrowed to, right above it. */
+.crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.crumb span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A group with nothing in it: why, and what to do. */
+.emptyGroup {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.emptyGroup p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.phoneOnly {
+  display: none;
+  padding: 4px 0;
+}
+
+@media (max-width: 799px) {
+  .phoneOnly {
+    display: block;
+  }
+}

@@ -1,0 +1,201 @@
+/* Rows run to the card's edges, so a whole row is the target. The card's padding is 18px. */
+.block {
+  margin: 0 -18px;
+}
+
+.block:last-child {
+  margin-bottom: -18px;
+}
+
+.heading {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 14px 18px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.heading span + span {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li + li {
+  position: relative;
+}
+
+.list li + li::before {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  height: 1px;
+  content: "";
+  background: var(--line);
+}
+
+/* With a mark before the text, the line starts where the text does. */
+.list[data-lead="true"] li + li::before {
+  left: 68px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 12px 9px 18px;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: var(--text);
+  background: none;
+  border: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+div.row {
+  padding-right: 18px;
+}
+
+.block:last-child .list li:last-child .row {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+a.row:hover,
+button.row:hover {
+  background: var(--hover);
+}
+
+button.row {
+  cursor: pointer;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+.lead {
+  display: grid;
+  flex: none;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list[data-wrap="true"] .text b {
+  white-space: normal;
+}
+
+/* On a narrow card the buttons go under the text instead of squeezing it. */
+.list[data-wrap="true"] .row {
+  flex-wrap: wrap;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.list[data-wrap="true"] .text {
+  flex-basis: 180px;
+}
+
+.list[data-wrap="true"] .action {
+  margin-left: auto;
+}
+
+.text small,
+.side small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.text small {
+  overflow-wrap: anywhere;
+}
+
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.value {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.value[data-tone="pos"] {
+  color: var(--green);
+}
+
+.value[data-tone="neg"] {
+  color: var(--danger-text);
+}
+
+/* Late: crimson as an edge around the value, never a fill. */
+.value[data-late="true"] {
+  padding: 3px 9px;
+  font-size: 12.5px;
+  color: var(--danger-text);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--danger-fill);
+}
+
+.action {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+}
+
+.chevron {
+  display: grid;
+  flex: none;
+  color: var(--faint);
+}
+
+.chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 519px) {
+  .row {
+    gap: 10px;
+  }
+
+  .text b {
+    white-space: normal;
+  }
+}

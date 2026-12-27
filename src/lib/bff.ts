@@ -1,5 +1,5 @@
 import { probeBff } from "./connections";
-import { BFF_API_PREFIX, BFF_PATHS, BFF_TIMEOUT_MS, HEALTH_TIMEOUT_MS } from "./constants";
+import { BFF_API_PREFIX, BFF_PATHS, BFF_TIMEOUT_MS, BOOT_PICK_TIMEOUT_MS } from "./constants";
 import type { ApiResponse } from "./types";
 
 // The one place the BFF address is read. The deployed address is the default; an admin can point it elsewhere from Settings > Connections.
@@ -29,11 +29,12 @@ async function pickAtBoot() {
       headers: { "Content-Type": "application/json", "X-Service-Key": SERVICE_KEY },
       body: JSON.stringify({ key: "ui_to_bff", url: DEFAULT_BASE }),
       cache: "no-store",
-      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(BOOT_PICK_TIMEOUT_MS),
     });
     const body = (await response.json()) as ApiResponse<{ url?: string }>;
     const saved = body.status === 1 ? body.data?.url : undefined;
-    if (saved && clean(saved) !== DEFAULT_BASE && (await probeBff(clean(saved))) === "UP") setBffBase(saved);
+    // Short waits: every request of a new server instance is held until this check ends.
+    if (saved && clean(saved) !== DEFAULT_BASE && (await probeBff(clean(saved), BOOT_PICK_TIMEOUT_MS)) === "UP") setBffBase(saved);
   } catch {
     // The deployed address stays in use.
   }

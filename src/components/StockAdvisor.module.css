@@ -1,0 +1,657 @@
+/* The Stock Advisor: one line per held stock (a table on a wide screen, a card on a phone), then the debate of the chosen run. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.inlineDetail {
+  margin: -2px 0 2px;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.3fr) 1.4fr 100px minmax(150px, auto);
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.head {
+  padding: 0 14px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.row {
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.selected {
+  border-color: var(--green);
+}
+
+.rowOpenable {
+  cursor: pointer;
+}
+
+.rowOpenable:hover {
+  border-color: var(--line-strong, var(--line));
+}
+
+.rowOpenable:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.stock {
+  display: grid;
+}
+
+.stock small,
+.cell small,
+.summary {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.summary,
+.error {
+  grid-column: 1 / -1;
+}
+
+.summary {
+  display: grid;
+  gap: 4px;
+}
+
+.error {
+  font-size: 13px;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0 0 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  font-size: 14px;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.badge {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.buy {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.sell {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.hold {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.none {
+  color: var(--muted);
+}
+
+.archiveLink {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c2);
+  text-decoration: none;
+}
+
+.archiveLink:hover {
+  text-decoration: underline;
+}
+
+/* The decision verdict: one icon-led row per section (main reason, biggest risk, missing evidence, change
+conditions), so a reader scans by icon + color instead of parsing one dense paragraph. */
+.verdict {
+  margin: 0 0 14px;
+  padding: 4px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  overflow-wrap: anywhere;
+}
+
+.verdictSection {
+  display: flex;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+
+.verdictSection:first-child {
+  border-top: none;
+}
+
+.sectionIcon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--panel-2, var(--bg));
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sectionIcon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.sectionReason .sectionIcon {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.sectionRisk .sectionIcon {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.sectionEvidence .sectionIcon {
+  border-color: var(--c2);
+  color: var(--c2);
+}
+
+.sectionThreshold .sectionIcon {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.sectionBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.sectionLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.sectionReason .sectionLabel {
+  color: var(--danger);
+}
+
+.sectionRisk .sectionLabel {
+  color: var(--warn);
+}
+
+.sectionEvidence .sectionLabel {
+  color: var(--c2);
+}
+
+.sectionThreshold .sectionLabel {
+  color: var(--green);
+}
+
+.sectionText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.sectionText.muted {
+  color: var(--muted);
+}
+
+.sectionList {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.sectionList li {
+  overflow-wrap: anywhere;
+}
+
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.message {
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.message p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.messageHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.messageHead small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.message summary {
+  margin-top: 6px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.full {
+  white-space: pre-wrap;
+}
+
+/* The scorecard: how past BUY/HOLD/SELL calls turned out. */
+.headline {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  flex-wrap: wrap;
+}
+
+.headline strong {
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--green);
+}
+
+.headline small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The composition of every call made: a single bar split into its right/wrong/waiting/no-price shares, each
+segment proportional to its count, so the whole picture reads in one glance instead of as separate tiles. */
+.figureBar {
+  display: flex;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  gap: 2px;
+  margin-bottom: 8px;
+  background: transparent;
+}
+
+.figureSeg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bg);
+  min-width: 2px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bg);
+  flex-shrink: 0;
+}
+
+.legendItem .dot {
+  width: 9px;
+  height: 9px;
+  font-size: 0;
+}
+
+.statusRight {
+  background: var(--green);
+}
+
+.statusWrong {
+  background: var(--danger);
+}
+
+.statusInvalid {
+  background: var(--warn);
+}
+
+.statusWaiting {
+  background: var(--line-strong, var(--line));
+  color: var(--muted);
+}
+
+/* One row per stock: its calls as a left-to-right sequence of status dots, a track record at a glance. */
+.tickerGrid {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tickerRow {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.tickerLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dotSeq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.callsList {
+  margin-bottom: 14px;
+}
+
+.callsList summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.scoreCols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px 24px;
+  margin-bottom: 14px;
+}
+
+.scoreGroups {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.scoreGroups > small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 96px 1fr 74px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.barLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.barValue {
+  text-align: right;
+  font-weight: 600;
+}
+
+.barValue small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.calls {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.call {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.3fr) 90px 1.6fr 84px;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  font-size: 14px;
+}
+
+.callRight {
+  border-left: 3px solid var(--green);
+}
+
+.callWrong {
+  border-left: 3px solid var(--danger);
+}
+
+.callWait {
+  border-left: 3px solid var(--line);
+}
+
+.call .cell {
+  display: grid;
+  gap: 2px;
+}
+
+.call .cell small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.callVerdict {
+  justify-self: end;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.verdictWait {
+  font-style: normal;
+}
+
+.verdictRight {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.verdictWrong {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.call > * {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .call {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .head {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+  }
+
+  .cell {
+    grid-column: 1;
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* Running vs. done, shown on the stock itself rather than as a second badge. */
+.statusDot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+  flex-shrink: 0;
+}
+
+.statusDotRunning {
+  background: var(--c2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2) 18%, transparent);
+}
+
+.statusDotDone {
+  background: var(--line-strong, var(--line));
+}
+
+/* The CIO's own confidence for the decision, shown as a short bar next to the badge. */
+.confidence {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.confidenceTrack {
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.confidenceFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.confidenceLow {
+  background: var(--danger);
+}
+
+.confidenceMedium {
+  background: var(--warn);
+}
+
+.confidenceHigh {
+  background: var(--green);
+}
+
+/* What the call rests on: one tag per evidence type the CIO's evidence gate reasoned over. */
+.evidence {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.evidenceTag {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--panel-2, var(--bg));
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.evidenceMissing {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+

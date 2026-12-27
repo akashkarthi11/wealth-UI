@@ -1,0 +1,9 @@
+/* A sheet over the screen. --sheet-pad is its side padding, so a sticky foot inside can reach both edges. */
+.shade { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: flex-end; background: color-mix(in srgb, var(--bg-2) 70%, transparent); }
+.sheet { --sheet-pad: 18px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; width: 100%; max-height: 88dvh; padding: 20px var(--sheet-pad) 0; overflow: auto; overscroll-behavior: contain; color: var(--text); background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius) var(--radius) 0 0; }
+
+/* Room beside it: a wide screen, or a phone held sideways. */
+@media (min-width: 800px), (orientation: landscape) and (max-height: 500px) {
+  .shade { align-items: stretch; }
+  .sheet { --sheet-pad: 26px; width: min(440px, 100%); max-height: none; padding-top: 28px; border-radius: 0; }
+}

@@ -8,13 +8,17 @@ import type { Provider } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import cardStyles from "./ConnectionCard.module.css";
+import GmailAppCard from "./GmailAppCard";
+import { PlusIcon } from "./icons";
 import Panel from "./Panel";
 import ProviderCard from "./ProviderCard";
 import styles from "./ProviderCard.module.css";
+import Stack from "./Stack";
 import StateMessage from "./StateMessage";
 import envStyles from "./EnvironmentPanel.module.css";
 
 const NAME_MAX = 40;
+const GMAIL_APP = "gmail-app";
 
 // A key for the provider from its name: "My Bank" to "my-bank".
 const keyFrom = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, NAME_MAX);
@@ -23,16 +27,19 @@ const keyFrom = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-")
 export default function ProvidersPanel() {
   const { data, loading, error, reload } = useApi<Provider[]>(ENDPOINTS.admin.providersList, {});
   const [adding, setAdding] = useState(false);
+  // Only one editor is open at a time: opening one closes the other and the Add form.
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   if (loading && !data) return <StateMessage kind="loading" text="Loading connections…" />;
   if (error || !data) return <StateMessage kind="error" text={error || "Connections could not be loaded."} onRetry={reload} />;
   return (
+    <Stack>
     <Panel
       title="Connections"
       hint="The third-party services the app talks to. Open one to set its address and API key, switch it on, and test it. Keys are stored encrypted and never shown again."
       aside={
-        <button type="button" className={cardStyles.secondary} onClick={() => setAdding((now) => !now)} aria-expanded={adding}>
-          {adding ? "Close" : "+ Add provider"}
+        <button type="button" className={cardStyles.secondary} onClick={() => { setOpenKey(null); setAdding((now) => !now); }} aria-expanded={adding}>
+          {adding ? "Close" : <><PlusIcon /> Add provider</>}
         </button>
       }
     >
@@ -46,12 +53,14 @@ export default function ProvidersPanel() {
         />
       ) : null}
       <div className={envStyles.list}>
+        <GmailAppCard open={openKey === GMAIL_APP} onToggle={() => { setAdding(false); setOpenKey((now) => (now === GMAIL_APP ? null : GMAIL_APP)); }} />
         {data.length === 0 ? <p className={styles.empty}>No providers yet. Add one above.</p> : null}
         {data.map((provider) => (
-          <ProviderCard key={provider.provider} provider={provider} onChanged={reload} />
+          <ProviderCard key={provider.provider} provider={provider} inUseAgent={data.find((row) => row.provider === "ai-agent")} onChanged={reload} open={openKey === provider.provider} onToggle={() => { setAdding(false); setOpenKey((now) => (now === provider.provider ? null : provider.provider)); }} />
         ))}
       </div>
     </Panel>
+    </Stack>
   );
 }
 
@@ -83,7 +92,7 @@ function AddProvider({ taken, onAdded }: { taken: string[]; onAdded: () => void 
     <form className={styles.add} onSubmit={submit} noValidate>
       <div>
         <label className={cardStyles.label} htmlFor="new-provider-name">Name</label>
-        <input id="new-provider-name" className={cardStyles.input} type="text" autoComplete="off" maxLength={NAME_MAX} placeholder="For example My bank API" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} autoFocus />
+        <input id="new-provider-name" className={cardStyles.input} type="text" autoComplete="off" maxLength={NAME_MAX} placeholder="For example My bank API. An AI agent: AI agent Render" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} autoFocus />
       </div>
       <div>
         <label className={cardStyles.label} htmlFor="new-provider-address">Address</label>

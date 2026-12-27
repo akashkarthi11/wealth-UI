@@ -8,6 +8,7 @@ import type { MenuItem, RoleInfo, RoleMenusSaved, RolesOverview } from "@/lib/ty
 import { useApi } from "@/lib/useApi";
 
 import AddRoleForm from "./AddRoleForm";
+import ConfirmDialog from "./ConfirmDialog";
 import { LockIcon } from "./icons";
 import Panel from "./Panel";
 import styles from "./RolesPanel.module.css";
@@ -23,9 +24,10 @@ function Matrix({ roles, menus, onSaved }: { roles: RoleInfo[]; menus: MenuItem[
   const [draft, setDraft] = useState<Draft>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pick, setPick] = useState(roles.find((role) => !role.locked)?.role ?? roles[0]?.role);
   const groups = Array.from(new Set(menus.map((menu) => menu.group)));
-  // The rows a role can be given; the admin-only ones are shown but locked.
-  const givable = menus.filter((menu) => !menu.adminOnly).map((menu) => menu.key);
+  // Every row can be given to any role (the ones that used to be admin only are off until a role is given them).
+  const givable = menus.map((menu) => menu.key);
   const menusOf = (role: RoleInfo) => draft[role.role] ?? role.menus;
   const savedOf = (key: string) => roles.find((role) => role.role === key)?.menus ?? [];
   const changedRoles = roles.filter((role) => !role.locked && !sameMenus(menusOf(role), role.menus));
@@ -45,8 +47,10 @@ function Matrix({ roles, menus, onSaved }: { roles: RoleInfo[]; menus: MenuItem[
       return { ...now, [role]: [...current, ...turnOn] };
     });
   };
+  const [bulk, setBulk] = useState<{ role: RoleInfo; on: boolean } | null>(null);
   const setAll = (role: string, on: boolean) => {
     setMessage(null);
+    setBulk(null);
     setDraft((now) => ({ ...now, [role]: on ? givable : [] }));
   };
   const discard = () => {
@@ -74,9 +78,72 @@ function Matrix({ roles, menus, onSaved }: { roles: RoleInfo[]; menus: MenuItem[
     }
   }
 
+  const picked = roles.find((role) => role.role === pick) ?? roles[0];
+
   return (
     <>
-      {roles.length > 3 ? <p className={styles.swipe}>Swipe sideways to see every role.</p> : null}
+      {picked ? (
+        <div className={styles.phone}>
+          <div className={styles.roleTabs} role="tablist" aria-label="Role">
+            {roles.map((role) => (
+              <button
+                key={role.role}
+                type="button"
+                role="tab"
+                aria-selected={role.role === picked.role}
+                className={`${styles.roleTab} ${role.role === picked.role ? styles.roleTabOn : ""}`}
+                onClick={() => setPick(role.role)}
+              >
+                <span className={styles.roleName}>
+                  {role.locked ? <LockIcon /> : null}
+                  {role.label}
+                  {changedRoles.includes(role) ? <i className={styles.dirty} aria-label="Unsaved changes" /> : null}
+                </span>
+                <small>{usersLabel(role.users)}</small>
+              </button>
+            ))}
+          </div>
+          <div className={styles.roleBar}>
+            <span>{picked.locked ? "Sees every menu" : `${menusOf(picked).length} of ${givable.length} menus on`}</span>
+            {picked.locked ? null : (
+              <span className={styles.quick}>
+                <button type="button" onClick={() => setBulk({ role: picked, on: true })} disabled={menusOf(picked).length === givable.length}>All on</button>
+                <button type="button" onClick={() => setBulk({ role: picked, on: false })} disabled={menusOf(picked).length === 0}>All off</button>
+              </span>
+            )}
+          </div>
+          {groups.map((group) => (
+            <section key={group}>
+              <h4 className={styles.phoneGroup}>{group}</h4>
+              <ul className={styles.phoneList}>
+                {menus.filter((menu) => menu.group === group).map((menu) => {
+                  const lockedCell = picked.locked;
+                  const on = picked.locked || menusOf(picked).includes(menu.key);
+                  return (
+                    <li key={menu.key}>
+                      <label className={`${styles.switchRow} ${menu.parentKey ? styles.switchSub : ""} ${lockedCell ? styles.fixed : ""}`}>
+                        <span className={styles.switchText}>
+                          {menu.label}
+                          {!menu.active ? <small className={styles.soon}>soon</small> : null}
+                        </span>
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          className={styles.switch}
+                          checked={on}
+                          disabled={lockedCell}
+                          onChange={() => toggle(picked.role, menu.key)}
+                          aria-label={`${picked.label} can open ${menu.label}`}
+                        />
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : null}
       <div className={styles.scroll}>
         <table className={styles.matrix}>
           <thead>
@@ -93,8 +160,8 @@ function Matrix({ roles, menus, onSaved }: { roles: RoleInfo[]; menus: MenuItem[
                     <small className={styles.note}>Sees all</small>
                   ) : (
                     <span className={styles.quick}>
-                      <button type="button" onClick={() => setAll(role.role, true)} disabled={menusOf(role).length === givable.length}>All</button>
-                      <button type="button" onClick={() => setAll(role.role, false)} disabled={menusOf(role).length === 0}>None</button>
+                      <button type="button" onClick={() => setBulk({ role, on: true })} disabled={menusOf(role).length === givable.length}>All</button>
+                      <button type="button" onClick={() => setBulk({ role, on: false })} disabled={menusOf(role).length === 0}>None</button>
                     </span>
                   )}
                 </th>
@@ -110,11 +177,11 @@ function Matrix({ roles, menus, onSaved }: { roles: RoleInfo[]; menus: MenuItem[
                 <tr key={menu.key}>
                   <th scope="row" className={`${styles.menuCell} ${menu.parentKey ? styles.submenuCell : ""}`}>
                     {menu.label}
-                    {menu.adminOnly ? <small className={styles.soon}>admin only</small> : !menu.active ? <small className={styles.soon}>soon</small> : null}
+                    {!menu.active ? <small className={styles.soon}>soon</small> : null}
                   </th>
                   {roles.map((role) => {
-                    const lockedCell = role.locked || menu.adminOnly;
-                    const on = role.locked || (!menu.adminOnly && menusOf(role).includes(menu.key));
+                    const lockedCell = role.locked;
+                    const on = role.locked || menusOf(role).includes(menu.key);
                     return (
                       <td key={role.role} className={styles.cell}>
                         <label className={`${styles.tick} ${on ? styles.on : ""} ${lockedCell ? styles.fixed : ""}`}>
@@ -136,6 +203,18 @@ function Matrix({ roles, menus, onSaved }: { roles: RoleInfo[]; menus: MenuItem[
           ))}
         </table>
       </div>
+      {bulk ? (
+        <ConfirmDialog
+          title={bulk.on ? `Give ${bulk.role.label} every menu?` : `Take every menu from ${bulk.role.label}?`}
+          confirmLabel={bulk.on ? "Tick all" : "Untick all"}
+          danger={!bulk.on}
+          onConfirm={() => setAll(bulk.role.role, bulk.on)}
+          onCancel={() => setBulk(null)}
+        >
+          <p>{bulk.on ? `Every user with this role can open every menu once you save.` : `Every user with this role loses every menu once you save.`}</p>
+          <p>Nothing is saved until you press Save menus; Discard undoes it.</p>
+        </ConfirmDialog>
+      ) : null}
       {changedRoles.length > 0 || message ? (
         <div className={styles.bar} role="status">
           {message ? (
@@ -169,6 +248,7 @@ export default function RolesPanel() {
   if (error || !data) return <StateMessage kind="error" text={error || "Roles could not be loaded."} onRetry={reload} />;
   return (
     <Panel
+      page
       title="Menus by role"
       hint="Tick the menus each role can open. A menu left unticked disappears from the app for that role."
       aside={

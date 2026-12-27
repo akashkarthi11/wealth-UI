@@ -1,0 +1,86 @@
+.going {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Fourteen days from today; a dot under a day that has something due. */
+.days {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 14px;
+}
+
+.days span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: 7px;
+}
+
+.days u {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.days span[data-today="true"] {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+
+.days span[data-due="true"] {
+  color: var(--text);
+}
+
+.days span[data-due="true"] u {
+  background: var(--green);
+}
+
+.all {
+  display: block;
+  margin: 18px -18px -18px;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--green);
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.all:hover {
+  background: var(--hover);
+}
+
+.all:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+.clear {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+
+@media (max-width: 420px) {
+  .days {
+    gap: 2px;
+  }
+
+  .days span {
+    font-size: 10px;
+  }
+}

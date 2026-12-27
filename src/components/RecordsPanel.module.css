@@ -22,20 +22,8 @@
 }
 
 .input {
+  composes: input from "./Kit.module.css";
   width: 100%;
-  min-height: var(--tap);
-  padding: 0 14px;
-  font-size: 16px;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-.input:focus-visible {
-  outline: 0;
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(108, 224, 176, 0.18);
 }
 
 .group {
@@ -54,18 +42,18 @@
 .month em {
   font-style: normal;
   margin-left: 6px;
-  color: var(--blue);
+  color: var(--green);
 }
 
 .card {
   margin-bottom: 8px;
-  background: var(--bg);
+  background: transparent;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-2);
 }
 
 .card[open] {
-  border-color: #35496a;
+  border-color: var(--line-2);
 }
 
 .summary {
@@ -85,7 +73,7 @@
 .summary:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
-  border-radius: 12px;
+  border-radius: var(--radius-2);
 }
 
 .main {

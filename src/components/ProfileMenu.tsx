@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import type { User } from "@/lib/types";
@@ -38,18 +39,19 @@ export default function ProfileMenu({ user }: { user: User }) {
         aria-expanded={open}
         aria-label={`Profile: ${user.email}`}
       >
-        {user.email.charAt(0).toUpperCase()}
+        {(user.displayName || user.email).charAt(0).toUpperCase()}
       </button>
       {open ? (
         <div className={styles.menu} role="menu">
           <div className={styles.who}>
-            <span className={styles.big} aria-hidden="true">{user.email.charAt(0).toUpperCase()}</span>
+            <span className={styles.big} aria-hidden="true">{(user.displayName || user.email).charAt(0).toUpperCase()}</span>
             <div className={styles.text}>
-              <b>{user.email.split("@")[0]}</b>
+              <b>{user.displayName || user.email.split("@")[0]}</b>
               <small>{user.email}</small>
               <span className={styles.role}>{user.role}</span>
             </div>
           </div>
+          <Link href="/profile" className={styles.link} role="menuitem" onClick={() => setOpen(false)}>My profile</Link>
           <SignOutButton />
         </div>
       ) : null}

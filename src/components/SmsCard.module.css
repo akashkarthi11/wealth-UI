@@ -1,0 +1,133 @@
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.steps b {
+  color: var(--text);
+}
+
+.install {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: var(--tap);
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.install:hover {
+  border-color: var(--green);
+}
+
+
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+
+
+
+
+.codeBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: transparent;
+  border: 1px solid var(--green);
+  border-radius: var(--radius-2);
+}
+
+.codeBox p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.code {
+  display: block;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+/* A note under a column of content takes only its own height. */
+.note {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Phone: the connect and install buttons fill the row, one under the other. */
+@media (max-width: 640px) {
+  div:has(> .install) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  div:has(> .install) > button,
+  div:has(> .install) > a {
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+.soon {
+  align-self: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Exception: QR stays black on white to scan; not themed. */
+.qr {
+  width: 176px;
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+.qrLight {
+  fill: #fff;
+}
+
+.qrDark {
+  fill: #000;
+}

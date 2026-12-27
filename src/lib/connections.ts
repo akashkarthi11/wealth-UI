@@ -19,9 +19,9 @@ export function cleanOrigin(text: unknown): string | null {
 export type HealthStatus = "UP" | "DOWN";
 
 // Asks a BFF address for its health. UP only when the BFF and the BSS behind it both answer UP, because a BFF without its BSS cannot sign anyone in.
-export async function probeBff(base: string): Promise<HealthStatus> {
+export async function probeBff(base: string, timeoutMs: number = HEALTH_TIMEOUT_MS): Promise<HealthStatus> {
   try {
-    const response = await fetch(`${base}${BFF_API_PREFIX}${BFF_PATHS.health}`, { cache: "no-store", signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
+    const response = await fetch(`${base}${BFF_API_PREFIX}${BFF_PATHS.health}`, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
     const body = (await response.json()) as { bff?: string; bss?: string };
     return response.ok && body.bff === "UP" && body.bss === "UP" ? "UP" : "DOWN";
   } catch {

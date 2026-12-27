@@ -9,38 +9,25 @@
   text-align: center;
   color: var(--muted);
   border: 1px dashed var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-2);
 }
 
 .error {
   color: var(--danger);
-  border-color: rgba(255, 143, 154, 0.5);
-  background: rgba(255, 143, 154, 0.06);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
 }
 
 .spinner {
   width: 16px;
   height: 16px;
   border: 2px solid var(--line);
-  border-top-color: var(--blue);
+  border-top-color: var(--green);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
 
 .retry {
-  min-height: 36px;
-  padding: 0 14px;
-  font-size: 13px;
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.retry:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
+  composes: btn from "./Kit.module.css";
 }
 
 @keyframes spin {

@@ -1,0 +1,63 @@
+/* The Accept step of an opened statement: its row count, the Accept button or the Accepted badge, and what accepting did. */
+.accept {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.accept small {
+  color: var(--muted);
+}
+
+.account {
+  max-width: 100%;
+  min-height: 38px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.acceptedBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  white-space: normal;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 40%, transparent);
+  border-radius: var(--radius);
+}
+
+.resultLink {
+  color: var(--green);
+  text-decoration: underline;
+}
+
+.result {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--green);
+}
+
+@media (max-width: 799px) {
+  .account {
+    width: 100%;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  .acceptButton {
+    width: 100%;
+    min-height: 44px;
+  }
+}

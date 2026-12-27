@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { apiPost } from "@/lib/api";
+
 import { ENDPOINTS, SEARCH_DEBOUNCE_MS } from "@/lib/constants";
 import { formatDay, formatMonth } from "@/lib/format";
 import type { RecordItem } from "@/lib/types";
@@ -21,8 +23,26 @@ function parsePayload(text: string): unknown {
 }
 
 function RecordCard({ record }: { record: RecordItem }) {
+  const [payload, setPayload] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+
+  // The saved data is large, so the list leaves it out and it is read here, once, when the card is opened.
+  function opened(event: React.SyntheticEvent<HTMLDetailsElement>) {
+    if (!event.currentTarget.open || payload !== null || state === "loading") return;
+    setState("loading");
+    apiPost<RecordItem[]>(ENDPOINTS.admin.recordsList, { id: record.id }).then((result) => {
+      const text = result.ok ? result.data?.[0]?.payload : undefined;
+      if (text === undefined) {
+        setState("error");
+      } else {
+        setPayload(text);
+        setState("idle");
+      }
+    });
+  }
+
   return (
-    <details className={styles.card}>
+    <details className={styles.card} onToggle={opened}>
       <summary className={styles.summary}>
         <span className={styles.main}>
           <b className={styles.name}>{record.sourceName}</b>
@@ -31,7 +51,7 @@ function RecordCard({ record }: { record: RecordItem }) {
         <i className={styles.chevron} aria-hidden="true">›</i>
       </summary>
       <div className={styles.body}>
-        <JsonTree value={parsePayload(record.payload)} />
+        {payload !== null ? <JsonTree value={parsePayload(payload)} /> : <StateMessage kind={state === "error" ? "error" : "loading"} text={state === "error" ? "The saved data could not be read. Close and open it again." : "Loading…"} />}
       </div>
     </details>
   );
@@ -60,6 +80,7 @@ export default function RecordsPanel() {
 
   return (
     <Panel
+      page
       title="Statements and records"
       hint="Everything shared with the app, with the data saved from each. Read only: totals come from your accounts and holdings, not from here."
       aside={data ? <span className={styles.count}>{data.length} {data.length === 1 ? "record" : "records"}</span> : null}

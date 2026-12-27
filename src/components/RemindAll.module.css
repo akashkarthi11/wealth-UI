@@ -1,0 +1,49 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  background: var(--panel-2, color-mix(in srgb, var(--text) 3%, transparent));
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.block small {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.block button {
+  min-height: 44px;
+  max-width: 100%;
+  text-align: left;
+}
+
+.channels {
+  display: flex;
+  gap: 8px;
+}
+
+.channel {
+  composes: btn from "./Kit.module.css";
+}
+
+.on {
+  background: var(--primary-soft);
+  border-color: var(--green);
+}
+
+.error {
+  color: var(--danger) !important;
+}

@@ -7,10 +7,16 @@ export async function getToken(): Promise<string | undefined> {
   return (await cookies()).get(TOKEN_COOKIE)?.value;
 }
 
-export async function setToken(token: string, maxAgeSeconds: number): Promise<void> {
+// True when the browser reached us over HTTPS (Vercel says so in x-forwarded-proto). Over plain HTTP, for example a phone on the PC's address in local use, a Secure cookie is refused
+// by the browser and login would never stick, so the cookie is Secure only when the request was HTTPS.
+export function isHttps(request: Request): boolean {
+  return request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https" || new URL(request.url).protocol === "https:";
+}
+
+export async function setToken(token: string, maxAgeSeconds: number, secure: boolean): Promise<void> {
   (await cookies()).set(TOKEN_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     maxAge: maxAgeSeconds,

@@ -1,0 +1,266 @@
+/* Video ideas: the plan on top, then one row per idea. A row opens to show what the video will say and the evidence. */
+.rows,
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  min-width: 0;
+  padding: 0 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  scroll-margin: 80px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.rowTop {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+}
+
+.rowOpen {
+  display: grid;
+  flex: 1;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.rowOpen b {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.rowOpen:hover b {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.rowOpen:focus-visible,
+.link:focus-visible,
+.sources a:focus-visible,
+.how summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.when[data-state] {
+  font-weight: 600;
+}
+
+.when[data-state="scheduled"] {
+  color: var(--green);
+}
+
+.when[data-state="urgent"] {
+  color: var(--danger-text);
+}
+
+.quick {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.more {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 2px 0 20px;
+}
+
+.more p {
+  margin: 0;
+}
+
+.angle {
+  max-width: 66ch;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.why {
+  max-width: 66ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.why b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.figures {
+  max-width: 620px;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* A link inside small grey text: the text colour of the page, underlined. */
+.link,
+.sources a {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.proof {
+  display: grid;
+  gap: 8px;
+}
+
+.proof h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sources {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.sources li {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Stays at the bottom of the screen, so a decision made anywhere in the list is confirmed in view. */
+.note {
+  position: sticky;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+  z-index: 2;
+  margin: 0;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+  background: var(--panel);
+  border: 1px solid var(--primary-line);
+  border-radius: var(--radius-2);
+}
+
+/* Kept on the page while empty so a screen reader hears the next line; it takes no room. */
+.noNote {
+  position: absolute;
+  margin: 0;
+}
+
+/* The owner's own idea, and the day picker of a planned idea. */
+.own,
+.move {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.move {
+  padding: 14px;
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}
+
+.move .freeDay {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.moveRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.day {
+  flex: 1 1 170px;
+  width: auto;
+  max-width: 240px;
+}
+
+.area {
+  padding: 10px 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.problem {
+  margin: 0;
+}
+
+.how {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.how summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.how p {
+  max-width: 75ch;
+  margin: 0 0 10px;
+  line-height: 1.55;
+}
+
+@media (min-width: 800px) {
+  .note {
+    bottom: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .rowTop {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .quick > * {
+    flex: 1;
+  }
+}

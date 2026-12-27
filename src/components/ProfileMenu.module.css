@@ -9,16 +9,16 @@
   width: 44px;
   height: 44px;
   font-size: 18px;
-  font-weight: 700;
-  color: #0b1220;
-  background: linear-gradient(135deg, var(--green), var(--blue));
+  font-weight: 600;
+  color: var(--on-primary);
+  background: var(--primary);
   border: 2px solid transparent;
   border-radius: 50%;
   cursor: pointer;
 }
 
 .avatar:hover {
-  border-color: rgba(238, 244, 255, 0.45);
+  border-color: color-mix(in srgb, var(--text) 45%, transparent);
 }
 
 .avatar:focus-visible {
@@ -30,13 +30,15 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 20;
+  z-index: var(--z-sheet);
+  max-height: calc(100dvh - var(--tabbar-h) - 100px - env(safe-area-inset-bottom));
+  overflow-y: auto;
   width: min(300px, calc(100vw - 32px));
   padding: 14px;
-  background: #16243b;
-  border: 1px solid #35496a;
-  border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 45%, transparent);
 }
 
 .who {
@@ -53,9 +55,9 @@
   width: 46px;
   height: 46px;
   font-size: 20px;
-  font-weight: 700;
-  color: #0b1220;
-  background: linear-gradient(135deg, var(--green), var(--blue));
+  font-weight: 600;
+  color: var(--on-primary);
+  background: var(--primary);
   border-radius: 50%;
 }
 
@@ -82,15 +84,37 @@
   align-self: flex-start;
   margin-top: 4px;
   padding: 2px 9px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: var(--blue);
-  border: 1px solid rgba(131, 170, 255, 0.45);
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
   border-radius: 999px;
 }
 
 .menu > button {
   width: 100%;
+}
+
+.link {
+  display: block;
+  margin: 10px 0 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+}
+
+.link:hover {
+  background: var(--hover);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
