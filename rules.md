@@ -12,8 +12,8 @@ The old Node app in `wealth/` has its own `rules.md` (ledger, balances, interest
 - Browser → wealth-ui server → BFF → BSS → Neon Postgres and Redis. No step is skipped.
 - Only wealth-ui talks to the BFF. Only the BFF talks to the BSS. Only the BSS talks to the database and Redis.
 - The BSS address lives only in the BFF setting `WEALTH_BSS_BASE_URL`. It is never set in Vercel or the browser.
-- The BSS runs in Docker on `140.245.200.17`, port 8081, bound to that server only. Its public address is the Cloudflare tunnel `https://speeds-unto-portland-experienced.trycloudflare.com`, which is `140.245.200.17:8081`. The BFF uses that address (`WEALTH_BSS_BASE_URL`). Never use `localhost:18081` on the BFF server: that old local BSS is stopped and disabled.
-- A quick tunnel gets a new address when it restarts. If it changes, update `WEALTH_BSS_BASE_URL` in `/etc/wealth/bff.env`, update this rule, and restart the BFF (with approval).
+- The BSS runs as a systemd service `wealth-bss` (a Java jar, like the BFF) on `140.245.200.17`, bound to its private address `10.0.1.54:8081`. Nothing else runs on that server: no Docker, Caddy or tunnel. The BFF calls it directly (`WEALTH_BSS_BASE_URL=http://10.0.1.54:8081` in `/etc/wealth/bff.env`). Never use `localhost:18081` on the BFF server: that old local BSS is stopped and disabled.
+- The BSS settings live in `/etc/wealth/bss.env` on that server (root only, never printed), so a deploy carries no secrets. The jar is `/opt/wealth/bss.jar` (the last one is `bss.jar.prev`); logs: `journalctl -u wealth-bss`.
 - The BFF address lives only in the server-side Vercel variable `WEALTH_BFF_URL`. The browser never sees it or the JWT.
 
 ### 2. Never invent
@@ -66,6 +66,59 @@ a database change, a dependency change, and removing anything. A deploy approved
 - `curl` to some HTTPS hosts needs `--ssl-no-revoke` on this laptop.
 - When `wealth-common` changes: build and install it first (`mvn -o -f wealth-common/pom.xml clean install`, tests green), then build `wealth-bss` and `wealth-bff` against it. Push `wealth-common` before them, because their CI builds it from GitHub `development`. A common change reaches the servers only when `wealth-bff` and `wealth-bss` are redeployed (ask first).
 
+### 10. Cached reads and refresh through Kafka (the nexus)
+Owner rule, 2026-11-27. Plan: `wealth/docs/plans/2026-11-27-nexus-cache-refresh-via-kafka-plan.md` (draft; the values below are the proposed defaults).
+- Redis is reached **only through the BSS nexus API** (`com.wealth.bss.nexus`). No other class calls Redis directly. The login limiter, the request-context cache and the sync lock still do today; they move behind the nexus (plan D4).
+- A heavy read, for example the total balance, is **not** computed from the tables on every call. The nexus returns it from Redis, stored as `{ data, fetchedAt }` under a key the **server** builds from the signed-in user's id. The client names what it wants (for example `totals`), never the key.
+- **Fresh** (younger than the refresh time): return it. **Stale** (older): return it now and ask Kafka for a refresh. **Missing**: read the database once, store it, return it.
+- A refresh is a Kafka message (topic `wealth.money-events`, header `eventType=cache.refresh`, message key = the cache key). The nexus consumer reads the database and writes Redis. One refresh per key at a time (a short lock key).
+- **Hard refresh:** the dashboard Refresh button sends the same message forced (age ignored), limited per user, and the page asks again until `fetchedAt` is newer.
+- **Refresh time:** an admin sets it in the Kafka card of Environment config (default 10 s, allowed 5 to 60). It needs a new migration (next free number) to survive a restart (owner approval and a snapshot first).
+- After a user's own change, the affected key is refreshed or removed, so they see it at once.
+- Redis or Kafka Inactive or down: fall back to a database read or an in-BSS refresh. A screen never shows an error because Kafka is down.
+- No values, passwords or tokens in Kafka messages or logs.
+
+
+### 11. API usage counting (internal and external)
+Owner rule, 2026-11-27. Plan: `wealth/docs/plans/2026-11-27-api-usage-counting-plan.md`.
+- **Internal** usage is every finished request to our own APIs (BSS, and BFF as below), counted once where it is served by the shared interceptor (`ApiUsageRecorder` in `wealth-common`) under the **route template**, never the raw address. A rejected request (401) counts; an error forward (`/error`), `OPTIONS`, `/actuator/**` and the usage screen itself do not.
+- **External** usage is every call we make to an outside API (Angel One, Gemini, Anthropic, Yahoo and later ones), counted once at the single place the call is made, per provider and endpoint name (`login`, `holdings`, `test`), with ok or failed and the time. Checks of our own Redis, Kafka and Postgres are not external usage.
+- The BFF counts its own routes the same way and **reports them to the BSS every 15 seconds** with the shared service key (the BFF has no Redis); the screen lists BFF and BSS apart. The kinds are `bff`, `bss`, `external` and `job`.
+- Every scheduled job runs inside `IfApiUsageService.runJob(name, work)`: a run is one call (worked or failed, with its time), and an outside call made inside the job is listed apart as `<provider> <endpoint> (job <name>)`. A new `@Scheduled` job without it is not counted, so it is not done.
+- Counts are kept in memory, added to a Redis hash per IST day and kind (`wealth:usage:<yyyyMMdd>:<internal|external>`, atomic `HINCRBY`, 8-day expiry) every few seconds, and **saved to the database every 5 minutes**: the hash is moved aside, added to `wealth_api_usage` in one transaction with a batch ledger (`wealth_api_usage_batch`), then deleted. A batch id is never added twice.
+- Redis Inactive or down: the counts stay in memory and are saved to the database directly (rules 10a). Counting never fails or slows a call, and a failure in it is swallowed.
+- Only names, counts and milliseconds are stored: no user id, email, token or body.
+- Any new outgoing call to an outside API must go through the one counted place for that provider (or add one), so the numbers stay complete.
+
+### 12. Performance: what runs in the request, what runs behind it
+Owner rule, 2026-11-28. Measured from the laptop: one Redis or Neon round trip is about 80 ms (58 to 112), so the number of trips a call makes **one after another** sets its time. On the Oracle server the trips are much shorter: judge a cache there, not here.
+- **Count the trips.** Every new or changed endpoint states how many round trips it makes in a row (caller lookup 1, plus the data) and keeps them as few as it can. Never read the same data twice in one request.
+- **Decide where the work runs:**
+
+| Work | Where |
+|---|---|
+| The answer the caller waits for, security and session checks, money writes and their audit | In the request, synchronous |
+| Independent reads of one request | In parallel, not one after another |
+| Storing a cache copy after a miss, counting usage, non-critical side effects | In-process background (the nexus executor). It never delays or fails the call; a failure is swallowed and logged at WARN |
+| Refreshing a stale heavy read, events another instance or a later step needs, work that must survive a restart | Kafka (rule 10), with its direct-call fallback when Kafka is off (rule 10a) |
+
+- **Never in the background:** anything the response, a permission check or a change the user must see at once depends on. A background write must be harmless if it lands late (versioned key or short time to live) and if it never runs.
+- **Heavy reads** (over about 300 ms warm) go through the nexus (rule 10) with a time to live and an eviction on every write that changes them. The first call may be slow; the repeat must not be.
+- **Cache scope:** private data is cached per user; one shared copy only for data that is the same for everyone (account types, menus per role). Do not add a version read to shared data.
+- **Prove a cache before keeping it.** Report first-call and repeat-call times on the same machine. A cache that does not beat the database trip is not added (`users/me`, 2026-11-28: Redis 81 ms against a 80 ms query, so it was removed).
+- **Screens:** load one data set once per page and share it with every component (do not call `accounts/list` from each one); load independent data in parallel; show the data already held first and refresh quietly; page long lists.
+- **Measure** with the BSS log line `API END ... Time=` and the API usage screen. Over 300 ms warm is slow and needs a reason in the change.
+
+
+### 13. The balance shown: the latest evidence plus the transactions after it
+Owner rule, 2026-11-29. It replaces "a transaction never changes a balance" for what is **shown**; what is **stored** is unchanged.
+- A balance row is never written because a transaction was saved, accepted, deleted or dismissed. Balance rows still come only from bank evidence (verified, reported, pending reconciliation).
+- The balance shown for an account is its latest balance plus the net move of its transactions dated after that balance's day (India time), marked **Estimate**. A newer balance replaces the estimate, so nothing is counted twice, and a delete or a dismissal moves the balance back by itself.
+- **Counted:** every saved transaction on the account, including one waiting for review. **Not counted:** a duplicate or dismissed one, a foreign-currency account, an account with no balance yet, a balance waiting for reconciliation, and a broker account (valued by its holdings).
+- **Bank account:** income adds; expense, investment and loan payment subtract. A transfer moves nothing, because the row names only one account.
+- **Card or loan account** (owner, 2026-12-01: the old app's rule of 2026-11-11): a spend and an investment bought on the card add to what is owed; a refund or cashback (income) and a bill payment (a transfer whose category or description says "payment") subtract; every other kind moves nothing. A card with no saved balance is **not** estimated: it shows no balance until one is saved. A bank account with no saved balance is still estimated from zero.
+- One query does it (`FIND_BALANCE_MOVEMENTS_BY_USER`, applied in the accounts overview). A change to the user's transactions drops the cached accounts overview (rule 10), so the balance changes at once.
+
 ## wealth-ui rules
 - This is Next.js 16, not the version you may know. Read the matching guide in `node_modules/next/dist/docs/` before writing code (see `AGENTS.md`).
 - Only server code (route handlers) calls the BFF, through `src/lib/bff.ts`. A screen calls our own same-origin `/api/...` routes, never the BFF or BSS address.
@@ -74,6 +127,7 @@ a database change, a dependency change, and removing anything. A deploy approved
 - The pass-through `/api/bff/<module>/<action>` must keep refusing login, register and any `..` path.
 - Mobile first. Check phone width and landscape before calling a screen done.
 - Vercel project `wealth-ui` (production at wealth-ui-ten.vercel.app). Type-check with `tsc --noEmit --incremental false` in the Docker container before deploying.
+- Design pages (the HTML lists of options and mock-ups) live in `C:\karthi\UAB\wealth\docs\design`, one file per page named `<page>-design-options.html` (add the part of the page, for example `data-quality-gmail-web-design-options.html`). Before making one, open that folder and start from the latest file for that page, so the new list matches the page as it is now; when the page changes, update that file instead of leaving an old copy. Never write them into `.claude/`, the repo root or a scratch folder.
 
 ## wealth-ui coding plan (how every screen is built)
 

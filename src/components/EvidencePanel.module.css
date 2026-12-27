@@ -1,0 +1,136 @@
+/* Stock evidence: where the collection is, then one line per stock (a table on a wide screen, a card on a phone). */
+.status {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.status small {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  height: 6px;
+  margin-top: 6px;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.count {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.6fr) 1.1fr 1.1fr 1.1fr 0.8fr 1.5fr 1.7fr 90px 100px;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.head {
+  padding: 0 14px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.row {
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.stock {
+  display: grid;
+}
+
+.stock b {
+  overflow-wrap: anywhere;
+}
+
+.stock small,
+.cell small,
+.filed {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.filed {
+  grid-column: 1 / -1;
+}
+
+.cell {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.on {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.off {
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .head {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+  }
+
+  .stock {
+    grid-column: 1;
+  }
+
+  .badge {
+    justify-self: start;
+  }
+
+  .cell::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+}

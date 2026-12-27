@@ -1,0 +1,518 @@
+.total {
+  margin: 6px 0 0;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.up {
+  color: var(--green);
+}
+
+.down {
+  color: var(--danger);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.group {
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.group > summary,
+.holding > summary {
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.group > summary::-webkit-details-marker,
+.holding > summary::-webkit-details-marker {
+  display: none;
+}
+
+.groupSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 12px 14px;
+}
+
+.groupSummary:active,
+.holdingSummary:active {
+  background: var(--panel-2);
+}
+
+.rowMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rowMain b {
+  font-size: 14.5px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.rowMain small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.rowAmount {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+
+.rowAmount b {
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.rowAmount small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chevron {
+  display: grid;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.group[open] > summary .chevron {
+  transform: rotate(90deg);
+}
+
+.holdings {
+  padding: 0 14px 4px;
+  border-top: 1px solid var(--line);
+}
+
+.holding + .holding {
+  border-top: 1px solid var(--line);
+}
+
+.holdingSummary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 0;
+}
+
+.meta {
+  display: grid;
+  margin: 0 0 12px;
+  padding: 4px 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+
+.meta div + div {
+  border-top: 1px solid var(--line);
+}
+
+.meta dt {
+  flex: none;
+  color: var(--muted);
+}
+
+.meta dd {
+  margin: 0;
+  text-align: right;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
+  border-radius: 999px;
+}
+
+.person {
+  padding: 0 14px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.remark {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--hover);
+  border-radius: 10px;
+}
+
+.sectionTitle {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.plain {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  border-top: 1px solid var(--line);
+}
+
+.plain:first-child {
+  border-top: 0;
+}
+
+.plain small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* A person's row can hold a bar under its text; the row wraps so the bar takes a line of its own. */
+.groupSummary {
+  flex-wrap: wrap;
+}
+
+.meter {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meter small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 999px;
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+}
+
+.shareMeter .track i {
+  background: var(--primary);
+}
+
+.backdrop,
+.sheetHead {
+  display: none;
+}
+
+/* Wide screen: the bar is each person's share of what you are owed; the row opens in place. */
+@media (min-width: 800px) {
+  .backMeter {
+    display: none;
+  }
+}
+
+/* Phone: the bar is how much of the lending is back, and an open person is a sheet from the bottom with a dimmed page behind it. */
+@media (max-width: 799px) {
+  .shareMeter {
+    display: none;
+  }
+
+  .group[open] > .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: block;
+    padding: 0;
+    background: color-mix(in srgb, var(--shadow) 55%, transparent);
+    border: 0;
+  }
+
+  .group[open] > .person {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 51;
+    max-height: 85dvh;
+    padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    border-radius: 22px 22px 0 0;
+  }
+
+  .sheetHead {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 24px 0 12px;
+    background: var(--panel);
+  }
+
+  .grab {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    background: var(--line);
+    border-radius: 4px;
+    transform: translateX(-50%);
+  }
+
+  .close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-2);
+    cursor: pointer;
+  }
+
+  .close svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Maybe add: one row per name, with Add at the end of the row (under it on a phone). */
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.addButton {
+  composes: primary from "./Kit.module.css";
+  flex: none;
+  min-width: 72px;
+}
+
+@media (max-width: 799px) {
+  .addButton {
+    flex: 1 1 100%;
+    min-height: var(--tap);
+  }
+}
+
+/* Actions on a line and on a suggestion: Mark paid, the Add confirmation and errors. */
+.lineAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 10px;
+}
+
+.markPaid {
+  composes: btn small from "./Kit.module.css";
+}
+
+.rowError {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.confirm {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.confirm p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.confirmButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.cancelButton {
+  composes: btn from "./Kit.module.css";
+}
+
+@media (max-width: 799px) {
+  .confirmButtons > * {
+    flex: 1;
+    min-height: var(--tap);
+  }
+}
+
+/* Delete and write-off on a line: the question and its two buttons sit under the line. */
+.confirmLine {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.confirmLine > span {
+  flex: 1 1 100%;
+}
+
+.dangerButton {
+  composes: danger small from "./Kit.module.css";
+}
+
+/* Describe a line, reply to a remark, and accept or decline "I've paid". */
+.writeLine {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.writeInput {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.writeInput:focus-visible {
+  outline: 0;
+  border-color: var(--green);
+}
+
+.requestActions,
+.requestForm {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+.requestForm {
+  flex-direction: column;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.requestField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.requestNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (max-width: 799px) {
+  .requestActions > * {
+    flex: 1;
+    min-height: var(--tap);
+  }
+}
+
+.views {
+  margin-bottom: 12px;
+}

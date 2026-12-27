@@ -1,0 +1,107 @@
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button {
+  composes: btn from "./Kit.module.css";
+}
+
+.on {
+  background: var(--primary-soft);
+  border-color: var(--green);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 12px;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.summary li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 13.5px;
+}
+
+.summary li + li {
+  border-top: 1px solid var(--line);
+}
+
+.summary span {
+  color: var(--muted);
+}
+
+.summary b {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--green);
+}
+
+.danger {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
+  border-radius: var(--radius-2);
+}
+
+.danger p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.dangerButton {
+  composes: danger from "./Kit.module.css";
+}
+
+.linkBox {
+  display: flex;
+  gap: 8px;
+}
+
+.linkBox input {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,128 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.row,
+.net {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.row b,
+.net b {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* The two bars share one scale; a 2px gap parts the kinds. */
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+}
+
+.bar i,
+.bar u {
+  display: block;
+  min-width: 3px;
+  border-radius: 5px;
+}
+
+.bar u {
+  background: var(--panel-2);
+}
+
+.key {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.part,
+.lent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0 -8px;
+  padding: 2px 8px;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.part:hover,
+.lent:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.part:focus-visible,
+.lent:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+.part > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.part > span,
+.lent > span {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.part small,
+.lent small {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.part > b,
+.lent > b {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.net {
+  padding-top: 12px;
+  font-weight: 600;
+  color: var(--text);
+  border-top: 1px solid var(--line);
+}
+
+.net b {
+  color: var(--green);
+}
+
+.note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+
+.lent {
+  margin-top: 2px;
+}

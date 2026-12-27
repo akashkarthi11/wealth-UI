@@ -1,0 +1,145 @@
+/* The blog inside the app: two lists, and one post with its video and more posts beside it. */
+.lists,
+.read,
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin-left: -4px;
+  padding-right: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--green);
+  text-decoration: none;
+  border-radius: var(--radius-2);
+}
+
+.back svg {
+  width: 16px;
+  height: 16px;
+  transform: rotate(180deg);
+}
+
+.back:focus-visible,
+.watch:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* The height comes from the post itself, so the page scrolls as one. */
+.frame {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  background: var(--bg);
+  border: 0;
+  color-scheme: dark;
+}
+
+.video:empty {
+  display: none;
+}
+
+.watch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.watch:hover {
+  border-color: var(--line-2);
+}
+
+.watch b,
+.watch small {
+  display: block;
+}
+
+.watch b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.watch small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: 50%;
+}
+
+.play svg {
+  width: 18px;
+  height: 18px;
+}
+
+.player {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  aspect-ratio: 9 / 16;
+  background: var(--bg-2);
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.player[data-wide="true"] {
+  max-width: none;
+  aspect-ratio: 16 / 9;
+}
+
+/* One column: the video sits above the text, the other posts under it. */
+@media (max-width: 1099px) {
+  .side {
+    display: contents;
+  }
+
+  .video {
+    order: -1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .lists[data-two="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .read {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+  }
+}

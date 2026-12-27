@@ -1,0 +1,374 @@
+/* The one look of every control. A component uses these through Button, Chip, Seg and the like; an older stylesheet takes them with `composes`. */
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, background 0.15s, filter 0.15s;
+}
+
+.btn:hover {
+  border-color: var(--faint);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.primary {
+  composes: btn;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.primary:hover {
+  border-color: var(--primary);
+  filter: brightness(1.06);
+}
+
+.quiet {
+  composes: btn;
+  color: var(--green);
+  background: transparent;
+  border-color: transparent;
+}
+
+.quiet:hover {
+  background: var(--hover);
+  border-color: transparent;
+}
+
+/* Something is removed or stopped: crimson as an edge, never a fill. */
+.danger {
+  composes: btn;
+  color: var(--danger-text);
+  background: transparent;
+  border-color: var(--danger-fill);
+}
+
+.danger:hover {
+  border-color: var(--danger-text);
+}
+
+.small {
+  min-height: 40px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+
+.wide {
+  width: 100%;
+}
+
+/* A round button that holds only an icon. */
+
+/* Chips: a short state word. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: 999px;
+}
+
+.chip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.chipPos {
+  composes: chip;
+  color: var(--green);
+  background: var(--primary-soft);
+}
+
+.chipNeg {
+  composes: chip;
+  color: var(--danger-text);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--danger-fill);
+}
+
+/* A caution is a neutral chip with a small dot, never a tinted box. */
+.chipWarn {
+  composes: chip;
+  color: var(--text);
+}
+
+.chipWarn::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--warn);
+  border-radius: 50%;
+}
+
+.chipLine {
+  composes: chip;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+/* A figure that went up or down, as text. */
+.tone[data-tone="pos"] {
+  color: var(--green);
+}
+
+.tone[data-tone="neg"] {
+  color: var(--danger-text);
+}
+
+.chipDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+/* Pills: a row of filters, one chosen. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pill:hover {
+  color: var(--text);
+  background: var(--panel-3);
+}
+
+.pillOn,
+.pill[aria-pressed="true"],
+.pill[aria-selected="true"],
+.pill[aria-current="true"] {
+  color: var(--bg);
+  background: var(--text);
+}
+
+.pillCount {
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+/* Segments: two to four views of one card or page. */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}
+
+.seg::-webkit-scrollbar {
+  display: none;
+}
+
+.segItem {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s, color 0.15s;
+}
+
+.segItem:hover {
+  color: var(--text);
+}
+
+.segOn,
+.segItem[aria-selected="true"],
+.segItem[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+
+/* Form parts */
+.label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+  transition: border-color 0.15s;
+}
+
+.input:hover {
+  border-color: var(--faint);
+}
+
+.input::placeholder {
+  color: var(--faint);
+}
+
+/* A file to pick: the browser's own button, drawn like ours. */
+.file {
+  min-height: var(--tap);
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.file::file-selector-button {
+  min-height: 36px;
+  margin-right: 10px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+/* Small uppercase label over a figure or a group. */
+
+/* A plain note under a card. */
+.note {
+  max-width: 66ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* A table inside a card: quiet headings, a line between rows. */
+
+/* A mouse needs less height than a finger. */
+@media (hover: hover) and (pointer: fine) {
+  .btn {
+    min-height: 38px;
+  }
+
+  .small {
+    min-height: 30px;
+  }
+
+  .pill {
+    min-height: 32px;
+    padding: 0 12px;
+  }
+
+  .segItem {
+    min-height: 30px;
+  }
+
+  .input {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 799px) {
+  .pills[data-scroll="true"] {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .pills[data-scroll="true"]::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pillOn,
+  .pill[aria-pressed="true"],
+  .pill[aria-selected="true"],
+  .segOn,
+  .segItem[aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* A box for several lines of text. */
+textarea.input {
+  min-height: 96px;
+  padding: 10px 14px;
+  line-height: 1.45;
+  resize: vertical;
+}

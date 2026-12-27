@@ -1,0 +1,107 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.card {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.card h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.amount {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.amountHint {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.to {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.to b {
+  color: var(--text);
+}
+
+.note {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 999px;
+}
+
+.pay {
+  align-self: stretch;
+  margin-top: 14px;
+  padding: 14px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: var(--radius-2);
+}
+
+.help {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.error {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.warn {
+  align-self: stretch;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+}
+
+.pay {
+  min-height: var(--tap);
+}

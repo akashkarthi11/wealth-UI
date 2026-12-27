@@ -1,0 +1,47 @@
+/* Mine and Common as a small submenu: one pill per entry, the open one lit. */
+.tabs {
+  composes: seg from "./Kit.module.css";
+  align-self: flex-start;
+  width: fit-content;
+  justify-self: start;
+}
+
+.tab {
+  composes: segItem from "./Kit.module.css";
+}
+
+.tabOn {
+  composes: segOn from "./Kit.module.css";
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.groupTitle {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.groupHint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

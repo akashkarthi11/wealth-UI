@@ -1,0 +1,67 @@
+.meter {
+  height: 8px;
+  overflow: hidden;
+  background: var(--panel-2);
+  border-radius: 99px;
+}
+
+.meter[data-thin="true"] {
+  height: 5px;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  background: var(--primary);
+  border-radius: 99px;
+}
+
+.meter i[data-tone="neg"],
+.arc[data-tone="neg"] {
+  --bar: var(--danger-fill);
+}
+
+.meter i[data-tone="quiet"],
+.arc[data-tone="quiet"] {
+  --bar: var(--faint);
+}
+
+.meter i[data-tone] {
+  background: var(--bar);
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.track,
+.arc {
+  fill: none;
+  stroke-width: 3.6;
+}
+
+.track {
+  stroke: var(--panel-2);
+}
+
+.arc {
+  stroke: var(--bar, var(--primary));
+  stroke-linecap: round;
+}
+
+.ring > span {
+  position: relative;
+}

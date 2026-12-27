@@ -1,0 +1,148 @@
+.root {
+  position: relative;
+}
+
+.button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  color: var(--on-danger);
+  background: var(--danger-fill);
+  border-radius: 999px;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--tabbar-h) - 100px - env(safe-area-inset-bottom));
+  padding: 12px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--shadow) 45%, transparent);
+}
+
+.heading {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px;
+  color: var(--text);
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+}
+
+.item:first-of-type {
+  border-top: 0;
+}
+
+.item:hover {
+  background: var(--hover);
+}
+
+.item b {
+  font-size: 14px;
+}
+
+.item small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.cta {
+  color: var(--green) !important;
+}
+
+.group {
+  margin: 10px 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Phone: the list is a card across the screen under the bell, taller targets, text that wraps, and it scrolls inside the screen. */
+@media (max-width: 640px) {
+  .panel {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100dvh - var(--tabbar-h) - 100px - env(safe-area-inset-bottom));
+    margin-top: 8px;
+    padding: 10px;
+    overscroll-behavior: contain;
+  }
+
+  .item {
+    padding: 13px 10px;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .item b {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .item small {
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+
+  .group {
+    margin: 12px 0 4px;
+    font-size: 13px;
+  }
+}

@@ -6,7 +6,7 @@ import { clearToken, clientIp, getToken } from "@/lib/session";
 
 // Pass-through for the modules built later: adds the Bearer token from the cookie, forwards one JSON POST to the BFF.
 // Login and register have their own handlers (they set the cookie), so they are not reachable here.
-const BLOCKED = new Set<string>([BFF_PATHS.login, BFF_PATHS.register]);
+const BLOCKED = new Set<string>([BFF_PATHS.login, BFF_PATHS.register, BFF_PATHS.passkeyLoginStart, BFF_PATHS.passkeyLoginFinish]);
 const SAFE_SEGMENT = /^[a-z0-9-]+$/;
 
 export async function POST(request: Request, context: { params: Promise<{ path: string[] }> }) {

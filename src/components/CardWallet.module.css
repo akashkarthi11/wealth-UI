@@ -1,0 +1,74 @@
+.total {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto 16px;
+}
+
+/* A card behind: only its top edge shows, the next one covers the last 14px. */
+.behind {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  height: 62px;
+  margin-bottom: -14px;
+  padding: 14px 18px 0;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--art-ink);
+  cursor: pointer;
+  background: linear-gradient(135deg, hsl(var(--h) 14% 26%), hsl(var(--h) 18% 15%));
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: inset 0 1px 0 var(--art-edge), 0 -4px 14px var(--shadow);
+}
+
+.behind:hover {
+  filter: brightness(1.15);
+}
+
+.behind:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+.behind b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.behind span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.front {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.front > div {
+  max-width: none;
+}
+
+.front:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.figures {
+  display: grid;
+  gap: 14px;
+}

@@ -1,0 +1,221 @@
+.fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
+  z-index: var(--z-sheet);
+  width: var(--tap);
+  height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 6px 20px var(--shadow);
+  cursor: pointer;
+}
+
+.panel {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
+  z-index: var(--z-sheet);
+  width: min(380px, calc(100vw - 32px));
+  height: min(520px, calc(100dvh - var(--tabbar-h) - 48px));
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+  box-shadow: 0 12px 40px var(--shadow);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.close {
+  width: var(--tap);
+  height: 36px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.msg {
+  margin: 0;
+  padding: 8px 12px;
+  max-width: 88%;
+  border-radius: var(--radius-2);
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.me {
+  align-self: flex-end;
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.ai {
+  align-self: flex-start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.error {
+  align-self: flex-start;
+  color: var(--danger-text);
+  background: var(--panel);
+  border: 1px solid var(--danger);
+}
+
+.form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.input {
+  composes: input from "./Kit.module.css";
+  flex: 1;
+}
+
+.send {
+  composes: primary from "./Kit.module.css";
+}
+
+/* Hands-free is on: a ring on the icon shows the microphone is live. */
+.fabLive {
+  box-shadow: 0 0 0 3px var(--panel-2), 0 0 0 6px var(--warn), 0 6px 20px var(--shadow);
+  animation: micLive 1.6s ease-in-out infinite;
+}
+
+@keyframes micLive {
+  50% {
+    box-shadow: 0 0 0 3px var(--panel-2), 0 0 0 9px transparent, 0 6px 20px var(--shadow);
+  }
+}
+
+.tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chipOn {
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  border-color: var(--primary-line);
+}
+
+.brief {
+  align-self: flex-start;
+  min-height: var(--tap);
+  padding: 0 16px;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-line);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.brief:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 14px;
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+}
+
+.stop {
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--danger-text);
+  background: transparent;
+  border: 1px solid var(--danger);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mic {
+  width: var(--tap);
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.micOn {
+  color: var(--on-danger, #fff);
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
+}
+
+.mic:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fabLive {
+    animation: none;
+  }
+}

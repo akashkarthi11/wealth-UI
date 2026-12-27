@@ -1,0 +1,789 @@
+/* Categories: the board on the Transactions dashboard, the change form of one category, the picker on a transaction and the rules. --tone is the colour of a row's group. */
+
+.board {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--tone, var(--c2));
+  border-radius: 50%;
+}
+
+/* The groups as cards: one tap narrows the board and the list below to that group. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid color-mix(in srgb, var(--tone) 55%, var(--line));
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--line-2);
+  border-top-color: var(--tone);
+}
+
+.card:focus-visible,
+.rowName:focus-visible,
+.mode:focus-visible,
+.modeClose:focus-visible,
+.more:focus-visible,
+.linkBtn:focus-visible,
+.sortBtn:focus-visible,
+.pick:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.card span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.card b {
+  font-size: 20px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.card small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.cardOn {
+  background: color-mix(in srgb, var(--tone) 10%, var(--panel));
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+  border-top-color: var(--tone);
+}
+
+.cardOn span {
+  color: var(--text);
+}
+
+.cardEmpty b {
+  color: var(--muted);
+}
+
+/* Money out as one bar: a part per group, a 2px gap between parts. */
+.stackWrap {
+  display: grid;
+  gap: 6px;
+}
+
+.stack {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+
+.stack i {
+  flex-basis: 0;
+  min-width: 4px;
+  background: var(--tone);
+  border-radius: 3px;
+}
+
+.stackWrap small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-top: 4px;
+}
+
+.toolsTitle {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.toolsEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.linkBtn {
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--primary-text);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed currentColor;
+  cursor: pointer;
+}
+
+.find {
+  min-height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+
+.find {
+  width: 190px;
+}
+
+.input {
+  composes: input from "./Kit.module.css";
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.find:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.sorts {
+  display: inline-flex;
+  padding: 2px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.sortBtn {
+  min-height: 30px;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.sortOn {
+  color: var(--text);
+  background: var(--panel-2);
+}
+
+/* One group and its categories. */
+.group {
+  min-width: 0;
+  padding: 12px 14px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.groupHead h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.groupHead span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.colHead,
+.row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.5fr) minmax(120px, 1.5fr) 52px minmax(104px, auto) 88px 104px;
+  align-items: center;
+  gap: 12px;
+}
+
+.colHead {
+  padding: 0 8px 6px;
+  font-size: 11.5px;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.colHead span:nth-child(3),
+.colHead span:nth-child(4) {
+  text-align: right;
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  min-height: 44px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.rows > li:last-child {
+  border-bottom: 0;
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--tone) 6%, transparent);
+}
+
+.rowOn,
+.rowOn:hover {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--tone);
+}
+
+.rowNone .rowName span {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.rowNone .dot {
+  background: transparent;
+  border: 2px dashed var(--muted);
+}
+
+.rowName {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.rowName span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowName:hover span {
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 3px;
+}
+
+.rowName small {
+  flex: none;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.share small {
+  flex: none;
+  width: 34px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--muted);
+}
+
+.track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--panel-2);
+  border-radius: 3px;
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+  border-radius: 3px;
+}
+
+.count,
+.amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.count {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.amount {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.trend {
+  display: flex;
+  justify-content: center;
+}
+
+.rowEnd {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.manage {
+  composes: btn small from "./Kit.module.css";
+}
+
+.manage[aria-expanded="true"] {
+  background: var(--panel-2);
+}
+
+.lockNote {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: help;
+}
+
+.rowActions {
+  padding: 4px 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.more {
+  justify-self: start;
+  margin-top: 8px;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.emptyGroup {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0 4px;
+}
+
+.emptyGroup p,
+.hint,
+.notice,
+.error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.emptyGroup p,
+.hint {
+  color: var(--muted);
+}
+
+.notice {
+  padding: 9px 12px;
+  color: var(--text);
+  background: var(--primary-soft);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 10px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* A Spending category that reads like an investment, offered for a move. */
+.suggest {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.suggest p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.suggestRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 14px;
+}
+
+.suggestRow span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestForm {
+  flex: 1 1 100%;
+}
+
+/* Rename, merge or move one category. */
+.actions {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mode,
+.modeClose {
+  min-height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.modeOn {
+  color: var(--text);
+  background: var(--panel-2);
+  border-color: var(--line-2);
+}
+
+.modeClose {
+  margin-left: auto;
+  border-style: dashed;
+}
+
+.actionForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.actionForm .hint {
+  flex: 1 1 100%;
+}
+
+.primary {
+  composes: primary small from "./Kit.module.css";
+}
+
+.ghost {
+  composes: btn small from "./Kit.module.css";
+}
+
+.mode:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The picker: the category of one transaction. */
+.picker {
+  display: grid;
+  gap: 12px;
+  padding: 12px 0;
+  min-width: 0;
+}
+
+.pickerHead {
+  display: grid;
+  gap: 2px;
+}
+
+.pickerHead b {
+  font-size: 15px;
+}
+
+.pickerHead small {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.pickerInput {
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.pickGroup {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pickGroup > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pick {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--line-2);
+}
+
+.pick small {
+  margin-left: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pickOn,
+.pickOn:hover {
+  background: color-mix(in srgb, var(--tone) 18%, var(--panel));
+  border-color: var(--tone);
+}
+
+.newIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.done {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--green);
+}
+
+/* The rules: this payee gets this category. */
+.rules {
+  min-width: 0;
+}
+
+.fold {
+  composes: btn from "./Kit.module.css";
+}
+
+.rulesBody {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.ruleList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule:last-child {
+  border-bottom: 0;
+}
+
+.ruleText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ruleText b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.ruleText small {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 800px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 799px) {
+  .colHead {
+    display: none;
+  }
+
+  /* A phone row: name and amount, the share under them; the trend and the count give way. */
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 2px 10px;
+    padding: 8px 4px;
+  }
+
+  .row .share {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .row .count,
+  .row .trend {
+    display: none;
+  }
+
+  .manage,
+  .mode,
+  .modeClose,
+  .primary,
+  .ghost,
+  .pick,
+  .sortBtn,
+  .find,
+  .input {
+    min-height: 44px;
+  }
+
+  .find {
+    width: 100%;
+  }
+
+  .toolsEnd {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track i {
+    transition: width 0.25s ease;
+  }
+}
+
+.picks .more {
+  margin-top: 0;
+  padding: 0 6px;
+}

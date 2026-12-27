@@ -1,20 +1,29 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 
 import { apiPost } from "@/lib/api";
 import { splitConnectionString, type ConnectionKind } from "@/lib/connectionString";
+import { ENDPOINTS } from "@/lib/constants";
 import type { ConnectionInfo } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
+import ConfirmDialog from "./ConfirmDialog";
 import Field from "./Field";
 import { LinkIcon, LockIcon, UserIcon } from "./icons";
 
 import styles from "./ConnectionCard.module.css";
 import StateMessage from "./StateMessage";
+import kafkaStyles from "./KafkaClustersCard.module.css";
 
-const STATUS_TEXT: Record<ConnectionInfo["status"], string> = { UP: "Answering", DOWN: "Not answering", NOT_CONFIGURED: "Not configured" };
+// Sent after a database switch, so the main and standby rows both refresh.
+export const DB_SWITCHED = "wealth-db-switched";
+
+const STATUS_TEXT: Record<ConnectionInfo["status"], string> = { UP: "Working", DOWN: "Needs attention", NOT_CONFIGURED: "Not set up", OFF: "Switched off" };
 const MAX_ROWS = 5;
+const DEFAULT_REFRESH = 10;
+const REFRESH_MIN = 5;
+const REFRESH_MAX = 60;
 const MAX_PORT_DIGITS = 5;
 
 // text: one box with the full address. urlparts: a web address split into Scheme, Host and Port. hostport: a Host box and a Port box.
@@ -25,6 +34,10 @@ interface ConnectionEndpoints {
   get: string;
   update: string;
   reset: string;
+  // The Active / Inactive switch (Redis and Kafka only): when given, the card shows the switch under its row.
+  active?: string;
+  // The data refresh time (Kafka only): a number box in the open card.
+  refresh?: string;
 }
 
 interface ConnectionCardProps {
@@ -40,6 +53,12 @@ interface ConnectionCardProps {
   // An example for the empty box, and the box label (text mode).
   label?: string;
   example?: string;
+  // What switching to Inactive does, shown after the switch is turned off.
+  offNote?: string;
+  // Content shown at the top of the open card, built from the saved setting (the Kafka list).
+  extra?: (info: ConnectionInfo) => ReactNode;
+  // Heading shown under the extra content, above the main settings form.
+  extraHeading?: string;
 }
 
 interface Row {
@@ -81,6 +100,12 @@ export default function ConnectionCard(props: ConnectionCardProps) {
   const { title, hint, endpoints } = props;
   const { data, loading, error, reload } = useApi<ConnectionInfo>(endpoints.get, {});
   const [open, setOpen] = useState(false);
+  const isDatabase = endpoints.get.includes("/postgres/");
+  useEffect(() => {
+    if (!isDatabase) return;
+    window.addEventListener(DB_SWITCHED, reload);
+    return () => window.removeEventListener(DB_SWITCHED, reload);
+  }, [isDatabase, reload]);
   const panelId = `connection-panel-${title.replace(/\W+/g, "-").toLowerCase()}`;
 
   if (loading && !data) return <div className={styles.item}><StateMessage kind="loading" text={`Checking ${title}…`} /></div>;
@@ -88,20 +113,125 @@ export default function ConnectionCard(props: ConnectionCardProps) {
   const value = [data.url || "Not set", data.username].filter(Boolean).join("  ·  ");
   return (
     <section className={`${styles.item} ${open ? styles.open : ""}`}>
+      <div className={styles.head}>
       <button type="button" className={styles.summary} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((now) => !now)}>
         <span className={styles.name}>
           <b>{title}</b>
           <small>{hint}</small>
         </span>
-        <span className={styles.value}>{value}</span>
+        <span className={styles.value} title={value}>{value}</span>
         <span className={`${styles.status} ${data.status === "UP" ? styles.up : data.status === "DOWN" ? styles.down : ""}`}>{STATUS_TEXT[data.status]}</span>
         <span className={styles.edit}>{open ? "Close" : "Edit"}</span>
       </button>
+      {endpoints.active ? <ActiveSwitch endpoint={endpoints.active} name={title} enabled={data.enabled !== false} offNote={props.offNote} onChanged={reload} /> : <span className={styles.switchSpacer} aria-hidden="true" />}
+      </div>
       {/* Kept mounted while closed, so what was typed is not lost. The key carries what is saved, so the fields start from it after a change or a reset. */}
       <div id={panelId} hidden={!open}>
+        {props.extra ? props.extra(data) : null}
+        {props.extra ? <h4 className={kafkaStyles.editorTitle}>{props.extraHeading ?? "Main settings"}</h4> : null}
+        {endpoints.refresh ? <RefreshTime endpoint={endpoints.refresh} seconds={data.refreshSeconds ?? DEFAULT_REFRESH} onChanged={reload} /> : null}
         <Editor key={`${data.url}|${data.status}`} {...props} info={data} onChanged={reload} />
+
       </div>
     </section>
+  );
+}
+
+// How old a cached read may get before the server refreshes it (5 to 60 seconds). Saved at once; a restart returns to 10.
+function RefreshTime({ endpoint, seconds, onChanged }: { endpoint: string; seconds: number; onChanged: () => void }) {
+  const [text, setText] = useState(String(seconds));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const value = Number(text);
+  const valid = Number.isInteger(value) && value >= REFRESH_MIN && value <= REFRESH_MAX;
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid || busy || value === seconds) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await apiPost<ConnectionInfo>(endpoint, { refreshSeconds: value });
+    setBusy(false);
+    setMessage(result.ok ? { ok: true, text: "Saved. Cached numbers are refreshed after this many seconds." } : { ok: false, text: result.error });
+    if (result.ok) onChanged();
+  }
+
+  return (
+    <form className={styles.body} onSubmit={save} noValidate>
+      <label className={styles.label} htmlFor="refresh-time">Data refresh time (seconds)</label>
+      <input
+        id="refresh-time"
+        className={styles.input}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={text}
+        onChange={(event) => { setText(event.target.value.replace(/\D/g, "").slice(0, 2)); setMessage(null); }}
+      />
+      <div className={styles.actions}>
+        {message ? <span className={message.ok ? styles.ok : styles.error} role="status">{message.text}</span> : <span className={styles.hintText}>From {REFRESH_MIN} to {REFRESH_MAX}. After this age the server refreshes the totals.</span>}
+        <span className={styles.buttons}>
+          <button type="submit" className={styles.primary} disabled={busy || !valid || value === seconds}>{busy ? "Saving…" : "Save"}</button>
+        </span>
+      </div>
+    </form>
+  );
+}
+
+// The Active / Inactive switch, always visible under the row. Inactive: the BSS does not use the service.
+// Turning off asks first. Only the main database returns to Active after a BSS restart; the others are kept.
+export function ActiveSwitch({ endpoint, enabled, name, offNote, onChanged, extraBody }: { endpoint: string; enabled: boolean; name?: string; offNote?: string; onChanged: () => void; extraBody?: Record<string, unknown> }) {
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const isMainDatabase = endpoint === ENDPOINTS.environment.postgres.active;
+
+  async function toggle() {
+    const turnOn = !enabled;
+    setAsking(false);
+    setBusy(true);
+    setMessage(null);
+    const result = await apiPost<ConnectionInfo>(endpoint, { enabled: turnOn, ...extraBody });
+    setBusy(false);
+    setMessage(result.ok ? { ok: true, text: turnOn ? "Working: this service is in use." : (offNote ?? "Switched off: this service is not used.") } : { ok: false, text: result.error });
+    onChanged();
+    window.dispatchEvent(new Event(DB_SWITCHED));
+  }
+
+  return (
+    <>
+    <div className={styles.switchCell}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label={enabled ? "Working. Turn off" : "Switched off. Turn on"}
+        className={`${styles.switch} ${enabled ? styles.switchOn : ""}`}
+        onClick={() => (enabled ? setAsking(true) : void toggle())}
+        disabled={busy}
+        title={isMainDatabase ? "Turns this service on or off. A restart of the BSS returns it to Active." : "Turns this service on or off. The setting is kept after a restart."}
+      >
+        <span className={styles.track} aria-hidden="true"><i className={styles.thumb} /></span>
+        <span className={styles.switchText}>{busy ? "Saving…" : enabled ? "Working" : "Switched off"}</span>
+      </button>
+    </div>
+      {asking ? (
+        <ConfirmDialog
+          title={isMainDatabase ? "Turn off the live database?" : `Turn off ${name ?? "this service"}?`}
+          confirmLabel="Turn off"
+          danger
+          reasonLabel={isMainDatabase ? "Reason for turning it off" : undefined}
+          typedWord={isMainDatabase ? "OFF" : undefined}
+          onConfirm={() => void toggle()}
+          onCancel={() => setAsking(false)}
+        >
+          {isMainDatabase ? <p>Nothing can be saved until it is back on.</p> : null}
+          {offNote ? <p>{offNote}</p> : null}
+          <p>{isMainDatabase ? "A restart of the BSS returns it to Active." : "This stays off after a restart until you switch it on."}</p>
+        </ConfirmDialog>
+      ) : null}
+      {message ? <span className={`${styles.switchMessage} ${message.ok ? styles.ok : styles.error}`} role="status">{message.text}</span> : null}
+    </>
   );
 }
 
@@ -172,6 +302,29 @@ function Editor({ title, hint, endpoints, mode = "text", credentials = false, pa
     }
   };
   const reset = () => void send(endpoints.reset, {}, "Back to the deployed setting.");
+
+  // Asks the server to check the setting in use now (not what is typed): the same probe that shows the status above, with how long it took.
+  async function test() {
+    setBusy(true);
+    setMessage(null);
+    const started = performance.now();
+    const result = await apiPost<ConnectionInfo>(endpoints.get, {});
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ ok: false, text: result.error });
+      return;
+    }
+    const took = `${Math.round(performance.now() - started)} ms`;
+    const status = result.data?.status;
+    if (status === "UP") {
+      setMessage({ ok: true, text: `Working (${took}). This tested the saved setting.` });
+    } else if (status === "NOT_CONFIGURED") {
+      setMessage({ ok: false, text: "Not set up: there is nothing to test yet." });
+    } else {
+      setMessage({ ok: false, text: `Needs attention (${took}). Check the address, the login and that the service is running.` });
+    }
+    if (!(value !== info.url || loginChanged)) onChanged();
+  }
 
   const id = `connection-${title.replace(/\W+/g, "-").toLowerCase()}`;
   return (
@@ -317,6 +470,7 @@ function Editor({ title, hint, endpoints, mode = "text", credentials = false, pa
       <div className={styles.actions}>
         {message ? <span className={message.ok ? styles.ok : styles.error} role="status">{message.text}</span> : <span />}
         <span className={styles.buttons}>
+          <button type="button" className={styles.secondary} onClick={test} disabled={busy}>{busy ? "Working…" : "Test connection"}</button>
           <button type="button" className={styles.secondary} onClick={reset} disabled={busy || !info.customised}>Reset to default</button>
           <button type="submit" className={styles.primary} disabled={!canSave}>{busy ? "Checking…" : "Check and save"}</button>
         </span>

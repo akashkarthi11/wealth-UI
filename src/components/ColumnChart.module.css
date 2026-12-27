@@ -1,0 +1,74 @@
+.chart {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  height: 150px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.chart b,
+.chart small {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--faint);
+}
+
+.chart b {
+  min-height: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.track i {
+  display: block;
+  width: 100%;
+  max-width: 26px;
+  background: var(--panel-3);
+  border-radius: 4px 4px 0 0;
+}
+
+.chart li[data-now="true"] i {
+  background: var(--primary);
+}
+
+.chart li[data-now="true"] b,
+.chart li[data-now="true"] small {
+  color: var(--text);
+}
+
+@media (max-width: 519px) {
+  .chart {
+    gap: 4px;
+  }
+
+  /* A dozen bars on a phone: only the latest keeps its figure, the rest are read by touch. */
+  .chart li:not([data-now="true"]) b {
+    visibility: hidden;
+  }
+}

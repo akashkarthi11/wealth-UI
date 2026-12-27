@@ -9,14 +9,15 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@sapphi-red/web-noise-suppressor": "^0.4.2",
     "next": "16.4.6",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
   "devDependencies": {
-    "typescript": "5.7.2",
     "@types/node": "20.16.11",
     "@types/react": "19.0.1",
-    "@types/react-dom": "19.0.1"
+    "@types/react-dom": "19.0.1",
+    "typescript": "5.7.2"
   }
 }

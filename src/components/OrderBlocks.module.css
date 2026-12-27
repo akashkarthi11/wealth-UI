@@ -1,0 +1,589 @@
+/* Order Blocks: every share as a row on one scale (the ruler), and the chart of one share opening under its row. Figures, chips, rings, rows and buttons come from the shared parts. */
+
+/* Any other share by its symbol. */
+.find {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.find input {
+  flex: 1 1 140px;
+  width: auto;
+  min-width: 0;
+  text-transform: uppercase;
+}
+
+.find input::placeholder {
+  text-transform: none;
+}
+
+@media (min-width: 800px) {
+  .find input {
+    flex: none;
+    width: 190px;
+  }
+}
+
+/* Which shares, and which blocks they are measured against. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.controls > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+/* The sectors scroll sideways in their own row. */
+.sectors {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.sectors li {
+  flex: none;
+}
+
+/* With a mouse the row shows its scroll bar; a wide screen shows every sector. */
+@media (hover: hover) {
+  .sectors {
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 800px) {
+  .sectors {
+    flex-wrap: wrap;
+    padding-bottom: 0;
+  }
+}
+
+.sectors small {
+  font-weight: 400;
+  color: var(--faint);
+}
+
+/* What the marks of a ruler mean. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  list-style: none;
+}
+
+.key li {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.key i {
+  position: static;
+  flex: none;
+}
+
+.key .band {
+  width: 22px;
+  height: 12px;
+}
+
+.key .now {
+  width: 2px;
+  height: 14px;
+}
+
+/* The list runs to the card's edges, so a whole row is the target. The card's padding is 18px. */
+.ruler {
+  margin: 0 -18px -18px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li:last-child,
+.rows > li:last-child > .row:last-child {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.group {
+  composes: heading from "./RowList.module.css";
+  padding-top: 16px;
+  padding-bottom: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 18px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.group + li > .row {
+  border-top: 0;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+/* The share whose chart is open under its row. It scrolls to just under the top bar: 107px high on a phone. */
+.rows > li[data-open="true"] {
+  scroll-margin-top: 115px;
+  background: var(--bg-2);
+}
+
+.rows > li[data-open="true"] > .row {
+  box-shadow: inset 2px 0 0 var(--green);
+}
+
+/* Phone: name, price and score on the first line, the ruler across the second, then the nearer block and the chips. */
+.name {
+  display: flex;
+  flex: 1 1 0;
+  grid-area: name;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.nameText {
+  composes: text from "./RowList.module.css";
+}
+
+.px {
+  composes: side from "./RowList.module.css";
+  grid-area: px;
+  font-variant-numeric: tabular-nums;
+}
+
+.px b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.score {
+  display: grid;
+  grid-area: score;
+  order: 1;
+}
+
+.near {
+  display: flex;
+  flex: 1 1 auto;
+  grid-area: near;
+  gap: 6px;
+  align-items: baseline;
+  order: 3;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.near b {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.near small {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: tags;
+  gap: 6px;
+  justify-content: flex-end;
+  order: 4;
+  margin-left: auto;
+}
+
+/* The ruler: the centre is the price now, a quarter of the scale between two marks. */
+.track {
+  position: relative;
+  display: block;
+  flex: 1 1 100%;
+  grid-area: track;
+  order: 2;
+  height: 22px;
+  background: var(--panel-2);
+  border-radius: 5px;
+}
+
+.track::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), var(--line-2) calc(25% - 1px), var(--line-2) 25%);
+  border-radius: inherit;
+}
+
+/* A block: support filled in green, resistance with crimson as an edge only. The farther one is drawn fainter. */
+.band {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  opacity: 0.6;
+}
+
+.band[data-side="s"] {
+  background: var(--primary-soft);
+  border-color: var(--green);
+}
+
+.band[data-side="r"] {
+  border-color: var(--danger-fill);
+}
+
+.band[data-state="mitigated"] {
+  border-style: dashed;
+}
+
+.band[data-near="true"] {
+  opacity: 1;
+}
+
+.band[data-near="true"][data-side="s"] {
+  background: color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
+.band[data-near="true"][data-side="r"] {
+  background: var(--panel-3);
+  border-color: var(--danger-text);
+}
+
+.now {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--text);
+  border-radius: 2px;
+}
+
+/* A block beyond the scale: an arrow at that edge. */
+.off {
+  position: absolute;
+  top: calc(50% - 5px);
+  border: 5px solid transparent;
+}
+
+.off[data-side="s"] {
+  left: 4px;
+  border-right-color: var(--green);
+  border-left: 0;
+}
+
+.off[data-side="r"] {
+  right: 4px;
+  border-right: 0;
+  border-left-color: var(--danger-text);
+}
+
+.scale {
+  display: none;
+}
+
+.none {
+  padding: 0 18px 18px;
+}
+
+/* The chart under its row, and the chart of a share that is not in the list. */
+.detail {
+  padding: 4px 12px 16px;
+}
+
+.found {
+  scroll-margin-top: 115px;
+}
+
+/* With the side menu the top bar is 56px high. */
+@media (min-width: 800px) {
+  .rows > li[data-open="true"],
+  .found {
+    scroll-margin-top: 64px;
+  }
+}
+
+/* Wide screen: one line per share under column names that stay in view. */
+@media (min-width: 1100px) {
+  .row,
+  .scale {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.9fr) 92px minmax(180px, 2fr) minmax(120px, 0.8fr) minmax(150px, 1.1fr) 40px;
+    grid-template-areas: "name px track near tags score";
+    column-gap: 16px;
+    align-items: center;
+  }
+
+  .row {
+    min-height: 60px;
+    padding: 9px 18px;
+  }
+
+  .row > * {
+    order: 0;
+    margin-left: 0;
+  }
+
+  .near {
+    flex-direction: column;
+    gap: 1px;
+    align-items: flex-start;
+  }
+
+  .tags {
+    justify-content: flex-start;
+  }
+
+  .scale {
+    position: sticky;
+    top: 56px;
+    z-index: 3;
+    padding: 8px 18px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--faint);
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .scaleEnd {
+    text-align: right;
+  }
+
+  .ticks {
+    position: relative;
+    display: block;
+    height: 16px;
+  }
+
+  .ticks small {
+    position: absolute;
+    top: 0;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    color: var(--muted);
+    transform: translateX(-50%);
+  }
+
+  .ticks small:first-child {
+    transform: none;
+  }
+
+  .ticks small:last-child {
+    transform: translateX(-100%);
+  }
+
+  .scale + .rows > .group:first-child {
+    border-top: 0;
+  }
+
+  /* The column names stay under the top bar too. */
+  .rows > li[data-open="true"] {
+    scroll-margin-top: 92px;
+  }
+
+  .detail {
+    padding: 4px 18px 18px;
+  }
+}
+
+/* The chart of one share */
+.asideRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.chartBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.summary b {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.chartWrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* The candle under the pointer, or the last one. */
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}
+
+.readout b {
+  color: var(--text);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.chartTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The colour of the average line, beside its name. */
+.swatch {
+  width: 12px;
+  height: 2px;
+  background: var(--c2);
+  border-radius: 1px;
+}
+
+/* The AI check starts folded under the chart: one line that opens it. */
+.more {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 18px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.more:hover {
+  border-color: var(--line-strong);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.more span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.more b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.more small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The shared chevron points right; here it points down. */
+.more svg {
+  flex: none;
+  color: var(--muted);
+  transform: rotate(90deg);
+}
+
+.hide {
+  justify-self: start;
+}
+
+/* Sentences between the lists of a card. */
+.notes {
+  display: grid;
+  gap: 8px;
+}
+
+.notes[data-after="true"] {
+  margin-top: 12px;
+}
+
+.says {
+  max-width: 78ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}

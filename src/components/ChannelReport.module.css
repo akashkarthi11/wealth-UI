@@ -1,0 +1,108 @@
+/* The YouTube and blog reports: a total, its growth, a few figures, and short lists of searches. */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+}
+
+.big {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.big strong {
+  margin-right: 6px;
+  font-size: 38px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.change {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.facts {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 20px 40px;
+}
+
+.lists h3 {
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lists ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lists li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 0 10px;
+  font-size: 14px;
+}
+
+.lists li span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lists li span + span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.lists li i {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  height: 3px;
+  background: var(--line-strong);
+  border-radius: 2px;
+}
+
+.soon,
+.waiting {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.waiting:first-child {
+  margin-top: 0;
+}
+
+.late {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}

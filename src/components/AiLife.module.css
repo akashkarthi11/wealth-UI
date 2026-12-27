@@ -1,0 +1,175 @@
+/* AI Life: the plan and a small chart of the months. Figures, findings, bars and buttons come from the shared parts. */
+.sub,
+.note {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.plan {
+  display: grid;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.summary {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* The steps and the left-out lines are lists like the shared bar rows, without the space between. */
+.steps {
+  composes: rows from "./BarRows.module.css";
+  counter-reset: step;
+}
+
+ol.steps,
+ul.steps,
+ul.left {
+  gap: 0;
+}
+
+.step {
+  display: grid;
+  gap: 2px;
+  padding: 11px 0 11px 34px;
+  position: relative;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--line);
+}
+
+.step b {
+  font-weight: 550;
+}
+
+.step span {
+  color: var(--muted);
+}
+
+ol.steps .step::before {
+  position: absolute;
+  top: 11px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  content: counter(step);
+  counter-increment: step;
+  color: var(--green);
+  background: var(--primary-soft);
+  border-radius: 50%;
+}
+
+ul.steps .step {
+  padding-left: 0;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-width: 0;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.month .sub {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pair {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 120px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.in,
+.out {
+  display: block;
+  width: 22%;
+  max-width: 26px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+}
+
+.in,
+.legend [data-series="in"]::before {
+  background: var(--c1);
+}
+
+.out,
+.legend [data-series="out"]::before {
+  background: var(--c2);
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.legend span::before {
+  width: 10px;
+  height: 10px;
+  content: "";
+  border-radius: 3px;
+}
+
+.note {
+  margin: 14px 0 0;
+}
+
+.left {
+  composes: rows from "./BarRows.module.css";
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.left li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.left li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.left li:last-child {
+  padding-bottom: 0;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .pair {
+    height: 72px;
+  }
+}

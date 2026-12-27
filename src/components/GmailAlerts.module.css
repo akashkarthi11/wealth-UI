@@ -1,0 +1,199 @@
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.head h3,
+.sub {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.balances {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.balances b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.balances ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.what b {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.what small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.in,
+.out {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.in {
+  color: var(--green);
+}
+
+.out {
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.actions button {
+  flex: 1;
+}
+
+.small {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+.reviewHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.count {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: 999px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.more {
+  composes: quiet from "./Kit.module.css";
+  align-self: flex-start;
+}
+
+/* On a wide screen one alert is one line: what it was, the amount, then the two buttons. */
+@media (min-width: 800px) {
+  .item {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .top {
+    display: contents;
+  }
+
+  .actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+
+  .actions button {
+    flex: none;
+  }
+}
+
+/* On a phone the title and hint come first, then one big Read button, then what the read found. Kept last so it wins over the rules above. */
+@media (max-width: 799px) {
+  .alerts > * {
+    order: 4;
+  }
+
+  .alerts > .head {
+    display: contents;
+  }
+
+  .head h3 {
+    order: 1;
+  }
+
+  .alerts > .hint {
+    order: 2;
+  }
+
+  .read {
+    order: 3;
+    width: 100%;
+    min-height: var(--tap);
+  }
+}

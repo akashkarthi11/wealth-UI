@@ -1,6 +1,6 @@
 import type { BalanceStatus } from "@/lib/types";
 
-import styles from "./BalanceBadge.module.css";
+import Chip, { type ChipTone } from "./Chip";
 
 const LABELS: Record<string, string> = {
   verified: "Verified",
@@ -10,9 +10,10 @@ const LABELS: Record<string, string> = {
   unknown: "Not recorded",
   pending_reconciliation: "Waiting",
 };
+const TONES: Record<string, ChipTone> = { verified: "pos", reported: "line", estimated: "warn", stale: "warn", pending_reconciliation: "warn" };
 
 // The status of a money value, so an estimate is never read as a verified figure.
 export default function BalanceBadge({ status }: { status: BalanceStatus | null | undefined }) {
   const key = status ?? "unknown";
-  return <span className={`${styles.badge} ${styles[key] ?? styles.unknown}`}>{LABELS[key] ?? key}</span>;
+  return <Chip tone={TONES[key]}>{LABELS[key] ?? key}</Chip>;
 }

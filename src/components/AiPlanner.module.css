@@ -1,0 +1,361 @@
+/* AI Life planner: a four-step form, then the result with the answer first. Phone first; two columns for the form and the ladder on wide screens. */
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.dots li:not(:last-child) {
+  width: 26px;
+  height: 6px;
+  border-radius: 3px;
+  background: #6b6b6b;
+}
+
+.dots li.on {
+  background: var(--primary);
+}
+
+.dots li:last-child {
+  margin-left: 6px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.step h3,
+.result h3,
+.block h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.step h3:focus,
+.result h3:focus {
+  outline: none;
+}
+
+.sub {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: 10px;
+}
+
+.grid {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The box keeps to its column and its own height beside a taller neighbour. */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.field label,
+.group legend,
+.mlabel {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.group {
+  border: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.group legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+/* A box with its unit beside it: the number is typed in the inner input. */
+.input {
+  composes: input from "./Kit.module.css";
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.input:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+.input span {
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.chip {
+  composes: btn from "./Kit.module.css";
+  min-width: 44px;
+}
+
+.chip[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.chip[aria-checked="true"]::before {
+  content: "\2713\00a0";
+}
+
+.more summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.err {
+  min-height: 1em;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--danger-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.more {
+  margin-top: 12px;
+  padding: 0 12px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.result {
+  display: grid;
+  gap: 12px;
+}
+
+.hero {
+  padding: 14px;
+  background: var(--panel-2);
+  border-top: 3px solid var(--primary);
+  border-radius: var(--radius-2);
+}
+
+.big {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.big small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.kv div {
+  padding: 10px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+
+.kv small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.kv b {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.verdict {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+}
+
+.verdict.act {
+  border-left-color: var(--danger-fill);
+}
+
+.lab {
+  color: var(--danger-text);
+}
+
+.alt {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alt li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+
+.block {
+  padding: 14px;
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}
+
+.block input[type="range"] {
+  width: 100%;
+  height: 44px;
+  accent-color: #4FAF73;
+}
+
+.ladder {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+
+.ladder li {
+  display: grid;
+  gap: 2px;
+}
+
+.check {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.met,
+.watch {
+  display: inline-block;
+  padding: 1px 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.met {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.watch {
+  color: #171717;
+  background: var(--warn);
+}
+
+.how {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 6px 0;
+  font-size: 13.5px;
+}
+
+.how dt {
+  color: var(--muted);
+}
+
+.how dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.disc {
+  margin: 0;
+  padding-top: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 900px) {
+  .result {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .more,
+  .disc,
+  .result > .row {
+    grid-column: 1 / -1;
+  }
+}

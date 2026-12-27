@@ -6,11 +6,30 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: contain;
+}
+
+a,
+button {
+  touch-action: manipulation;
+}
+
+/* Controls take the page font; a browser gives them its own otherwise. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  background: var(--bg, #0b0d12);
-  color: var(--text, #e8ebf0);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  background: var(--bg);
+  color: var(--text);
 }
 
 main {
@@ -20,11 +39,11 @@ main {
 }
 
 .card {
-  border: 1px solid #262b36;
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 24px;
   margin-top: 24px;
-  background: #11141a;
+  background: var(--panel);
 }
 
 .status {
@@ -32,15 +51,47 @@ main {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #9aa4b2;
+  color: var(--muted);
 }
 
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #6b7280;
+  background: var(--muted);
 }
 
-.dot.ok { background: #22c55e; }
-.dot.err { background: #ef4444; }
+.dot.ok { background: var(--green); }
+.dot.err { background: var(--danger); }
+
+/* Visible keyboard focus. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid var(--primary-line, #4FAF73);
+  outline-offset: 2px;
+}
+
+/* High-contrast mode: keep borders, use system colours. */
+@media (forced-colors: active) {
+  .card,
+  button,
+  [role="tab"] {
+    border: 1px solid CanvasText;
+  }
+
+  a {
+    color: LinkText;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  [role="tab"]:focus-visible {
+    outline-color: Highlight;
+  }
+}

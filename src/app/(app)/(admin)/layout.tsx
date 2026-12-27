@@ -1,14 +1,7 @@
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { ROLE, ROUTES } from "@/lib/constants";
-import { getCurrentUser } from "@/lib/currentUser";
-
-// Admin-only screens. A non-admin goes back to the overview; the BSS refuses the data calls in any case.
-export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const user = await getCurrentUser();
-  if (user?.role !== ROLE.admin) {
-    redirect(ROUTES.overview);
-  }
+// The screens that used to be admin only. Each page checks its own menu (lib/menuGuard.ts): an admin always may, any other role only when it was given that menu in Menus by role;
+// the BSS decides again on every data call.
+export default function AdminLayout({ children }: { children: ReactNode }) {
   return children;
 }

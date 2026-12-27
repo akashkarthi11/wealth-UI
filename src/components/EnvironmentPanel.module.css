@@ -1,6 +1,6 @@
 .group {
   margin: 18px 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -13,9 +13,9 @@
 
 .list {
   overflow: hidden;
-  background: var(--bg);
+  background: transparent;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-2);
 }
 
 .note {

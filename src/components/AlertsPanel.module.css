@@ -1,0 +1,178 @@
+.list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+/* Due today or tomorrow: a lifted row. Past its date: the crimson edge. */
+.urgent {
+  border-color: var(--line-2);
+  background: var(--panel-2);
+}
+
+.urgent[data-late="true"] {
+  border-color: var(--danger-fill);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+}
+
+.main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.main b {
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.main small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.amount {
+  display: grid;
+  text-align: right;
+}
+
+.amount b {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.amount small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--green);
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.best {
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 999px;
+}
+
+.open:hover {
+  border-color: var(--line-2);
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.check {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.check p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.check ul {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.check li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.check li span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.check li b {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.check li small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.note {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--green);
+}
+
+.error {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+@media (max-width: 768px) {
+  .line {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .check li {
+    flex-wrap: wrap;
+  }
+}

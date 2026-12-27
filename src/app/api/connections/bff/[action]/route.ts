@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 
 import { bffBase, bffDefaultBase, bffPost, isBffCustomised, setBffBase } from "@/lib/bff";
 import { cleanOrigin, probeBff } from "@/lib/connections";
-import { BFF_PATHS, MESSAGES, ROLE } from "@/lib/constants";
+import { BFF_PATHS, MENU, MESSAGES } from "@/lib/constants";
 import { getCurrentUser } from "@/lib/currentUser";
 import { messageFor } from "@/lib/errors";
+import { hasMenu } from "@/lib/menuGuard";
 import { clientIp, getToken } from "@/lib/session";
 import type { ConnectionInfo } from "@/lib/types";
 
@@ -29,7 +30,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
   const { action } = await context.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: MESSAGES.signInRequired }, { status: 401 });
-  if (user.role !== ROLE.admin) return fail("6004", 403);
+  if (!hasMenu(user, MENU.settingsEnvironment)) return fail("6004", 403);
 
   if (action === "get") {
     return NextResponse.json(await describe());

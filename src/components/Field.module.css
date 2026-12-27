@@ -17,19 +17,19 @@
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  background: var(--bg);
+  background: transparent;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-2);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .control:hover {
-  border-color: #35496a;
+  border-color: var(--line-2);
 }
 
 .control:focus-within {
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(108, 224, 176, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent);
 }
 
 .icon {
@@ -45,15 +45,9 @@
 }
 
 .input {
+  composes: input from "./Kit.module.css";
   flex: 1;
   min-width: 0;
-  min-height: calc(var(--tap) - 2px);
-  padding: 0 14px 0 0;
-  font-size: 16px; /* 16px stops iOS zooming into the field */
-  color: var(--text);
-  background: transparent;
-  border: 0;
-  outline: 0;
 }
 
 .trailing {

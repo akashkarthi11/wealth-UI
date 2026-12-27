@@ -1,0 +1,148 @@
+/* A list of bank lines that wait for a decision. */
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -18px -18px;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.what b {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.what small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.in,
+.out {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.in {
+  color: var(--green);
+}
+
+.out {
+  color: var(--text);
+}
+
+.reason {
+  composes: chipWarn from "./Kit.module.css";
+  align-self: flex-start;
+  margin: 0;
+  white-space: normal;
+}
+
+.candidates {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--hover);
+  border-radius: 10px;
+}
+
+.candidates ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions button {
+  flex: 1 1 140px;
+}
+
+@media (min-width: 800px) {
+  .actions button {
+    flex: none;
+  }
+}
+
+/* The account choice for a line the reader could not place. */
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pick small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pick select {
+  width: 100%;
+  max-width: 420px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-2);
+}
+
+/* The AI's suggestion for a held line (the user still decides). */
+.ai {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.aiSame,
+.aiNote {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.aiSame {
+  color: var(--green);
+}
+
+.aiNote {
+  color: var(--muted);
+}
+
+.suggested {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

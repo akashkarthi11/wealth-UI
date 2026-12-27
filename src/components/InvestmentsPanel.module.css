@@ -1,0 +1,216 @@
+/* Investments: the shortcuts beside the heading and a holding as a row that opens. Figures, bars, chips and buttons come from the shared parts. */
+
+/* The shortcuts to the other investment screens: an icon with its name. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tool {
+  composes: btn from "./Kit.module.css";
+}
+
+.toolIcon {
+  display: grid;
+  color: var(--muted);
+}
+
+/* Phone: the shortcuts share the row under the heading. */
+@media (max-width: 799px) {
+  .tools .tool {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 8px;
+  }
+}
+
+/* Beside the menu on a small screen the shortcuts fit one row only with less padding. */
+@media (min-width: 800px) and (max-width: 1099px) {
+  .tools .tool {
+    padding: 0 10px;
+  }
+}
+
+/* Narrow phone: three buttons fit only with the icon above its name. */
+@media (max-width: 480px) {
+  .tools .tool {
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 4px;
+  }
+
+  .tools .toolName {
+    font-size: 12px;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+/* What the last broker fetch said; takes no room until there is something to say. */
+.fetched {
+  display: grid;
+  gap: 8px;
+}
+
+.fetched:empty {
+  display: none;
+}
+
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.note {
+  composes: note from "./Kit.module.css";
+}
+
+/* A gain or a loss, as text. */
+.gain {
+  composes: tone from "./Kit.module.css";
+}
+
+/* The holdings of the kind picked: rows to the card's edges, a rule between them. */
+.holdings {
+  margin: 14px -18px -18px;
+}
+
+.holding + .holding {
+  border-top: 1px solid var(--line);
+}
+
+.summary {
+  composes: row from "./RowList.module.css";
+}
+
+.holding > .summary {
+  align-items: flex-start;
+  padding-top: 13px;
+  padding-bottom: 13px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.holding > .summary::-webkit-details-marker {
+  display: none;
+}
+
+.holding > .summary:hover {
+  background: var(--hover);
+}
+
+.holding:last-child:not([open]) > .summary {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.lead {
+  composes: lead from "./RowList.module.css";
+}
+
+.text {
+  composes: text from "./RowList.module.css";
+}
+
+.side {
+  composes: side from "./RowList.module.css";
+}
+
+.value {
+  composes: value from "./RowList.module.css";
+}
+
+.chevron {
+  composes: chevron from "./RowList.module.css";
+}
+
+.summary .text {
+  gap: 3px;
+}
+
+/* The name and the value share the top of the row; the lines under them run its full width. */
+.top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.summary .side {
+  max-width: 55%;
+}
+
+.summary .side .value {
+  overflow: visible;
+  font-weight: 600;
+}
+
+.summary .chevron {
+  margin-top: 11px;
+  transition: transform 0.15s ease;
+}
+
+.holding[open] > .summary .chevron {
+  transform: rotate(90deg);
+}
+
+/* The name with the Stock Advisor verdict beside it; a long fund name runs over two lines. */
+.titleLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.summary .titleLine b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.nameLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The Order Block line under a stock: label, score, signal, AI check and the nearest block. */
+.blockLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.summary .blockLine b {
+  overflow: visible;
+  font-size: inherit;
+  white-space: normal;
+}
+
+/* What opens under a holding: its facts, a bond's payouts, the button to correct it. */
+.more {
+  display: grid;
+  gap: 14px;
+  padding: 4px 18px 18px;
+}
+
+@media (min-width: 800px) {
+  .more {
+    padding-left: 68px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary .chevron {
+    transition: none;
+  }
+}

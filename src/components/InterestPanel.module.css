@@ -1,0 +1,215 @@
+/* The Interest screen: toolbar, one card per account, the accounts still to set up and the interest received. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.toolbar b {
+  display: block;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.toolbar small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.list {
+  display: grid;
+  margin: 0 -18px;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.card:first-child {
+  border-top: 0;
+}
+
+.off {
+  opacity: 0.7;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.meta {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.amount {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines {
+  display: grid;
+  gap: 3px;
+}
+
+.lines p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.lines small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.warn {
+  color: var(--warn) !important;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ghost {
+  composes: btn from "./Kit.module.css";
+}
+
+.primary {
+  composes: primary from "./Kit.module.css";
+}
+
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chip {
+  composes: quiet from "./Kit.module.css";
+}
+
+.entries {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.entryAmount {
+  display: grid;
+  text-align: right;
+}
+
+.entryAmount b {
+  font-size: 14px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.entryAmount small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* One account card folds: the head is a button that opens the working-out lines and the buttons. */
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.chevronOpen {
+  transform: rotate(-90deg);
+}
+
+.body {
+  display: grid;
+  gap: 10px;
+}
+
+.body[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

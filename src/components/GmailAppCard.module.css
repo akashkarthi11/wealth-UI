@@ -1,0 +1,110 @@
+/* The form sits directly in its panel (no second box), the two credentials side by side on wide screens. */
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+  align-items: start;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+form.form > * {
+  margin-bottom: 0;
+}
+
+.redirectLabel {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.redirect {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.redirect code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.redirect button {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 14px;
+}
+
+.rowBody {
+  padding: 0 16px 16px;
+}
+
+.rowHint {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.asideRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.buttons,
+.footer .buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.footer .buttons button {
+  min-width: 96px;
+}
+
+.badge {
+  composes: chip from "./ConnectionShared.module.css";
+}
+
+.on {
+  composes: up from "./ConnectionShared.module.css";
+}
+
+@media (max-width: 720px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

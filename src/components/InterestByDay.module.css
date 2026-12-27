@@ -1,0 +1,374 @@
+/* Interest by day: totals, one row per source, a line chart and the daily list. Dark card like the rest of the app. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.head h3,
+.dailyHead h3 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.head p,
+.dailyHead p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.total {
+  text-align: right;
+}
+
+.total strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.total small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sources {
+  display: grid;
+  gap: 6px;
+}
+
+@media (min-width: 760px) {
+  .sources {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+.src {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--panel-2);
+  border: 0;
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+.src > i {
+  display: block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.srcName b,
+.srcAmt b {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.srcName small,
+.srcAmt small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.srcAmt {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  background: var(--panel-2);
+  border-radius: 3px;
+}
+
+.bar em {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.off {
+  opacity: 0.45;
+}
+
+.off .srcName b {
+  text-decoration: line-through;
+}
+
+.src:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.chart {
+  display: grid;
+  gap: 8px;
+}
+
+.readout {
+  min-height: 38px;
+  padding: 9px 12px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}
+
+.chart svg {
+  width: 100%;
+  height: 190px;
+  touch-action: pan-y;
+}
+
+.how summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.how p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.daily {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.count {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.dailyHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.dailyHead::-webkit-details-marker {
+  display: none;
+}
+
+.dailyHead > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.dailyHead::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 2px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.daily[open] > .dailyHead::after {
+  transform: rotate(-135deg);
+}
+
+.tableWrap {
+  margin: 12px -18px 0;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 10px 18px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: var(--hover);
+}
+
+.table tbody th {
+  position: sticky;
+  left: 0;
+  font-weight: 400;
+  background: var(--panel);
+}
+
+.table tbody th b {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.table tbody th span {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.table .num {
+  text-align: right;
+}
+
+.table thead .num .dot {
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.none {
+  color: var(--muted);
+}
+
+.strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.pager {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pager button {
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.empty {
+  padding: 16px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-2);
+}
+
+.empty b {
+  color: var(--text);
+}
+
+.empty p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+
+  .total strong {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 520px) {
+  .table th,
+  .table td {
+    padding: 9px;
+  }
+}
+
+.axis {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}

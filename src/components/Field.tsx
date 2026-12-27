@@ -12,7 +12,12 @@ interface FieldProps {
   value: string;
   onChange: (value: string) => void;
   autoComplete: string;
-  inputMode?: "email" | "text";
+  inputMode?: "email" | "text" | "numeric";
+  // Longest text the box accepts (for fixed-length values such as a PAN).
+  maxLength?: number;
+  placeholder?: string;
+  // Selects the whole text when the box is focused, so a saved (masked) value is replaced by typing.
+  selectOnFocus?: boolean;
   icon: ReactNode;
   autoFocus?: boolean;
   // Small text under the input, for a rule the user should know before typing.
@@ -23,7 +28,7 @@ interface FieldProps {
 
 // One labelled input with a leading icon. Every form uses this, so inputs look and behave the same.
 // A password field gets the show / hide button here, so no screen builds its own.
-export default function Field({ id, label, type, value, onChange, autoComplete, inputMode, icon, autoFocus, help, onPaste }: FieldProps) {
+export default function Field({ id, label, type, value, onChange, autoComplete, inputMode, maxLength, placeholder, selectOnFocus, icon, autoFocus, help, onPaste }: FieldProps) {
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === "password";
   return (
@@ -36,10 +41,13 @@ export default function Field({ id, label, type, value, onChange, autoComplete, 
           className={styles.input}
           type={isPassword && revealed ? "text" : type}
           inputMode={inputMode}
+          maxLength={maxLength}
+          placeholder={placeholder}
           autoComplete={autoComplete}
           autoFocus={autoFocus}
           required
           onPaste={onPaste}
+          onFocus={selectOnFocus ? (event) => event.target.select() : undefined}
           aria-describedby={help ? `${id}-help` : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}

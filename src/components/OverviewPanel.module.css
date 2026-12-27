@@ -1,93 +1,76 @@
-.welcome {
-  padding: 4px 2px 0;
+/* Two cards side by side on a wide screen, one under the other on a phone. .lead gives the first card two thirds. */
+.lead,
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
-.title {
+.start {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.startTitle {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 16px;
   color: var(--text);
-  overflow-wrap: anywhere;
 }
 
-.sub {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.more {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 4px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--blue);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.more:focus-visible,
-.row:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-  border-radius: 10px;
-}
-
-.rows {
-  display: flex;
-  flex-direction: column;
+.steps {
+  display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: var(--tap);
-  padding: 10px 14px;
-  color: inherit;
-  text-decoration: none;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-.row:hover {
-  border-color: #35496a;
-}
-
-.main {
-  display: flex;
-  flex-direction: column;
+.step {
+  display: grid;
   gap: 2px;
-  min-width: 0;
-}
-
-.main b {
-  font-size: 14.5px;
+  min-height: var(--tap);
+  padding: 10px 12px;
   color: var(--text);
-  overflow-wrap: anywhere;
+  text-decoration: none;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
 }
 
-.main small {
-  font-size: 12px;
+.step small {
   color: var(--muted);
 }
 
-.amount {
-  font-size: 15px;
-  color: var(--text);
-  white-space: nowrap;
+.trends {
+  display: grid;
 }
 
-.rest {
-  margin: 10px 2px 0;
-  font-size: 13px;
-  color: var(--muted);
+.trendsSummary {
+  composes: btn from "./Kit.module.css";
+}
+
+.trendsBody {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (min-width: 720px) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .lead {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

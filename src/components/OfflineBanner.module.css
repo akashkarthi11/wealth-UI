@@ -1,0 +1,30 @@
+.hidden {
+  height: 0;
+  overflow: hidden;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  font-size: 13px;
+  background: var(--panel);
+  color: var(--text);
+  border-bottom: 2px solid var(--warn);
+}
+
+.back {
+  border-bottom-color: var(--line);
+}
+
+.text {
+  text-align: center;
+}
+
+.retry {
+  composes: btn from "./Kit.module.css";
+  min-width: 44px;
+}

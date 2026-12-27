@@ -1,13 +1,69 @@
-/* Design tokens carried over from the current Wealth app (style.css). */
+/* Design tokens (Atlas). Palette: near-black page, graphite cards, muted green #4FAF73, crimson #A31C1B as an edge or badge only. */
 :root {
   color-scheme: dark;
-  --bg: #0b1220;
-  --panel: #121d30;
-  --line: #26364e;
-  --text: #eef4ff;
-  --muted: #8fa2bd;
-  --green: #6ce0b0;
-  --blue: #83aaff;
-  --danger: #ff8f9a;
+  --bg: #131313;
+  /* The side menu and the phone bar: one step darker than the page. */
+  --bg-2: #0d0d0d;
+  --panel: #1a1a1a;
+  --panel-2: #242424;
+  --panel-3: #313131;
+  --line: #262626;
+  /* A card edge on hover and quiet control outlines; --line-strong stays for edges that must be seen. */
+  --line-2: #383838;
+  --line-strong: #6b6b6b;
+  --text: #f2f2ef;
+  --muted: #a6a6a1;
+  /* Third level of text: labels and hints on the page or a card, never on --panel-2. */
+  --faint: #868681;
+  --green: #6CC48C;
+  --blue: #8fa9f7;
+  /* Readable red for text/borders; use --danger-fill for fills. */
+  --danger: #f08a86;
+  --danger-text: #f08a86;
+  --danger-fill: #a31c1b;
+  --warn: #d9a441;
+  --teal: #3fb6c4;
+  /* Brand: muted green fill with dark text (--on-primary); white on it fails contrast. Crimson (--danger-fill) takes --on-danger. */
+  --primary: #4FAF73;
+  --on-primary: #0d1f13;
+  --on-danger: #ffffff;
+  --primary-soft: rgba(79, 175, 115, 0.13);
+  --primary-text: #6CC48C;
+  --primary-line: #4FAF73;
+  --on-accent: #0d1f13;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --hover: rgba(255, 255, 255, 0.045);
+  /* A card and the large card at the top of a screen: one place to change how every surface looks. */
+  --card: #1a1a1a;
+  --hero: #1a1a1a;
+  /* Kinds of money on a chart, in a fixed order: invested, cash, a third and fourth kind, a fifth. */
+  --c1: #4FAF73;
+  --c2: #5b8def;
+  --c3: #d28e05;
+  --c4: #9887ef;
+  --c5: #2fa3b3;
+  /* A card drawn as a card (CardFace): its ink, the top edge light and the chip. */
+  --art-ink: #f4f4f4;
+  --art-edge: rgba(255, 255, 255, 0.1);
+  --art-chip: #b8b09a;
+  --radius: 16px;
+  --radius-2: 10px;
+  --font: var(--font-latin), var(--font-latin-ext), "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --tap: 48px;
+  /* Structure: layers and the phone bar height, one place. */
+  --z-header: 20;
+  --z-backdrop: 25;
+  --z-sheet: 26;
+  --z-tabs: 30;
+  --z-jump: 40;
+  --tabbar-h: 62px;
+  --side-w: 232px;
+}
+
+/* Phone landscape: a lower bar. */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root {
+    --tabbar-h: 52px;
+  }
 }

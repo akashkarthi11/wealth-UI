@@ -1,0 +1,102 @@
+.link {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 9px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.row b {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* One bar for the month; a 2px gap parts the kinds, what is left is the quiet end. */
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+}
+
+.bar i,
+.bar u {
+  display: block;
+  min-width: 3px;
+  border-radius: 5px;
+}
+
+.bar u,
+.rest {
+  background: var(--panel-3);
+}
+
+.key {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.key li > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.key li > span {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.key small {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.key b {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}

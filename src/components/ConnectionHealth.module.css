@@ -1,0 +1,616 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.tile small {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tile b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.tile span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tileUp {
+  border-color: color-mix(in srgb, var(--green) 45%, transparent);
+}
+
+.tileUp b {
+  color: var(--green);
+}
+
+.tileDown {
+  border-color: var(--danger);
+}
+
+.tileDown b {
+  color: var(--danger);
+}
+
+.tileWarn {
+  border-color: var(--warn);
+}
+
+.tileWarn b {
+  color: var(--warn);
+}
+
+.note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.error {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.errorText {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.refresh {
+  composes: btn from "./Kit.module.css";
+}
+
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  composes: pill from "./Kit.module.css";
+}
+
+.chipOn {
+  composes: pillOn from "./Kit.module.css";
+}
+
+.wrap {
+  max-width: 100%;
+  max-height: 60vh;
+  overflow: auto;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.wrap:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.table th,
+.table td {
+  height: 48px;
+  padding: 6px 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.table .first {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 150px;
+  max-width: 220px;
+  font-weight: 600;
+  white-space: normal;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+}
+
+.table thead .first {
+  z-index: 3;
+  background: var(--panel);
+}
+
+.table .right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.service {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.service small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.test {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.test small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.up {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.down {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.warn {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--green);
+}
+
+.none {
+  color: var(--muted);
+}
+
+.filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.pick {
+  display: inline-block;
+}
+
+.select {
+  composes: input from "./Kit.module.css";
+  max-width: 220px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.testButton {
+  composes: btn from "./Kit.module.css";
+}
+
+/* A phone gets the problems-first layout; a wide screen gets the tables. */
+.wideOnly {
+  display: none;
+}
+
+@media (min-width: 800px) {
+  .wideOnly {
+    display: block;
+  }
+
+  .phoneOnly {
+    display: none;
+  }
+}
+
+/* Phone layout (used by ConnectionHealthPhone). Classes that clash with the table ones carry a ph prefix. */
+.phone {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card,
+.alert {
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.alertDown {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.alertWarn {
+  border-color: var(--line-2);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.name {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.reason {
+  margin: 8px 0 2px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.small {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.textDown {
+  color: var(--danger);
+}
+
+.textWarn {
+  color: var(--warn);
+}
+
+.phErrorText {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.phBadge {
+  display: inline-block;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.badgeUp {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 50%, transparent);
+}
+
+.badgeDown {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+}
+
+.badgeWarn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.more .actions {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.button {
+  composes: btn from "./Kit.module.css";
+}
+
+.primary {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.link {
+  composes: quiet from "./Kit.module.css";
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.phChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.phChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.phUp {
+  background: var(--green);
+}
+
+.phDown {
+  background: var(--danger);
+}
+
+.phWarn {
+  background: var(--warn);
+}
+
+.off {
+  background: var(--muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  border-bottom: 1px solid var(--line);
+}
+
+.list > li:last-child {
+  border-bottom: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 2px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text b {
+  font-size: 14.5px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.text small {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.chev {
+  display: inline-flex;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.chevOpen {
+  transform: rotate(90deg);
+}
+
+.more {
+  padding: 0 2px 12px 22px;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 7px 0;
+  font-size: 13.5px;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+
+.kv span:first-child {
+  color: var(--muted);
+}
+
+.userRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 2px;
+}
+
+.phFilters {
+  margin: 8px 0 4px;
+  padding: 10px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.kpi {
+  padding: 8px 4px;
+  text-align: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.kpi small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kpi b {
+  font-size: 15px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.fix {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  text-decoration: underline;
+}
+
+.fix:focus-visible,
+.cross a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.cross {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.cross a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 600;
+  color: var(--green);
+}
+
+@media (max-width: 480px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}

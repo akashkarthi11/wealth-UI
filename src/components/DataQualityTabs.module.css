@@ -1,0 +1,20 @@
+/* The sections of a screen as a scrollable row of pills, like the Settings sub-tabs. */
+.tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  composes: pill from "./Kit.module.css";
+  flex: none;
+}
+
+.tabOn {
+  composes: pillOn from "./Kit.module.css";
+}

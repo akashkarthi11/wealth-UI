@@ -1,0 +1,211 @@
+/* The Price history screen: a row of totals, then one line per stock (a table on a wide screen, a card on a phone). */
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.tile {
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.tile small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tile b {
+  font-size: 22px;
+}
+
+.good b {
+  color: var(--green);
+}
+
+.warn b {
+  color: var(--warn);
+}
+
+.bad b {
+  color: var(--danger);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.4fr) 0.8fr 1fr 1fr 1.4fr 90px 92px;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.chartBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  background: var(--hover);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.chartBtn:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.chartBtn:disabled {
+  color: var(--muted);
+  background: none;
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.chartBtnOn {
+  background: var(--primary-soft);
+}
+
+.chevron {
+  display: inline-flex;
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.chevronOpen {
+  transform: rotate(-90deg);
+}
+
+.chartArea {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.head {
+  padding: 0 14px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.row {
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.stock {
+  display: grid;
+  min-width: 0;
+}
+
+.stock small,
+.other {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.other {
+  grid-column: 1 / -1;
+}
+
+.cell {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.enough {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.short {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.none {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+@media (max-width: 720px) {
+  .head {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+  }
+
+  .stock {
+    grid-column: 1;
+  }
+
+  .badge {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .chartBtn {
+    grid-column: 1 / -1;
+    padding: 9px 12px;
+  }
+
+  .cell::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+}
+
+.stock b {
+  overflow-wrap: anywhere;
+}
+
+.row > * {
+  min-width: 0;
+}

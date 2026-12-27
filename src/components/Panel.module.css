@@ -1,26 +1,28 @@
 .panel {
-  padding: 18px 16px;
+  padding: 18px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
 }
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
   margin-bottom: 14px;
 }
 
 .headText {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
 }
 
 .title {
   margin: 0;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--text);
 }
 
@@ -33,4 +35,12 @@
 
 .aside {
   flex: none;
+  max-width: 100%;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
 }

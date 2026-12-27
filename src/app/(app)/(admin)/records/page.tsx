@@ -1,7 +1,8 @@
-import RecordsPanel from "@/components/RecordsPanel";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Records · Karthi Portfolio" };
+import { ROUTES } from "@/lib/constants";
 
-export default function RecordsPage() {
-  return <RecordsPanel />;
+// Old route kept so bookmarks and the pre-migration menu still work.
+export default function RecordsRedirect() {
+  redirect(ROUTES.records);
 }

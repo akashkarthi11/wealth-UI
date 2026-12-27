@@ -1,0 +1,139 @@
+/* The bond part of the holding form: the ISIN with its lookup button, what the lookup found, and the payout calendar. */
+.find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.found {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.found p {
+  margin: 0;
+}
+
+.caution {
+  color: var(--warn);
+}
+
+.sources {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources a {
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+
+.more {
+  display: grid;
+  gap: 12px;
+}
+
+.more > summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.more[open] > summary {
+  margin-bottom: 8px;
+}
+
+.more > div + div {
+  margin-top: 12px;
+}
+
+.previewBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.previewBar > span {
+  flex: 1 1 220px;
+}
+
+.problems {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--danger);
+}
+
+.payouts {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.payoutList {
+  display: grid;
+  margin: 0;
+  padding: 2px 12px;
+  list-style: none;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.payoutList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.payoutList li + li {
+  border-top: 1px solid var(--line);
+}
+
+.kind {
+  color: var(--muted);
+}
+
+/* The parts of a principal repaid in instalments: a date and a percent per row, and their total. */
+.parts {
+  display: grid;
+  gap: 8px;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 120px) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.total {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.totalBad {
+  color: var(--danger);
+}
