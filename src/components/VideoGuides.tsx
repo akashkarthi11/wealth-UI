@@ -26,6 +26,7 @@ const KINDS: { kind: VideoGuideKind; name: string; about: string }[] = [
   { kind: "seo", name: "SEO guide", about: "Title, first line, description, tags, hashtags, chapters, thumbnail, captions, playlist." },
   { kind: "viewer_test", name: "Viewer test guide", about: "How the AI plays viewers on a draft, and what it must repair." },
   { kind: "lessons", name: "Lessons", about: "What each finished video taught, with its real numbers." },
+  { kind: "restrictions", name: "Restrictions", about: "What to do and what not to do. Read before every video." },
 ];
 
 // "2026-12-27T21:40" as a day, with the time when asked.
@@ -128,7 +129,7 @@ function GuideEditor({ channel, kind, onBack }: EditorProps) {
   );
 }
 
-// The four guides of one channel.
+// The guides of one channel.
 function GuideCards({ channel, fresh, onOpen }: { channel: VideoChannel; fresh: boolean; onOpen: (kind: VideoGuideKind) => void }) {
   const { data, loading, error, reload } = useApi<VideoGuidesView>(ENDPOINTS.videoIdeas.guides, { channelId: channel.id });
   // After a save the cards are read again, never taken from the copy read before it.
@@ -154,7 +155,7 @@ function GuideCards({ channel, fresh, onOpen }: { channel: VideoChannel; fresh: 
           );
         })}
       </div>
-      <p className={`${kit.note} ${styles.wide}`}>A new channel starts with a copy of these four. Changing one channel&apos;s guide does not change another&apos;s.</p>
+      <p className={`${kit.note} ${styles.wide}`}>A new channel starts with a copy of these, with empty lessons. Changing one channel&apos;s guide does not change another&apos;s.</p>
     </>
   );
 }

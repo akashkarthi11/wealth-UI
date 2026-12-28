@@ -2577,7 +2577,7 @@ export interface AiKeysView {
   calls: AiKeyCall[];
 }
 
-export type VideoGuideKind = "creator" | "seo" | "viewer_test" | "lessons";
+export type VideoGuideKind = "restrictions" | "creator" | "seo" | "viewer_test" | "lessons";
 
 // One version of one guide of a channel. current = the version the AI reads. body is empty in a list of versions.
 export interface VideoGuide {
