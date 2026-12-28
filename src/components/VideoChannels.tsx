@@ -115,7 +115,7 @@ function SigninPanel({ channel, busy, note, onSignin }: { channel: VideoChannel;
         <p className={styles.actions}>
           <Button look="primary" onClick={() => onSignin("connect")} disabled={busy}>{busy ? "Opening Google…" : "Connect with Google"}</Button>
         </p>
-        <p className={`${kit.note} ${styles.after}`}>You go to Google and come back to the app. Changes on this page that are not saved yet are lost, so save them first.</p>
+        <p className={`${kit.note} ${styles.after}`}>You go to Google and come back to the app. Changes on this page that are not saved yet are lost, so save them first. If Google says &quot;Access blocked&quot;, the Google account you chose is not a test user of the Google project this app signs in with: add it there under Audience, then try again.</p>
         {note ? <p className={`${kit.note} ${styles.after}`} role="status">{note}</p> : null}
       </Panel>
     );

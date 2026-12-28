@@ -23,6 +23,12 @@ import { weekday } from "./VideoPlan";
 const NAME_MAX = 40;
 const COPIED_MS = 2500;
 const AI_START_PATH = "/api/ai/v1/start";
+const AI_MCP_PATH = "/api/ai/mcp";
+
+// The lines the owner hands to an AI: the address of the first call, the MCP address for tools that connect to MCP servers, and the key.
+const linesFor = (key: string): string => `Address: ${window.location.origin}${AI_START_PATH}
+MCP address: ${window.location.origin}${AI_MCP_PATH}
+Key: ${key}`;
 const INDIA_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
 const CAN = [
   "Read the channel, its guides, approved ideas and numbers",
@@ -50,6 +56,9 @@ const CALL_TEXT: Record<string, string> = {
   "open-upload": "Upload opened",
   finish: "Upload finished",
   "after-public": "After the video was public",
+  "blog-posts": "Read the blog posts",
+  "blog-save": "Saved a blog post",
+  "blog-remove": "Removed a blog post",
 };
 
 const today = (): string => INDIA_DAY.format(new Date());
@@ -150,8 +159,8 @@ function NewKey({ channels, onDone }: { channels: VideoChannel[]; onDone: (made:
 
   async function copy(what: "key" | "both") {
     if (!made) return;
-    const text = what === "key" ? made.key : `Address: ${window.location.origin}${AI_START_PATH}\nKey: ${made.key}`;
-    setCopied((await copyText(text)) ? (what === "key" ? "The key is copied." : "Both lines are copied.") : "Copying is not allowed here. Select the text and copy it by hand.");
+    const text = what === "key" ? made.key : linesFor(made.key);
+    setCopied((await copyText(text)) ? (what === "key" ? "The key is copied." : "The three lines are copied.") : "Copying is not allowed here. Select the text and copy it by hand.");
   }
 
   return (
@@ -203,11 +212,12 @@ function NewKey({ channels, onDone }: { channels: VideoChannel[]; onDone: (made:
             </p>
             <p className={`${kit.note} ${shared.after} ${styles.wide}`}>This is the only time the key is shown. The app keeps a fingerprint of it, not the key. If it is lost, cut it and make a new one.</p>
           </Panel>
-          <Panel title="3. Give the AI these two lines">
-            <pre className={styles.pre}>{`Address: ${window.location.origin}${AI_START_PATH}\nKey: ${made.key}`}</pre>
+          <Panel title="3. Give the AI these lines">
+            <pre className={styles.pre}>{linesFor(made.key)}</pre>
             <p className={`${kit.note} ${shared.after} ${styles.wide}`}>The address tells the AI what to do next: read the channel, the guides and the approved ideas, make the video, have the text checked, upload.</p>
+            <p className={`${kit.note} ${shared.after} ${styles.wide}`}>For an AI tool that connects to MCP servers, give it the MCP address and the same key as the Authorization header: Bearer, a space, then the key.</p>
             <p className={shared.actions}>
-              <Button onClick={() => void copy("both")}>Copy both lines</Button>
+              <Button onClick={() => void copy("both")}>Copy the three lines</Button>
               <Button look="primary" onClick={() => onDone(true)}>I have copied it</Button>
             </p>
             <p className={`${kit.note} ${styles.status}`} role="status">{copied}</p>
