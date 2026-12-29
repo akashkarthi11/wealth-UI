@@ -124,6 +124,10 @@
   [
    "lib/three/examples/jsm/objects/Water.js",
    "node_modules/three/examples/jsm/objects/Water.js"
+  ],
+  [
+   "second-laptop.md",
+   "second-laptop.md"
   ]
  ]
 }
