@@ -1,0 +1,222 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#ui{position:fixed;left:0;top:0;z-index:2}</style>
+<canvas id="ui" width="1920" height="1080"></canvas>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// "Sudden expense": salary day, the scooter breaks, a debt monster, and the emergency fund jar. 42 seconds.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as fx from '../fx.js';
+import { toon, mesh, ball, group, tube, lathe, paint, speckle, css, tr, clamp, prog, ease, mix, track, HZ } from '../fx.js';
+import { person, pose, mood, breathe, FREQ, DAMP, REST, SCARED, HERO, KICK, CROUCH } from '../people.js';
+
+const { W, H, V } = fx, SECONDS = 42, PI = Math.PI;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, W / H, .1, 200);
+let seed = 21; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// ---------- people ----------
+const kumar = person({ skin: 0xc48a5c, shade: 0xae744b, blush: 0xd4775f, lip: 0x8a2f35, iris: 0x55301c, hair: 0x1d1530, shirt: 0xf08a24, collar: 0xc96a12, placket: true, cuff: 0xc96a12, sleeve: 0xf08a24, pants: 0x34406e, shoe: 0x5a3a28, style: 'spiky' }, scene);
+const meena = person({ skin: 0xc48758, shade: 0xae7248, blush: 0xd4705f, lip: 0xb02f55, iris: 0x55301c, lash: .022, hair: 0x241a2c, shirt: 0x1f7a6a, drape: 0x2bb39a, sash: 0xf5b90f, pants: 0x1f7a6a, skirt: 0x2bb39a, border: 0xf5b90f, shoe: 0x6a2a3a, style: 'bun' }, scene);
+meena.root.scale.setScalar(.92);
+
+// ---------- world ----------
+const sky = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, time: { value: 0 } },
+  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 low; uniform float time; varying vec3 p; float h(vec2 q){ vec3 r = fract(vec3(q.xyx) * .1031); r += dot(r, r.yzx + 33.33); return fract((r.x + r.y) * r.z); } float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+1.), f.x), f.y); } void main(){ vec3 c = mix(low, top, smoothstep(0., 45., p.y)); vec2 q = vec2(atan(p.x, -p.z) * 9. + time * .08, p.y * .16); float cl = n(q) * .6 + n(q * 2.3) * .3 + n(q * 5.1) * .1; c = mix(c, vec3(1.), smoothstep(.56, .82, cl) * smoothstep(4., 16., p.y) * .45); gl_FragColor = vec4(c, 1.); \n#include <colorspace_fragment>\n }' });
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), sky));
+const paving = paint(512, (g, n) => { g.fillStyle = '#b98a6a'; g.fillRect(0, 0, n, n);
+  for (let y = 0; y < 8; y++) for (let x = -1; x < 4; x++) { g.fillStyle = `hsl(${18 + tr() * 12},${38 + tr() * 10}%,${54 + tr() * 10}%)`; g.fillRect(x * 128 + (y % 2) * 64 + 3, y * 64 + 3, 122, 58); }
+  speckle(g, 5000, n, 'rgba(255,240,220,.2)', 'rgba(80,40,20,.18)'); }, 34, 34);
+const floor = fx.mirrorFloor(scene, paving, { opacity: .76 });
+const fogNow = fx.fog(scene, 0xf0c9a0, .022);
+const wallTex = color => toon(0xffffff, { map: paint(256, (g, n) => { g.fillStyle = css(color); g.fillRect(0, 0, n, n);
+  for (let y = 0; y < n; y += 16) for (let x = (y / 16 % 2) * 16 - 16; x < n; x += 32) { g.fillStyle = `rgba(${tr() > .5 ? '255,255,255' : '0,0,0'},${tr() * .08})`; g.fillRect(x + 1, y + 1, 30, 14); }
+  speckle(g, 1400, n, 'rgba(255,255,255,.08)', 'rgba(0,0,0,.08)'); }, 2, 2) });
+const roofTex = color => toon(0xffffff, { map: paint(128, (g, n) => { g.fillStyle = css(color); g.fillRect(0, 0, n, n); for (let y = 0; y < n; y += 16) for (let x = 0; x < n; x += 16) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.beginPath(); g.arc(x + 8, y, 8, 0, PI); g.stroke(); } }, 8, 3) });
+const walls = [0xf2b5a0, 0x9fc7e8, 0xf6d98b, 0xc2b0e6].map(wallTex), roofs = [0xc2503c, 0x8a4b7a, 0x3f7f8a].map(roofTex), panes = [];
+for (let i = 0; i < 15; i++) {
+  const w = 3 + rnd() * 1.6, h = 2.4 + rnd() * 2.2, x = -30 + i * 4.3, z = -15 - rnd() * 5;
+  mesh(new RoundedBoxGeometry(w, h, 3, 2, .12), walls[i % 4], scene, [x, h / 2, z]);
+  mesh(new THREE.ConeGeometry(w * .76, 1.5, 4), roofs[i % 3], scene, [x, h + .72, z]).rotation.y = PI / 4;
+  mesh(new RoundedBoxGeometry(.7, 1.3, .1, 2, .04), 0x6a3f2a, scene, [x - w * .2, .65, z + 1.53]);
+  for (let y = 1.9; y < h - .2; y += 1) for (let k = -w / 2 + .6; k < w / 2 - .4; k += 1) panes.push([x + k, y, z + 1.52]);
+  panes.push([x + w * .22, .9, z + 1.52]);
+}
+const glassLit = new THREE.MeshBasicMaterial({ color: 0xffdf8a });
+fx.instances(scene, new THREE.PlaneGeometry(.55, .6), glassLit, panes.length, (i, o) => { o.position.set(...panes[i]); });
+// trees: trunks and many leaf balls
+const trees = [[-9, -9], [8.5, -10], [-15, -11], [14, -9], [1, -12.5], [-4.5, -12]];
+for (const [x, z] of trees) mesh(new THREE.CylinderGeometry(.16, .26, 2.2, 12), 0x7a4a30, scene, [x, 1.1, z]);
+fx.instances(scene, new THREE.IcosahedronGeometry(.34, 1), toon(0xffffff), trees.length * 60, (i, o) => { const [x, z] = trees[Math.floor(i / 60)], a = rnd() * 7, e = rnd() * PI, r = .5 + rnd() * .65; o.position.set(x + Math.cos(a) * Math.sin(e) * r, 2.7 + Math.cos(e) * r * .9, z + Math.sin(a) * Math.sin(e) * r); o.scale.setScalar(.6 + rnd() * .7); return [0x4f9a4a, 0x6cb552, 0x3d8257, 0x86c35a][i % 4]; });
+fx.instances(scene, new THREE.ConeGeometry(.05, .22, 5), toon(0xffffff), 2400, (i, o) => { o.position.set(-24 + (i % 200) * .24 + rnd() * .2, .1, -8.5 - rnd() * 2.6); o.rotation.set((rnd() - .5) * .6, rnd() * 7, (rnd() - .5) * .6); o.scale.setScalar(.6 + rnd()); return [0x5aa650, 0x78bb58, 0x468a52][i % 3]; });
+fx.instances(scene, new THREE.IcosahedronGeometry(.04, 0), toon(0xffffff), 500, (i, o) => { o.position.set(-11 + rnd() * 22, .02, -6 + rnd() * 12); o.scale.set(1 + rnd(), .5, 1 + rnd()); return [0xa9785a, 0xd9b48a, 0x8a6a5a][i % 3]; });
+const bulb = fx.emissive(0xfff1c4, 0xffd889, .5);
+for (const x of [-7.5, 7.5]) { mesh(new THREE.CylinderGeometry(.07, .11, 3.9, 12), 0x3a3560, scene, [x, 1.95, -6]); mesh(new THREE.SphereGeometry(.24, 20, 16), bulb, scene, [x, 4, -6], false).castShadow = false; }
+scene.add(new THREE.HemisphereLight(0xfff2e0, 0x6a5aa0, 1.3));
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.6); sun.position.set(5, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0003; sun.shadow.normalBias = .045; sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 40 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x7fd8ff, 1.3); rim.position.set(-8, 5, -6); scene.add(rim);
+
+// ---------- the scooter ----------
+const scooter = group(scene);
+const wheel = x => { const g = group(scooter, [x, .36, 0]); mesh(new THREE.TorusGeometry(.27, .09, 16, 40), 0x22202a, g); mesh(new THREE.CylinderGeometry(.19, .19, .08, 32), 0xc9cedd, g).rotation.x = PI / 2; for (let k = 0; k < 3; k++) mesh(new THREE.BoxGeometry(.035, .36, .1), 0x555a70, g, [0, 0, 0], false).rotation.z = k * PI / 3; return g; };
+const wheels = [wheel(-.72), wheel(.72)];
+mesh(new RoundedBoxGeometry(.85, .52, .46, 5, .2), 0x1f8fd6, scooter, [-.55, .72, 0]);
+mesh(new RoundedBoxGeometry(.7, .13, .34, 3, .06), 0x2a2030, scooter, [-.52, 1.05, 0]);
+mesh(new RoundedBoxGeometry(.75, .1, .44, 3, .04), 0x1f8fd6, scooter, [.05, .46, 0]);
+const shield = mesh(new RoundedBoxGeometry(.2, .9, .5, 4, .09), 0x1f8fd6, scooter, [.55, .86, 0]); shield.rotation.z = .24;
+tube(scooter, 0x9aa0b4, [[.72, .4, 0], [.6, .9, 0], [.46, 1.38, 0]], .04);
+tube(scooter, 0x2a2030, [[.46, 1.4, -.32], [.46, 1.42, 0], [.46, 1.4, .32]], .035);
+ball(.1, fx.emissive(0xfff6d0, 0xffe9a0, 1.1), scooter, [.6, 1.3, 0]);
+
+// ---------- the debt monster: a giant card ----------
+const cardTex = paint(512, g => { g.fillStyle = '#c62f4a'; g.fillRect(0, 0, 512, 512); speckle(g, 1800, 512, 'rgba(255,255,255,.08)', 'rgba(0,0,0,.12)');
+  g.fillStyle = '#f7d35a'; g.fillRect(50, 60, 100, 74); g.fillStyle = '#1b1030'; g.lineCap = 'round'; g.strokeStyle = '#1b1030'; g.lineWidth = 20;
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(256 + s * 170, 170); g.lineTo(256 + s * 55, 220); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(256 + s * 100, 262, 38, 0, 7); g.fill(); g.fillStyle = '#1b1030'; g.beginPath(); g.arc(256 + s * 92, 268, 17, 0, 7); g.fill(); }
+  g.beginPath(); g.moveTo(130, 350); for (let i = 0; i <= 8; i++) g.lineTo(130 + i * 31.5, i % 2 ? 322 : 352); g.lineTo(350, 420); g.lineTo(162, 420); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 74px "Nirmala UI"'; g.fillText('கடன்', 256, 492); });
+const card = group(scene), edge = toon(0x8a1f36), front = toon(0xffffff, { map: cardTex });
+mesh(new THREE.BoxGeometry(2.9, 2.5, .22), [edge, edge, edge, edge, front, edge], card);
+const NX = 5, NY = 4, shards = [];
+for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
+  const g = new THREE.BoxGeometry(2.9 / NX, 2.5 / NY, .12), uv = g.attributes.uv; for (let k = 16; k < 20; k++) uv.setXY(k, (i + uv.getX(k)) / NX, (j + uv.getY(k)) / NY);
+  const x = -1.45 + (i + .5) * 2.9 / NX, y = -1.25 + (j + .5) * 2.5 / NY;
+  shards.push({ m: mesh(g, [edge, edge, edge, edge, front, edge], scene), x, y, v: new V(x * 3 + 3 + rnd() * 3, y * 3 + 2 + rnd() * 3, (rnd() - .5) * 8), s: rnd() * 12 - 6 });
+}
+
+// ---------- the jar and its coins ----------
+const jar = group(scene), JR = .72;
+const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfeaff, transparent: true, opacity: .2, roughness: .05, metalness: 0, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
+const jarSkin = new THREE.Mesh(new THREE.CylinderGeometry(JR, JR, 1.7, 48, 1, true), glass); jarSkin.position.y = .87; jar.add(jarSkin);
+for (const [y, r] of [[.04, JR], [1.72, JR], [1.84, JR * .92]]) { const t = mesh(new THREE.TorusGeometry(r, .035, 10, 64), 0x9fd0ee, jar, [0, y, 0], false); t.rotation.x = PI / 2; }
+const label = mesh(new THREE.PlaneGeometry(1.05, .36), new THREE.MeshBasicMaterial({ map: paint(256, g => { g.fillStyle = '#fff8e8'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#1b1030'; g.textAlign = 'center'; g.save(); g.scale(1, 2.9); g.font = '800 34px "Nirmala UI"'; g.fillText('அவசர நிதி', 128, 56); g.restore(); }) }), jar, [0, .95, JR + .02], false);
+const COINS = 700, coinSpec = Array.from({ length: COINS }, (_, i) => { const layer = Math.floor(i / 22), a = i * 2.39996, r = Math.sqrt((i % 22 + .5) / 22) * (JR - .13); return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: .05 + layer * .047, tilt: (rnd() - .5) * .25, a: rnd() * 7 }; });
+const gold = fx.emissive(0xf7c531, 0xb07a00, .45);
+const coins = fx.instances(jar, new THREE.CylinderGeometry(.11, .11, .035, 24), gold, COINS, (i, o) => { o.scale.setScalar(0); });
+// coins that rain on salary day
+const rain = Array.from({ length: 70 }, () => ({ x: (rnd() - .5) * 5, z: (rnd() - .5) * 2.4 + .4, d: rnd() * 2.2, a: rnd() * 7 }));
+const rainMesh = fx.instances(scene, new THREE.CylinderGeometry(.13, .13, .04, 24), gold, rain.length, (i, o) => { o.scale.setScalar(0); });
+const confettiSpec = Array.from({ length: 420 }, () => ({ x: (rnd() - .5) * 11, z: -2 + rnd() * 5, y: 4.5 + rnd() * 5, v: .9 + rnd(), a: rnd() * 7, color: [0xffd23f, 0xff5a7a, 0x35c8ff, 0x7be08a, 0xffffff][Math.floor(rnd() * 5)] }));
+const confetti = fx.instances(scene, new THREE.PlaneGeometry(.09, .05), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 420, (i, o) => { o.scale.setScalar(0); return confettiSpec[i].color; });
+// smoke from the broken scooter
+const smokeTex = paint(128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(90,85,110,.85)'); r.addColorStop(1, 'rgba(90,85,110,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+const smoke = Array.from({ length: 18 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false })); scene.add(s); return s; });
+
+fx.bake(scene, [floor, label]);
+const shadows = [kumar, meena].map(() => fx.groundShadow(scene, 0, 0, 1.5, 1.1)), scootShadow = fx.groundShadow(scene, 0, 0, 2.6, 1), jarShadow = fx.groundShadow(scene, 0, 0, 2.2, 1.6);
+const post = fx.composer(renderer, scene, camera);
+
+// ---------- story and movement ----------
+// times: 0 salary, 7 breakdown, 14 debt monster, 20 the jar, 29 it fills, 34 breakdown again and the jar pays, 39 end
+const CHEER = [1.45, -.1, -2.6, -.5, -.3, -2.6, .5, -.3, 0, 0, 0, 0, -.2];
+const SAD = [1.36, .22, .12, -.2, -.2, .12, .2, -.2, -.05, .12, .05, .12, .38];
+const THINK = [1.45, 0, 0, -.16, -.15, -.7, .1, -2.2, 0, 0, 0, 0, .1];
+const SHOW = [1.45, .05, 0, -.16, -.15, -1.2, .35, -.5, 0, 0, 0, 0, 0];
+const kPose = t => track([[0, REST], [.8, REST], [1.4, CHEER], [3.4, CHEER], [4.2, REST], [8, REST], [8.5, SCARED], [10, SCARED], [11, SAD], [14.4, SAD], [15, SCARED], [18.6, SCARED], [19.6, THINK], [21.6, THINK], [22.4, SHOW], [28, SHOW], [29, REST], [32, REST], [33, CHEER], [34.2, REST], [35, REST], [35.5, CROUCH], [35.9, KICK], [36.5, KICK], [37.3, REST], [37.8, HERO], [SECONDS, HERO]], t);
+const mPose = t => track([[0, REST], [1.8, REST], [2.4, CHEER], [3.4, CHEER], [4.3, REST], [8.2, REST], [8.7, SCARED], [10.5, SCARED], [11.5, SAD], [14.6, SAD], [15.2, SCARED], [19, SCARED], [20.3, REST], [23, REST], [24, SHOW], [28, SHOW], [29, REST], [32.2, REST], [33.2, CHEER], [34.4, REST], [37.6, REST], [38.4, CHEER], [SECONDS, CHEER]], t);
+const kSpring = fx.springs(kPose, FREQ, DAMP, SECONDS), mSpring = fx.springs(mPose, FREQ.map(f => f * .85), DAMP, SECONDS);
+const kPath = t => track([[0, [0, 0, .6]], [5.6, [0, 0, .6]], [7.4, [-1.7, 0, .7]], [14, [-1.7, 0, .7]], [15.5, [-2.3, 0, .9]], [19.5, [-2.3, 0, .9]], [21, [-1.6, 0, .6]], [34.5, [-1.6, 0, .6]], [35.9, [-.9, 0, .7]], [36.3, [-.2, .9, .6]], [36.9, [-.6, 0, .7]], [SECONDS, [-.6, 0, .7]]], t);
+const mPath = t => track([[0, [-1.9, 0, -.1]], [6, [-1.9, 0, -.1]], [7.8, [-3.2, 0, -.2]], [20, [-3.2, 0, -.2]], [22, [1.7, 0, .2]], [34.5, [1.7, 0, .2]], [36, [-2.4, 0, -.1]], [SECONDS, [-2.4, 0, -.1]]], t);
+const kTurn = t => track([[0, 0], [5.6, 0], [6.1, -1.3], [7.2, -1.3], [7.9, .65], [14, .65], [15, 1.1], [19, 1.1], [20.5, .25], [21.8, .75], [28.5, .75], [29.5, .1], [34.5, .1], [35.2, 1.45], [36.8, 1.45], [37.6, .1], [SECONDS, .1]], t);
+const mTurn = t => track([[0, .25], [6, .25], [6.6, -1.2], [7.6, -1.2], [8.4, .7], [14, .7], [15, 1.1], [20, 1.1], [20.6, 1.45], [21.7, 1.45], [22.6, -.5], [34.3, -.5], [34.9, -1.45], [35.8, -1.45], [36.5, .5], [SECONDS, .2]], t);
+// walking: legs and arms swing with the distance actually covered, so feet do not slide
+function walker(p, path, spring, turn, shadow, i) {
+  const walked = [0]; let a = path(0); for (let f = 1; f < HZ * (SECONDS + 1); f++) { const b = path(f / HZ); walked.push(walked[f - 1] + Math.hypot(b[0] - a[0], b[2] - a[2])); a = b; }
+  return t => {
+    const at = path(t), k = Math.round(t * HZ), speed = (walked[Math.min(walked.length - 1, k + 12)] - walked[Math.max(0, k - 12)]) * HZ / 24, go = clamp(speed / 1.1) * (at[1] > .05 ? 0 : 1);
+    const v = spring(t).slice(), ph = walked[Math.min(walked.length - 1, k)] / .85 * PI, q = Math.sin(ph);
+    const w = [1.42 + Math.abs(Math.cos(ph)) * .06, .12, q * .5, -.16, -.5, -q * .5, .16, -.5, -q * .55, .1 + Math.max(0, Math.cos(ph)) * .9, q * .55, .1 + Math.max(0, -Math.cos(ph)) * .9, 0];
+    pose(p, v.map((x, n) => mix(x, w[n], go))); breathe(p, t, i);
+    p.root.position.set(at[0], at[1], at[2]); p.root.rotation.y = turn(t);
+    shadow.position.set(at[0], .012, at[2]);
+  };
+}
+const kWalk = walker(kumar, kPath, kSpring, kTurn, shadows[0], 0), mWalk = walker(meena, mPath, mSpring, mTurn, shadows[1], 1);
+
+const scootX = t => track([[0, 11], [5.4, 11], [8, .9], [34, .9], [34.6, .9], [36.9, .9], [39, .9]], t);
+const paid = 36.2;                                  // the moment the fund clears the debt
+function frame(t) {
+  const gloom = ease(prog(t, 8, 9.5)) * (1 - ease(prog(t, 19.5, 21.5))) + ease(prog(t, 34.6, 35.2)) * (1 - ease(prog(t, 36.3, 37.3)));
+  sky.uniforms.top.value.set(0x4a86e0).lerp(new THREE.Color(0x2a1a52), gloom); sky.uniforms.low.value.set(0xffe2b0).lerp(new THREE.Color(0xd9607a), gloom); sky.uniforms.time.value = t;
+  fogNow.color.set(0xf0d0a8).lerp(new THREE.Color(0x8a4a7a), gloom); glassLit.color.set(0xffdf8a).multiplyScalar(.75 + gloom * .5); bulb.emissiveIntensity = .3 + gloom * .9;
+  kWalk(t); mWalk(t);
+  const worried = prog(t, 8, 8.4) * (1 - prog(t, 19.3, 20)), joy = prog(t, 1, 1.5) * (1 - prog(t, 7.5, 8)) + prog(t, 29, 30) * (1 - prog(t, 34.4, 34.8)) + prog(t, 36.6, 37.2);
+  mood(kumar, t, { fear: worried, happy: clamp(joy), angry: prog(t, 35.2, 35.5) * (1 - prog(t, 36.5, 37)), talk: (t > 1.3 && t < 3) || (t > 21 && t < 23) ? .4 + Math.sin(t * 22) * .35 : 0 });
+  mood(meena, t, { fear: worried + prog(t, 34.6, 35) * (1 - prog(t, 36.2, 36.8)), happy: clamp(joy), talk: t > 24 && t < 26 ? .4 + Math.sin(t * 20) * .35 : 0 });
+
+  // scooter drives in, coughs and dies; smoke until the repair
+  const sx = scootX(t), broke = (t > 8 && t < 20) || (t > 34.4 && t < 36.4);
+  scooter.position.set(sx, 0, -.35); scooter.rotation.z = t > 7.4 && t < 9 ? Math.sin(t * 34) * .05 * (9 - t) / 1.6 : 0; scooter.rotation.x = 0;
+  scooter.visible = t > 5.4 && (t < 20.5 || t > 33.5); scootShadow.visible = scooter.visible; scootShadow.position.set(sx, .012, -.35);
+  wheels.forEach(w => w.rotation.z = -(11 - sx) / .36);
+  smoke.forEach((s, i) => { const u = (t * .7 + i / smoke.length) % 1; s.visible = broke; s.position.set(sx - 1 - u * .5 + Math.sin(i * 2.4) * .2 * u, .8 + u * 2.2, -.3 + Math.cos(i * 1.7) * .3 * u); s.scale.setScalar(.35 + u * 1.2); s.material.opacity = (1 - u) * .8; });
+
+  // the monster card: drops in at 14, returns at 34.6, breaks when the fund pays
+  const first = t > 14 && t < 20.6, second = t > 34.6 && t < paid;
+  const drop = first ? prog(t, 14, 14.8) : prog(t, 34.6, 35.3), leave = ease(prog(t, 19.8, 20.6));
+  card.visible = first || second;
+  card.position.set(second ? 1.6 : 1.2 + leave * 7, mix(8, 2.25, drop * drop) + Math.sin(t * 3) * .07 + leave * 3, .2);
+  card.rotation.set(0, -.3, Math.sin(t * 2.6) * .05 + (first ? Math.sin((t - 14.8) * 20) * Math.exp(-Math.max(0, t - 14.8) * 5) * .12 : 0));
+  card.scale.setScalar(.85 + (first ? ease(prog(t, 15.5, 18.5)) * .3 : 0));
+  const k = t - paid, slow = k < 0 ? 0 : k < .5 ? k * .3 : .15 + (k - .5) * .9;
+  shards.forEach(q => { q.m.visible = k >= 0 && k < 2.6; q.m.position.set(1.6 + q.x * .85 + q.v.x * slow, Math.max(.06, 2.25 + q.y * .85 + q.v.y * slow - 5 * slow * slow), .2 + q.v.z * slow); q.m.rotation.set(q.s * slow, -.3 + q.s * .7 * slow, q.s * slow); q.m.scale.setScalar(.85 * (1 - ease(prog(k, 1.6, 2.5)))); });
+
+  // the jar appears, fills month by month, and pays the repair
+  const born = ease(prog(t, 20.4, 21.2));
+  jar.visible = born > 0 && t < 41; jarShadow.visible = jar.visible;
+  jar.position.set(.15, 0, .55); jarShadow.position.set(.15, .012, .55);
+  jar.scale.setScalar(born * (1 + Math.sin(prog(t, 20.4, 21.6) * PI) * .18));
+  const months = clamp(Math.floor((t - 22.4) / .55) + 1, 0, 12), spent = ease(prog(t, 35.9, 36.6));
+  const filled = clamp((t - 22.4) / (12 * .55)) * (1 - spent * 8 / 60);
+  coinSpec.forEach((c, i) => coins.set(i, o => { const birth = i / COINS, age = (clamp((t - 22.4) / 6.6) - birth) * 6.6; if (age <= 0 || birth > filled) { o.scale.setScalar(0); return; } o.position.set(c.x, c.y + Math.max(0, 2.6 - age * age * 30), c.z); o.rotation.set(c.tilt, c.a + age * 2 * (age < .4 ? 1 : 0), c.tilt); }));
+  rain.forEach((c, i) => rainMesh.set(i, o => { const u = t - 1.2 - c.d; if (u < 0 || t > 6) { o.scale.setScalar(0); return; } o.position.set(c.x, Math.max(.05, 6 - u * 4.5), c.z); if (6 - u * 4.5 > .05) o.rotation.set(c.a + u * 7, u * 5, c.a); o.scale.setScalar(1 - prog(t, 5, 6)); }));
+  confettiSpec.forEach((c, i) => confetti.set(i, o => { const u = t - 37.6; if (u < 0) { o.scale.setScalar(0); return; } const y = c.y - c.v * u * 2.4; o.position.set(c.x + Math.sin(c.a + u * 3) * .25, Math.max(.03, y), c.z); if (y > .03) o.rotation.set(c.a + u * 6, c.a + u * 4, c.a); else o.rotation.set(-PI / 2, 0, c.a); }));
+
+  post.bloom.strength = .15 + (k > 0 && k < .5 ? (1 - k * 2) * .3 : 0);
+  post.grade.amount.value = .2 + gloom * .2;
+  // camera: [position, look at]; cuts at 14, 20.4 and 34.6
+  const cam = t < 14 ? track([[0, [.6, 1.9, 9, -.3, 2.1, 0]], [5.4, [-.4, 1.7, 7.6, -.6, 1.8, 0]], [8.4, [0, 2, 8.6, -.4, 1.7, 0]], [14, [-.9, 1.8, 7.4, -.9, 1.7, 0]]], t)
+    : t < 20.4 ? track([[14, [-4.6, 1.2, 7.6, 0, 2, 0]], [20.4, [-2.2, 1.5, 7.8, -.3, 2, 0]]], t)
+    : t < 34.6 ? track([[20.4, [.2, 2.4, 8, .1, 1.8, 0]], [27, [.15, 2.3, 7.7, .15, 1.85, 0]], [31, [.2, 2, 7.8, 0, 1.6, 0]], [34.6, [1.2, 2.1, 8.4, 0, 1.7, 0]]], t)
+    : track([[34.6, [-1, 1.4, 9, .1, 2, 0]], [36.4, [1.6, 2.1, 9.2, .2, 2.35, 0]], [39, [-.4, 1.9, 8.6, -.5, 1.8, 0]], [SECONDS, [-1.2, 2.3, 9.4, -.7, 1.9, 0]]], t);
+  const shake = [14.8, 35.3, paid].reduce((n, at) => n + (t > at ? Math.exp(-(t - at) * 6) : 0), 0);
+  camera.position.set(cam[0] + Math.sin(t * 71) * .12 * shake, cam[1] + Math.sin(t * 93) * .12 * shake, cam[2]); camera.lookAt(cam[3], cam[4], cam[5]);
+  post.render();
+  overlay(t, months);
+}
+
+// ---------- words on screen, kept above heads and below feet ----------
+const ui = document.getElementById('ui').getContext('2d');
+function words(text, y, size, fill, t, from, to) {
+  if (t < from || t > to) return;
+  const u = prog(t, from, from + .35), s = u < 1 ? 1 + Math.sin(u * PI) * .22 - (1 - u) * .6 : 1;
+  ui.save(); ui.translate(W / 2, y); ui.scale(s, s); ui.globalAlpha = clamp(u * 2) * (1 - prog(t, to - .25, to));
+  ui.font = `800 ${size}px "Nirmala UI","Segoe UI"`; ui.textAlign = 'center'; ui.lineJoin = 'round';
+  ui.lineWidth = size * .22; ui.strokeStyle = '#160f2b'; ui.strokeText(text, 0, 0); ui.fillStyle = fill; ui.fillText(text, 0, 0); ui.restore();
+}
+function overlay(t, months) {
+  ui.clearRect(0, 0, W, H);
+  words('சம்பளம் வந்தாச்சு!', 150, 110, '#ffd23f', t, 1, 5.2);
+  words('திடீர்னு ஒரு செலவு!', 150, 110, '#ff6a4a', t, 8.4, 11.2);
+  words('வண்டி பழுது: ₹8,000', 1015, 88, '#ffffff', t, 9.4, 13.8);
+  words('கையில பணம் இல்லன்னா?', 150, 96, '#ffffff', t, 14.9, 17.4);
+  words('கடன் உள்ள வருது!', 1015, 96, '#ff6a4a', t, 17, 20);
+  words('தீர்வு: அவசர நிதி', 150, 110, '#7be08a', t, 20.8, 23.2);
+  words('மாசம் ₹5,000 தனியா வைங்க', 1015, 84, '#ffffff', t, 22.4, 28.6);
+  if (t >= 23.2 && t < 34.6) words(`${months} மாசம்: ₹${(months * 5000).toLocaleString('en-IN')}`, 150, 104, '#ffd23f', t, 23.2, 34.6);
+  words('₹20,000 செலவுக்கு 3 மாச பாதுகாப்பு', 1015, 78, '#ffffff', t, 29.4, 34.4);
+  words('மறுபடி பழுதா? பரவாயில்ல!', 150, 96, '#ffffff', t, 35, 37.4);
+  words('கடன் இல்லாம சமாளிச்சாச்சு', 150, 96, '#7be08a', t, 37.5, 39.3);
+  words('அடுத்த சம்பளத்துல இருந்தே ஆரம்பிங்க', 150, 82, '#ffd23f', t, 39.3, 43);
+  words('கல்விக்காக மட்டும். நிதி ஆலோசனை அல்ல.', 1040, 40, '#ffffff', t, 37.8, 43);
+  if (t > paid && t < paid + .12) { ui.fillStyle = `rgba(255,255,255,${.8 * (1 - (t - paid) / .12)})`; ui.fillRect(0, 0, W, H); }
+  const black = Math.max(1 - prog(t, 0, .4), prog(t, 41.5, 42)); if (black > 0) { ui.fillStyle = `rgba(0,0,0,${black})`; ui.fillRect(0, 0, W, H); }
+}
+for (const p of [kumar, meena]) p.head.traverse(m => { m.receiveShadow = false; });
+window.seek = frame; window.seconds = SECONDS;
+document.fonts.ready.then(() => { window.ready = true; });
+</script>

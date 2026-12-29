@@ -1,0 +1,34 @@
+# Cartoon videos
+
+For a channel with **Cartoon** switched on in the Wealth app (Video ideas > channel settings), every video is made with this kit and all ten effects (owner's rule, 29 December 2026).
+
+| Effect | In a scene |
+|---|---|
+| Procedural modelling | `mesh`, `ball`, `lathe`, `tube`, `limb`, `lock`; people from `people.js` |
+| Procedural textures | `paint` |
+| Emissive materials | `emissive` |
+| Baked lighting | `bake`, `groundShadow` |
+| Exponential fog | `fog` |
+| Planar reflection | `mirrorFloor` |
+| GPU instancing | `instances` |
+| Bloom | `composer` |
+| Colour grade | `composer` (`grade.amount`, `contrast`, `saturation`, `vignette`) |
+| Motion blur | `render.js`, always on |
+
+## Make one
+
+1. Copy `example/scene.html` into the video's folder and change the story, places and people. It is one folder below `finance-videos`; keep that, or fix the paths at the top of the file.
+2. The page sets `window.seek(seconds)` (draws one moment from the time alone), `window.seconds` and `window.ready`.
+3. Sound: put the finished voice and music in `audio.wav`, or write `sound.js` (see `example/sound.js`).
+4. Stills first: `node cartoon/render.js <folder> 1,4,9`. Look at every still.
+5. Film: `node cartoon/render.js <folder>`. The film is `<folder>/out/video.mp4`, 1920x1080, 60 pictures a second.
+
+`render.js` refuses a scene that leaves out an effect. Do not edit it to get a video through.
+
+## Time on this laptop
+
+About one minute of rendering for each second of film at most: measure with the 10-second example and tell the owner before a long film. A 5-minute film takes hours; film a film longer than 5 minutes in parts, and show the first 2 minutes before making the rest.
+
+## Also
+
+The other rules still apply: the channel's guides and restrictions, `../CLAUDE.md`, words never cover a face, only characters and music of our own.
