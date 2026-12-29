@@ -18,6 +18,7 @@ const PARTS = [
   { key: "channels", label: "Channels", href: VIDEO_CHANNELS_ROUTE },
   { key: "guides", label: "Guides", href: VIDEO_GUIDES_ROUTE },
   { key: "ai-access", label: "AI access", href: VIDEO_AI_ACCESS_ROUTE },
+  { key: "render-laptops", label: "Render laptops", href: `${ROUTES.videoIdeas}/render-laptops` },
 ] as const;
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 export const LANGUAGE_TEXT: Record<string, string> = { ta: "Tamil", en: "English" };

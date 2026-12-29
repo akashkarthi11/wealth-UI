@@ -2569,6 +2569,15 @@ export interface AiKeyCall {
   calledAt: string;
 }
 
+// Render laptops: the laptops with their health and history, and the open video. newKey is filled only in the answer to a create.
+export interface RenderDone { title: string; part: number; parts: number; state: string; bytes: number; at: string }
+export interface RenderLaptop {
+  id: string; name: string; hint: string; createdAt?: string | null; lastUsedAt?: string | null; revokedAt?: string | null;
+  cut: boolean; online: boolean; health?: Partial<Record<"node" | "chrome" | "ffmpeg" | "gpu" | "freeGb" | "os", string>>; did: RenderDone[];
+}
+export interface RenderJob { id: string; title: string; parts: number; width: number; blur: number; list: { part: number; laptop: string; state: string; bytes: number }[] }
+export interface RenderView { note?: string | null; data?: { laptops?: RenderLaptop[]; job?: RenderJob | null; newKey?: string } }
+
 // The AI access screen. newKey is filled only in the answer to a create, the one time the key is shown. A request not done says why in note.
 export interface AiKeysView {
   note: string | null;

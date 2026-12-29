@@ -1,0 +1,193 @@
+// Renders one video across several laptops, through the Wealth app (More > Video ideas > Render laptops).
+//   node --use-system-ca cartoon/farm.js setup <site>      once per laptop; the key comes in RENDER_KEY
+//   node --use-system-ca cartoon/farm.js health            tells the app this laptop is ready
+//   node --use-system-ca cartoon/farm.js work [--once]     a helper: waits for parts and renders them
+//   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4]
+//                                                          the main laptop: starts a video, helps, collects, joins
+// Only scene.html is sent; what it imports must already be in the kit on every laptop. A helper never runs sound.js.
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+const { spawn, execFileSync } = require('child_process');
+
+const root = path.join(__dirname, '..'), renderer = path.join(__dirname, 'render.js');
+const home = process.env.FARM_HOME || path.join(os.homedir(), '.finance-videos'), keyFile = path.join(home, 'render-key.json');
+const CHUNK = 2 * 1024 * 1024;
+const FOLDER = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
+const [command, target] = process.argv.slice(2);
+const flag = (name, other) => { const i = process.argv.indexOf('--' + name); return i < 0 ? other : +process.argv[i + 1]; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const say = text => console.log(new Date().toLocaleTimeString('en-IN', { hour12: false }) + '  ' + text);
+const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const partFile = (folder, part) => path.join(folder, 'out', `part-${part - 1}-video.mp4`);
+const IDLE = +process.env.FARM_IDLE_MS || 20000;
+
+function saved() {
+  try { return JSON.parse(fs.readFileSync(keyFile, 'utf8')); } catch { throw new Error('This laptop is not set up. Run: farm.js setup <site>, with the key in RENDER_KEY.'); }
+}
+
+// One call at a time: a web filter on a work laptop may break calls sent side by side.
+let queue = Promise.resolve();
+function call(name, data = {}) {
+  const next = queue.then(() => post(name, data));
+  queue = next.catch(() => {});
+  return next;
+}
+async function post(name, data) {
+  const { site, key } = saved();
+  for (let tries = 1; ; tries++) {
+    let problem;
+    try {
+      const reply = await fetch(`${site}/api/render/v1/${name}`, { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: AbortSignal.timeout(90000) });
+      const body = await reply.json().catch(() => null);
+      if (body && reply.status < 500) {
+        if (body.code === 'key_invalid') throw Object.assign(new Error('The key is not valid: it was cut, or the laptop was removed. Stopping.'), { stop: true });
+        if (body.code !== 'too_many') return body;
+        problem = body.note;
+      } else problem = 'the server answered ' + reply.status;
+    } catch (e) {
+      if (e.stop) throw e;
+      problem = e.cause?.code || e.message;
+    }
+    if (tries >= 5) throw new Error(`${name}: ${problem}`);
+    await wait(tries * (+process.env.FARM_RETRY_MS || 5000));
+  }
+}
+const must = async (name, data) => { const r = await call(name, data); if (!r.ok) throw new Error(`${name}: ${r.note || r.code}`); return r.data || {}; };
+
+const firstLine = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).split('\n').map(l => l.trim()).filter(Boolean)[0] || ''; } catch { return ''; } };
+function health() {
+  const own = path.join(root, 'bin', 'ffmpeg.exe');
+  const ffmpeg = process.env.FFMPEG || (fs.existsSync(own) ? own : null) || (() => { try { return require('../node_modules/@ffmpeg-installer/ffmpeg').path; } catch { return 'ffmpeg'; } })();
+  let chrome = '';
+  for (const folder of ['C:\\Program Files\\Google\\Chrome\\Application', 'C:\\Program Files (x86)\\Google\\Chrome\\Application']) {
+    try { chrome = chrome || fs.readdirSync(folder).find(n => /^\d+\./.test(n)) || ''; } catch {}
+  }
+  if (!chrome && process.platform !== 'win32') chrome = firstLine('google-chrome', ['--version']);
+  const gpu = process.platform === 'win32' ? firstLine('powershell', ['-NoProfile', '-Command', '(Get-CimInstance Win32_VideoController | Select-Object -First 1).Name']) : '';
+  let freeGb = '';
+  try { const disk = fs.statfsSync(root); freeGb = String(Math.floor(disk.bavail * disk.bsize / 1e9)); } catch {}
+  return { node: process.versions.node, chrome, ffmpeg: (/version (\S+)/.exec(firstLine(ffmpeg, ['-version'])) || [])[1] || 'missing', gpu, freeGb, os: `${os.type()} ${os.release()}` };
+}
+
+function run(args, env, watch) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [renderer, ...args], { stdio: 'inherit', env: { ...process.env, ...env } });
+    if (watch) watch(child);
+    child.on('close', code => code ? reject(new Error('the render stopped with ' + code)) : resolve());
+  });
+}
+
+// Renders one claimed part and sends it. A sent scene goes to <top>/_farm-<name>, so its imports still resolve.
+async function renderPart(job) {
+  if (!FOLDER.test(job.title) || !(job.part >= 1 && job.part <= job.parts)) throw new Error('the job from the server is not one this program renders');
+  const [top, name] = job.title.split('/'), folder = path.join(root, top, '_farm-' + name);
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'scene.html'), job.scene);
+  say(`part ${job.part} of ${job.parts}: rendering ${job.title} at ${job.width} wide`);
+  const file = partFile(folder, job.part);
+  fs.rmSync(file, { force: true });
+  let lost = false, cut = null, child, timer;
+  const beat = async () => {
+    try {
+      const reply = await call('beat', { jobId: job.jobId, part: job.part });
+      if (!reply.ok) { lost = true; child.kill(); }
+    } catch (e) {
+      if (e.stop) { cut = e; lost = true; child.kill(); } else say('the server is not answering: ' + e.message);
+    }
+  };
+  try {
+    await run([folder, '--part', `${job.part}/${job.parts}`, '--blur', String(Math.trunc(job.blur)), '--no-sound'], { RENDER_W: String(Math.trunc(job.width)), RENDER_LOCKED: '1', RENDER_PARTS: '', RENDER_SECONDS: '', RENDER_OUT: '' },
+      started => { child = started; timer = setInterval(beat, +process.env.FARM_BEAT_MS || 60000); });
+  } catch (e) {
+    if (!lost) throw e;
+  } finally { clearInterval(timer); }
+  if (cut) throw cut;
+  if (lost) { say('this part is no longer ours; stopped'); return null; }
+  if (!fs.existsSync(file) || !fs.statSync(file).size) throw new Error('the part was not filmed; see the messages above');
+  const size = fs.statSync(file).size, handle = fs.openSync(file, 'r'), piece = Buffer.alloc(CHUNK);
+  try {
+    for (let offset = 0; offset < size; ) {
+      const read = fs.readSync(handle, piece, 0, CHUNK, offset);
+      await must('chunk', { jobId: job.jobId, part: job.part, offset, bytes: piece.subarray(0, read).toString('base64') });
+      offset += read;
+      say(`part ${job.part}: sent ${Math.round(offset / 1048576)} of ${Math.round(size / 1048576)} MB`);
+    }
+  } finally { fs.closeSync(handle); }
+  await must('part-done', { jobId: job.jobId, part: job.part, sha256: sha256(file) });
+  say(`part ${job.part}: done`);
+  return file;
+}
+
+async function work(once) {
+  say('waiting for work; stop with Ctrl+C');
+  for (let last = 0; ; ) {
+    if (Date.now() - last > 60000) { await must('health', health()); last = Date.now(); }
+    const job = await must('claim');
+    if (job.part) {
+      await renderPart(job);
+      if (once) return;
+      last = 0;
+    } else await wait(IDLE);
+  }
+}
+
+async function render() {
+  const folder = path.resolve(target || ''), name = path.relative(root, folder).split(path.sep).join('/');
+  const scene = path.join(folder, 'scene.html');
+  if (!target || !FOLDER.test(name) || !fs.existsSync(scene)) throw new Error('usage: farm.js render <folder like realistic/drive>');
+  const parts = flag('parts', 4), width = process.argv.includes('--4k') ? 3840 : 1920, blur = flag('blur', 4), started = Date.now();
+  await must('health', health());
+  const { jobId } = await must('job-start', { title: name, scene: fs.readFileSync(scene, 'utf8'), parts, width, blur });
+  say(`video started: ${parts} parts. Helpers running "farm.js work" take parts by themselves.`);
+  const out = path.join(folder, 'out'), mine = new Map();
+  fs.mkdirSync(out, { recursive: true });
+  let job;
+  for (;;) {
+    const next = await must('claim');
+    if (next.part) {
+      const made = await renderPart(next);
+      if (made) { fs.copyFileSync(made, partFile(folder, next.part)); mine.set(next.part, sha256(made)); }
+      continue;
+    }
+    job = (await must('job')).job;
+    if (!job || job.id !== jobId) throw new Error('the video was replaced by a newer one');
+    const open = job.list.filter(one => one.state !== 'sent');
+    if (!open.length) break;
+    say('waiting for ' + open.map(one => `part ${one.part} (${one.laptop || 'no laptop yet'})`).join(', '));
+    await must('health', health());
+    await wait(IDLE);
+  }
+  for (const one of job.list) {
+    const file = partFile(folder, one.part);
+    if (mine.get(one.part) === one.sha256) continue;
+    const handle = fs.openSync(file, 'w');
+    try {
+      for (let offset = 0, size = 1; offset < size; ) {
+        const got = await must('fetch', { jobId, part: one.part, offset });
+        const bytes = Buffer.from(got.bytes, 'base64');
+        if (!bytes.length) throw new Error(`part ${one.part} stopped arriving`);
+        fs.writeSync(handle, bytes, 0, bytes.length, offset);
+        offset += bytes.length; size = got.size;
+      }
+    } finally { fs.closeSync(handle); }
+    if (sha256(file) !== one.sha256) throw new Error(`part ${one.part} did not arrive whole; run the command again`);
+    say(`part ${one.part}: received from ${one.laptop}`);
+  }
+  // Both steps are safe to repeat: the parts are deleted only after a good join.
+  const again = (args, env) => run(args, env).catch(e => { say(`${args[1]} failed (${e.message}); trying once more`); return run(args, env); });
+  await again([folder, '--sound'], { RENDER_W: '' });
+  await again([folder, '--join', String(parts)], { RENDER_OUT: '' });
+  await must('job-done');
+  say(`video ready in ${Math.round((Date.now() - started) / 1000)} s: ${path.join(out, 'video.mp4')}`);
+}
+
+async function setup() {
+  const site = String(target || '').replace(/\/+$/, ''), key = (process.env.RENDER_KEY || '').trim();
+  if (!/^https:\/\//.test(site) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(site)) throw new Error('usage: farm.js setup https://<your site>');
+  if (!/^rk_[A-Za-z0-9_-]{43}$/.test(key)) throw new Error('Put the render key in the RENDER_KEY variable.');
+  fs.mkdirSync(home, { recursive: true });
+  fs.writeFileSync(keyFile, JSON.stringify({ site, key }), { mode: 0o600 });
+  say((await call('health', health())).note || 'saved');
+}
+
+const commands = { setup, render, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
+(commands[command] || (async () => { throw new Error('commands: setup, health, work, render'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });

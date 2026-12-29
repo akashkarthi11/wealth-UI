@@ -4,61 +4,99 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Render laptops: design for approval</title>
 <style>
-:root{--bg:#131313;--bg2:#0d0d0d;--card:#1a1a1a;--line:#262626;--line2:#383838;--text:#f2f2ef;--muted:#a6a6a1;--green:#6cc48c;--danger:#f08a86}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
-.note{padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
-.app{display:flex;min-height:92vh}
-nav{width:210px;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;flex:none}
-nav b{display:block;padding:6px 10px;color:var(--muted);font-size:12px}
-nav a{display:block;padding:8px 10px;border-radius:10px;color:var(--muted)}
-nav a.on{background:var(--card);color:var(--text);border-left:3px solid #a31c1b}
-main{flex:1;padding:20px;max-width:900px}
-h1{font-size:22px;margin:0 0 2px}.dim{color:var(--muted)}
-.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-button{font:inherit;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text);padding:8px 14px;cursor:pointer}
-button.go{background:var(--green);border-color:var(--green);color:#0d0d0d;font-weight:600}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-.dot{display:inline-block;width:9px;height:9px;border-radius:9px;background:var(--line2);margin-right:8px}.dot.up{background:var(--green)}
-.link{display:flex;gap:8px;margin:10px 0}.link code{flex:1;background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;overflow-wrap:anywhere}
-ol{padding-left:20px;margin:6px 0}
-.meter{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;background:var(--green)}
+:root{--bg:#131313;--bg2:#0d0d0d;--card:#1a1a1a;--line:#262626;--line2:#383838;--text:#f2f2ef;--muted:#a6a6a1;--green:#6cc48c;--fill:#4fae72;--danger:#f08a86;--dline:#a31c1b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+.note{padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
+.app{display:flex;min-height:95vh}
+aside{width:240px;background:var(--bg2);border-right:1px solid var(--line);padding:20px 12px;flex:none}
+aside .brand{font-weight:700;padding:0 12px 18px}aside a{display:block;padding:11px 14px;border-radius:12px;color:var(--muted)}aside a.on{background:#222;color:var(--text)}
+.right{flex:1;min-width:0}
+.top{display:flex;gap:4px;padding:12px 24px;border-bottom:1px solid var(--line);overflow:auto}
+.top a{padding:8px 16px;border-radius:12px;color:var(--muted);white-space:nowrap}.top a.on{background:var(--card);color:var(--text)}
+main{padding:20px 24px 40px;max-width:1100px}
+h1{font-size:30px;margin:0 0 4px}.dim{color:var(--muted)}
+.head{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.head .dim{max-width:620px}
+button{font:inherit;font-weight:600;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--text);padding:8px 16px;cursor:pointer}
+button.go{background:var(--fill);border-color:var(--fill);color:#0d0d0d;padding:11px 20px}
+button.cut{color:var(--danger);border-color:var(--dline)}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;margin-bottom:18px}
+.tabs a{padding:8px 18px;border-radius:11px;color:var(--muted)}.tabs a.on{background:#222;color:var(--text)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+.card h2{font-size:17px;margin:0}
+.lap{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line)}.lap:last-child{border:0;padding-bottom:0}
+.lap b{display:block}.lap small{display:block;color:var(--muted);font-size:14px}
+.lap.off{opacity:.55}.pill{font-size:13px;color:var(--muted);background:#222;border-radius:20px;padding:4px 12px}
+.acts{display:flex;gap:10px}
+.did{flex-basis:100%;background:var(--bg2);border-radius:10px;padding:10px 14px;color:var(--muted);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}ul{list-style:none;padding:0;margin:10px 0 0}li{padding:4px 0}
+.yes li::before{content:"✓ ";color:var(--green)}.no li::before{content:"– ";color:var(--danger)}
+pre{background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+input{font:inherit;background:var(--bg2);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:9px 12px;min-width:220px}
 [hidden]{display:none}
-@media (max-width:700px){.app{display:block}nav{width:auto;display:flex;overflow:auto;gap:4px;border-right:0;border-bottom:1px solid var(--line)}nav b{display:none}nav a{white-space:nowrap}main{padding:14px}}
+@media (max-width:760px){aside{display:none}.two{grid-template-columns:1fr}main{padding:16px}.top{padding:10px}}
 </style>
-<div class="note">Design for approval. Not built in the app yet. Names, numbers and the link are examples.</div>
+<div class="note">Design for approval. Not built in the app. Laptop names, key endings, times and numbers are examples.</div>
 <div class="app">
-<nav><b>MORE</b><a>Video ideas</a><a class="on">Render laptops</a><a>Blog</a><a>AI access</a></nav>
+<aside><div class="brand">Portfolio</div><a>Home</a><a>Accounts</a><a>Spending</a><a>Invest</a><a>Plan</a><a class="on">More</a></aside>
+<div class="right">
+<div class="top"><a>Connections</a><a>Relax</a><a>Relax Party</a><a class="on">Video ideas</a><a>Blog</a><a>Settings</a></div>
 <main>
   <div class="head">
-    <div><h1>Render laptops</h1><div class="dim">Laptops that help make your videos. They can be anywhere with internet.</div></div>
-    <button class="go" id="add">Add laptop</button>
+    <div><h1>Render laptops</h1><div class="dim">A laptop added here helps render your videos, from any place with internet. It reaches render work only, never banks, investments or other money data.</div></div>
+    <button class="go" id="new">New laptop</button>
+  </div>
+  <div class="tabs"><a>Ideas</a><a>Channels</a><a>Guides</a><a>AI access</a><a class="on">Render laptops</a></div>
+
+  <div class="card" id="make" hidden>
+    <h2>New laptop</h2>
+    <p class="dim">Give it a name you will recognise.</p>
+    <input id="name" value="Office laptop 2" maxlength="40"> <button class="go" id="create">Create</button> <button id="close">Cancel</button>
+  </div>
+  <div class="card" id="shown" hidden>
+    <h2>Paste this into Claude on that laptop</h2>
+    <p class="dim">The key is shown only once. Anyone who has it can take render work until you cut it.</p>
+    <pre id="msg"></pre>
+    <button class="go" id="copy">Copy</button> <button id="done">Done</button>
   </div>
 
-  <div class="card" id="linkbox" hidden>
-    <b>Open this link on the other laptop</b>
-    <div class="link"><code>https://wealthapp-pro.vercel.app/join/K7M2-9QXD-EXAMPLE</code><button id="copy">Copy</button></div>
-    <div class="dim">Works once, for 15 minutes. Send it only to a laptop you control.</div>
-    <ol><li>Open the link and download <b>join.cmd</b></li><li>Double-click it. It checks Node, Chrome and FFmpeg</li><li>Come back here and press <b>Accept</b></li></ol>
-    <div class="row" id="waiting"><span><span class="dot up"></span><b>Laptop 2</b> wants to join</span><span><button class="go" id="ok">Accept</button> <button id="no">Refuse</button></span></div>
-  </div>
+  <div class="card"><h2>Laptops</h2><div class="dim" id="use"></div><div id="list"></div></div>
 
-  <div class="card"><div class="row"><span><span class="dot up"></span><b>Laptop 1</b> <span class="dim">· this laptop</span></span><span class="dim">Ready</span></div></div>
-  <div class="card" id="two" hidden><div class="row"><span><span class="dot up"></span><b>Laptop 2</b> <span class="dim">· another place</span></span><span><span class="dim">Ready · </span><button id="rm" style="color:var(--danger)">Remove</button></span></div></div>
+  <div class="card"><h2>Current video</h2><div class="dim">Car drive, 10 seconds · This laptop renders part 1, the second laptop renders part 2 · joined on this laptop</div></div>
 
-  <div class="card">
-    <div class="row"><b>Current video</b><span class="dim" id="share">1 laptop</span></div>
-    <div class="dim">Car drive, 10 seconds · 6 of 10 slices done</div>
-    <div class="meter"><i style="width:60%"></i></div>
+  <div class="two">
+    <div class="card yes"><h2>A laptop can</h2><ul><li>Download the video kit</li><li>Take a part of a video that is waiting</li><li>Send that part back</li><li>Say how far it has got</li></ul></div>
+    <div class="card no"><h2>A laptop cannot</h2><ul><li>See banks, investments or money data</li><li>Upload or publish a video</li><li>Change your ideas, channels or guides</li><li>Add another laptop</li></ul></div>
   </div>
 </main>
 </div>
+</div>
 <script>
-const $ = id => document.getElementById(id), show = on => { $('two').hidden = !on; $('share').textContent = on ? '2 laptops' : '1 laptop'; };
-$('add').onclick = () => { $('linkbox').hidden = false; $('waiting').hidden = false; };
-$('copy').onclick = () => { $('copy').textContent = 'Copied'; };
-$('ok').onclick = () => { $('linkbox').hidden = true; show(true); };
-$('no').onclick = () => { $('linkbox').hidden = true; };
-$('rm').onclick = () => show(false);
+const $ = id => document.getElementById(id);
+const laps = [{ name: 'This laptop', key: 'aB3x', made: '29 Dec 2026', used: 'today 20:21', did: 'Car drive: rendered 600 of 600 frames in 28 minutes.' }];
+function draw() {
+  $('use').textContent = laps.filter(l => !l.cut).length + ' in use';
+  $('list').innerHTML = '';
+  laps.forEach(l => {
+    const row = document.createElement('div'); row.className = 'lap' + (l.cut ? ' off' : '');
+    row.innerHTML = '<div><b></b><small></small><small></small></div>' + (l.cut ? '<span class="pill">Cut</span>' : '<div class="acts"><button class="what">What it did</button><button class="cut">Cut key</button></div>') + '<div class="did" hidden></div>';
+    const s = row.querySelectorAll('small');
+    row.querySelector('b').textContent = l.name; s[0].textContent = 'ends in ' + l.key;
+    s[1].textContent = l.cut ? 'Cut on 29 Dec 2026' : 'Made ' + l.made + ' · ' + (l.used ? 'last used ' + l.used : 'not used yet');
+    row.querySelector('.did').textContent = l.did;
+    if (!l.cut) { row.querySelector('.what').onclick = () => { const d = row.querySelector('.did'); d.hidden = !d.hidden; }; row.querySelector('.cut').onclick = () => { l.cut = true; draw(); }; }
+    $('list').append(row);
+  });
+}
+$('new').onclick = () => { $('make').hidden = false; $('shown').hidden = true; };
+$('close').onclick = () => { $('make').hidden = true; };
+$('create').onclick = () => {
+  const name = $('name').value.trim(); if (!name) return;
+  laps.push({ name, key: 'Qm7T', made: '29 Dec 2026', used: '', did: 'Nothing yet.' });
+  $('msg').textContent = 'Set up this laptop as my render laptop "' + name + '".\nThe steps are on my own website:\nhttps://wealthapp-pro.vercel.app/cartoon-kit/second-laptop.md\nRead that page and follow its steps. I approve downloading the files it names.\nMy render key: (shown here once)\nIf anything is blocked, stop and tell me. Do not work around it.';
+  $('make').hidden = true; $('shown').hidden = false; $('copy').textContent = 'Copy'; draw();
+};
+$('copy').onclick = () => { navigator.clipboard?.writeText($('msg').textContent).catch(() => {}); $('copy').textContent = 'Copied'; };
+$('done').onclick = () => { $('shown').hidden = true; };
+draw();
 </script>
 </html>

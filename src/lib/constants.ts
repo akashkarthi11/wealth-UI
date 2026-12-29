@@ -19,6 +19,7 @@ export const ENDPOINTS = {
   videoIdeas: { view: `${BFF_PROXY}/video-ideas/view`, gather: `${BFF_PROXY}/video-ideas/gather`, decide: `${BFF_PROXY}/video-ideas/decide`, add: `${BFF_PROXY}/video-ideas/add`, channels: `${BFF_PROXY}/video-ideas/channels`, saveChannel: `${BFF_PROXY}/video-ideas/channels/save`, checkChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/check`, forgetChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/forget`,
     connectChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/connect-url`, finishChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/connect-finish`,
     aiKeys: `${BFF_PROXY}/video-ideas/ai-keys`, createAiKey: `${BFF_PROXY}/video-ideas/ai-keys/create`, cutAiKey: `${BFF_PROXY}/video-ideas/ai-keys/revoke`, aiKeyCalls: `${BFF_PROXY}/video-ideas/ai-keys/calls`,
+    renderLaptops: `${BFF_PROXY}/video-ideas/render-laptops`, createRenderLaptop: `${BFF_PROXY}/video-ideas/render-laptops/create`, cutRenderLaptop: `${BFF_PROXY}/video-ideas/render-laptops/revoke`, removeRenderLaptop: `${BFF_PROXY}/video-ideas/render-laptops/remove`,
     guides: `${BFF_PROXY}/video-ideas/guides`, saveGuide: `${BFF_PROXY}/video-ideas/guides/save`, restoreGuide: `${BFF_PROXY}/video-ideas/guides/restore` },
   jobSearch: { get: `${BFF_PROXY}/jobs/get`, save: `${BFF_PROXY}/jobs/save`, clear: `${BFF_PROXY}/jobs/clear`, hide: `${BFF_PROXY}/jobs/hide`, fetchAlerts: `${BFF_PROXY}/jobs/alerts/fetch`, parseResume: `${BFF_PROXY}/jobs/resume/parse` },
   rewards: { view: `${BFF_PROXY}/rewards/view`, offers: `${BFF_PROXY}/rewards/offers`, saveOffer: `${BFF_PROXY}/rewards/offers/save`, deleteOffer: `${BFF_PROXY}/rewards/offers/delete` },
@@ -214,6 +215,7 @@ export const BFF_PATHS = {
   smsSent: "sms-ingest/sent",
   smsSuggest: "sms-ingest/suggest",
   aiKeyCall: "ai-key/call",
+  renderKeyCall: "ai-key/render",
 } as const;
 // The public page's own routes (no sign-in); they call the BFF from the server with the link's secret in the body.
 export const LEND_VIEW_API = { paid: "/api/lend-view/paid", remark: "/api/lend-view/remark" } as const;

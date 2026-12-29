@@ -25,6 +25,10 @@ For a channel with **Cartoon** switched on in the Wealth app (Video ideas > chan
 
 `render.js` refuses a scene that leaves out an effect. Do not edit it to get a video through.
 
+## Several laptops through the Wealth app
+
+Add each laptop on Video ideas > Render laptops, then use `farm.js` (steps: `second-laptop.md` on the Wealth site). Parts travel by themselves; the hand-copy steps below are only for when the app cannot be reached.
+
 ## Two computers, one film
 
 Both need the same kit, Node 22+, Chrome and the same FFmpeg. Run these in the `cartoon-kit` folder.

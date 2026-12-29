@@ -6,6 +6,7 @@
 // Two computers: each films one half, the second file is copied into the first one's out folder, then they are joined:
 //   node cartoon/render.js <folder> --part 1/2 --4k --blur 4      (the other computer: --part 2/2)
 //   node cartoon/render.js <folder> --join 2
+// --sound writes out/sfx.wav only; --no-sound never runs sound.js. RENDER_LOCKED=1 (a scene sent by farm.js) keeps Chrome off the internet.
 // The folder holds scene.html, which sets window.seek(seconds), window.seconds and window.ready.
 // Sound: <folder>/audio.wav if there is one, else <folder>/sound.js (module.exports = (file, seconds) => writes a wav).
 // It refuses a scene that does not use every effect of the kit.
@@ -25,6 +26,7 @@ const flag = name => { const i = process.argv.indexOf('--' + name); return i < 0
 if (process.argv.includes('--4k')) process.env.RENDER_W = '3840';
 if (flag('part')) { const [i, n] = flag('part').split('/').map(Number); if (!(i >= 1 && i <= n)) { console.error('--part is written like 1/2'); process.exit(1); } process.env.RENDER_PART = (i - 1) + '/' + n; }
 const JOIN = +flag('join') || 0;
+const SOUND_ONLY = process.argv.includes('--sound'), NO_SOUND = process.argv.includes('--no-sound'), LOCKED = process.env.RENDER_LOCKED === '1';
 const WIDTH = +process.env.RENDER_W || 1920;
 const FPS = 60, SUB = +flag('blur') || +process.env.CARTOON_SUB || 8, stills = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',').map(Number) : null;
 // a slice is "2/3": the third of three
@@ -55,12 +57,12 @@ async function together() {
   // The page loads its library as modules, so it is served from this computer only.
   const server = http.createServer((q, r) => {
     const f = path.join(root, path.normalize(decodeURIComponent(q.url.split('?')[0])));
-    if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
+    if (!f.startsWith(root + path.sep) || (LOCKED && !/\.(html|js)$/.test(f)) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' }); fs.createReadStream(f).pipe(r);
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'finance-videos-3d-')), portFile = path.join(profile, 'DevToolsActivePort');
-  const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), ...(LOCKED ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : []), `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let port = ''; for (let i = 0; i < 300 && !port; i++) { await wait(50); try { port = fs.readFileSync(portFile, 'utf8').split('\n')[0].trim(); } catch {} }
     const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
@@ -84,9 +86,10 @@ async function together() {
     const shot = async t => { await js(`seek(${t})`); return Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 96 })).data, 'base64'); };
     if (stills) { for (const t of stills) fs.writeFileSync(path.join(out, `still-${t}.jpg`), await shot(t)); return; }
     let wav = path.join(folder, 'audio.wav');
-    if (!fs.existsSync(wav) && (!PART || PART[0] === 0)) { wav = path.join(out, 'sfx.wav'); require(path.join(folder, 'sound.js'))(wav, SECONDS); }
+    if (SOUND_ONLY) { if (!fs.existsSync(wav)) require(path.join(folder, 'sound.js'))(path.join(out, 'sfx.wav'), SECONDS); return; }
+    if (!NO_SOUND && !fs.existsSync(wav) && (!PART || PART[0] === 0)) { wav = path.join(out, 'sfx.wav'); require(path.join(folder, 'sound.js'))(wav, SECONDS); }
     const ff = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS * SUB), '-i', 'pipe:0', ...(PART ? [] : ['-i', wav]),
-      '-vf', `tmix=frames=${SUB},select='eq(mod(n,${SUB}),0)',setpts=N/(${FPS}*TB),` + 'scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
+      '-vf', (SUB > 1 ? `tmix=frames=${SUB},select='eq(mod(n,${SUB}),0)',` : '') + `setpts=N/(${FPS}*TB),` + 'scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', ...(PART ? [] : ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart']), PART ? partFile(PART[0]) : path.join(out, NAME)], { stdio: ['pipe', 'ignore', 'inherit'] });
     const done = new Promise((r, j) => ff.on('close', c => c ? j(new Error('ffmpeg ' + c)) : r()));
     const started = Date.now();
