@@ -2518,6 +2518,7 @@ export interface VideoChannel {
   youtubeChannelId: string | null;
   topic: string;
   descriptionLine: string;
+  cartoon: boolean;
   longTime: string;
   shortTime: string;
   active: boolean;
@@ -2577,7 +2578,7 @@ export interface AiKeysView {
   calls: AiKeyCall[];
 }
 
-export type VideoGuideKind = "restrictions" | "creator" | "seo" | "viewer_test" | "lessons";
+export type VideoGuideKind = "cartoon" | "restrictions" | "creator" | "seo" | "viewer_test" | "lessons";
 
 // One version of one guide of a channel. current = the version the AI reads. body is empty in a list of versions.
 export interface VideoGuide {

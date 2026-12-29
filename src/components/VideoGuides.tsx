@@ -27,6 +27,7 @@ const KINDS: { kind: VideoGuideKind; name: string; about: string }[] = [
   { kind: "viewer_test", name: "Viewer test guide", about: "How the AI plays viewers on a draft, and what it must repair." },
   { kind: "lessons", name: "Lessons", about: "What each finished video taught, with its real numbers." },
   { kind: "restrictions", name: "Restrictions", about: "What to do and what not to do. Read before every video." },
+  { kind: "cartoon", name: "Cartoon guide", about: "What to install and how to make the animation. The AI gets it only when Cartoon is on." },
 ];
 
 // "2026-12-27T21:40" as a day, with the time when asked.

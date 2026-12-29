@@ -22,8 +22,8 @@ const tool = (name: string, title: string, description: string, properties: Reco
 export const AI_TOOLS: readonly AiTool[] = [
   tool("start", "Start", "Call this first. Says who the key is, which channels it may work for, the calls there are, the order of work and the fixed rules.", null, [], true),
   tool("channels", "Channels", "The channels this key may work for, with language, topic, description line, upload days and times, and the state of the YouTube sign-in the app keeps.", null, [], true),
-  tool("guides", "Guides", "The guides of a channel as the owner wrote them: creator, seo, viewer_test, lessons and restrictions. Read them before making anything.",
-    { channelId: CHANNEL, kind: { type: "string", enum: ["restrictions", "creator", "seo", "viewer_test", "lessons"], description: "For one guide only; leave out for all of them." } }, ["channelId"], true),
+  tool("guides", "Guides", "The guides of a channel as the owner wrote them: creator, seo, viewer_test, lessons, restrictions, and cartoon for a cartoon channel. Read them before making anything.",
+    { channelId: CHANNEL, kind: { type: "string", enum: ["restrictions", "creator", "seo", "viewer_test", "lessons", "cartoon"], description: "For one guide only; leave out for all of them." } }, ["channelId"], true),
   tool("ideas", "Approved ideas", "The ideas the owner approved and that wait to be made, and what was made in the last 60 days so that nothing is repeated.", { channelId: CHANNEL }, ["channelId"], true),
   tool("report", "Numbers", "The channel's numbers: views, likes, comments, subscribers, by day and by search.", { channelId: CHANNEL }, ["channelId"], true),
   tool("lesson", "Add a lesson", "Adds one lesson learned to the channel's lessons guide, as a dated line. At most 10 a day.",

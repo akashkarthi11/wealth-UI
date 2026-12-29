@@ -28,7 +28,7 @@ const WORD = /^[a-z0-9 ]{2,60}$/;
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const YOUTUBE_CHANNEL = "https://www.youtube.com/channel/";
 const NEW_CHANNEL: VideoChannel = {
-  id: "", title: "", youtubeChannelId: null, topic: "", descriptionLine: "", longTime: "17:00", shortTime: "18:00", active: true,
+  id: "", title: "", youtubeChannelId: null, topic: "", descriptionLine: "", cartoon: false, longTime: "17:00", shortTime: "18:00", active: true,
   languages: ["en"], searchWords: [], longDays: [2, 5], shortDays: [3, 6],
 };
 
@@ -70,6 +70,7 @@ function ChannelCard({ channel, onIdeas, onSettings }: { channel: VideoChannel; 
         <div><dt>Long videos</dt><dd>{dayWords(channel.longDays, true)} at {channel.longTime}</dd></div>
         <div><dt>Shorts</dt><dd>{dayWords(channel.shortDays, true)} at {channel.shortTime}</dd></div>
         <div><dt>Ideas to decide</dt><dd>{channel.ideasToDecide ?? 0}</dd></div>
+        <div><dt>Cartoon</dt><dd>{channel.cartoon ? "On" : "Off"}</dd></div>
         <div><dt>Next video</dt><dd>{nextVideo(channel)}</dd></div>
         <div><dt>On YouTube</dt><dd>{channel.youtubeChannelId ? <a href={`${YOUTUBE_CHANNEL}${channel.youtubeChannelId}`} target="_blank" rel="noopener noreferrer">Open the channel</a> : "Not linked yet"}</dd></div>
       </dl>
@@ -255,6 +256,20 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onC
             </label>
           </div>
           <p className={`${kit.note} ${styles.after}`}>An approved idea gets the next free day of its kind. One video a day for a channel.</p>
+        </Panel>
+
+        <Panel title="Cartoon">
+          <div className={`${styles.form} ${styles.one}`}>
+            <div className={styles.field}>
+              <span className={kit.label}>Videos are animated cartoons</span>
+              <span className={kit.pills} role="group" aria-label="Videos are animated cartoons">
+                {[false, true].map((on) => (
+                  <button key={String(on)} type="button" className={kit.pill} aria-pressed={draft.cartoon === on} onClick={() => set({ cartoon: on })}>{on ? "On" : "Off"}</button>
+                ))}
+              </span>
+              <small>When on, the AI also reads the Cartoon guide: what to install on its computer and how to make the animation.</small>
+            </div>
+          </div>
         </Panel>
 
         <Panel title="Every description ends with">
