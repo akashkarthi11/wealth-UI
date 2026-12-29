@@ -136,7 +136,7 @@ for (const x of [-WX, WX]) for (const s of [-1, 1]) {
 
 fx.bake(scene, [floor, ...own, ...hills]);
 fx.groundShadow(scene, 0, 0, 5.6, 2.8);
-const post = fx.composer(renderer, scene, camera, { strength: .2, radius: .35, threshold: 1 });
+const post = fx.composer(renderer, scene, camera, { strength: .42, radius: .45, threshold: 1 });
 post.grade.saturation.value = 1.16;
 
 // ---------- drive and camera ----------

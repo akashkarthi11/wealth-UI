@@ -57,7 +57,7 @@ export const css = c => '#' + c.toString(16).padStart(6, '0');
 export const speckle = (g, n, size, light, dark) => { for (let i = 0; i < n; i++) { g.fillStyle = tr() > .5 ? light : dark; g.fillRect(tr() * size, tr() * size, 2, 2); } };
 
 // ---------- emissive materials: things that give off light ----------
-export function emissive(color, light, strength = 1) { use('emissive materials'); return toon(color, { emissive: light, emissiveIntensity: strength }); }
+export function emissive(color, light, strength = 1) { use('emissive materials'); return toon(color, { emissive: light, emissiveIntensity: strength * 1.8 }); }
 
 // ---------- exponential fog ----------
 export function fog(scene, color, density) { use('exponential fog'); scene.fog = new THREE.FogExp2(color, density); return scene.fog; }
@@ -113,7 +113,7 @@ const Grade = {
   // shadows lean cool and bright parts lean warm (soft-light blend), then a darker edge
   fragmentShader: 'uniform sampler2D tDiffuse; uniform vec3 shadows; uniform vec3 lights; uniform float amount; uniform float contrast; uniform float saturation; uniform float vignette; varying vec2 u; void main(){ vec3 c = texture2D(tDiffuse, u).rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, saturation); c = clamp((c - .5) * contrast + .5, 0., 1.); vec3 s = mix(shadows, lights, smoothstep(.15, .8, l)); c = mix(c, (1. - 2. * s) * c * c + 2. * s * c, amount); c *= 1. - vignette * smoothstep(.4, .85, distance(u, vec2(.5))); gl_FragColor = vec4(c, 1.); }',
 };
-export function composer(renderer, scene, camera, { strength = .16, radius = .3, threshold = 1 } = {}) {
+export function composer(renderer, scene, camera, { strength = .36, radius = .45, threshold = 1 } = {}) {
   use('bloom'); use('colour grade');
   const c = new EffectComposer(renderer);
   c.renderTarget1.samples = c.renderTarget2.samples = 4;

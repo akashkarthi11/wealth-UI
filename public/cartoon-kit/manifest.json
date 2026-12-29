@@ -104,6 +104,14 @@
   [
    "lib/three/package.json",
    "node_modules/three/package.json"
+  ],
+  [
+   "cartoon/nature-drive/scene.html",
+   "cartoon/nature-drive/scene.html"
+  ],
+  [
+   "cartoon/nature-drive/sound.js",
+   "cartoon/nature-drive/sound.js"
   ]
  ]
 }

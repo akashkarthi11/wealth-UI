@@ -17,7 +17,7 @@ For a channel with **Cartoon** switched on in the Wealth app (Video ideas > chan
 
 ## Make one
 
-1. Copy `example/scene.html` into the video's folder and change the story, places and people. It is one folder below `finance-videos`; keep that, or fix the paths at the top of the file.
+1. Copy a scene into the video's folder: `nature-drive/scene.html` for a car and natural scenery, `example/scene.html` for people. The examples are there to learn from: never render one as a new video. Copy it and change the story, places and people. It is one folder below `finance-videos`; keep that, or fix the paths at the top of the file.
 2. The page sets `window.seek(seconds)` (draws one moment from the time alone), `window.seconds` and `window.ready`.
 3. Sound: put the finished voice and music in `audio.wav`, or write `sound.js` (see `example/sound.js`).
 4. Stills first: `node cartoon/render.js <folder> 1,4,9`. Look at every still.

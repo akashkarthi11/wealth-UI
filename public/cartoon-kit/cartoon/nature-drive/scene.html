@@ -1,0 +1,176 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#ui{position:fixed;left:0;top:0;z-index:2}</style>
+<canvas id="ui" width="1920" height="1080"></canvas>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// A cartoon drive: our own red car on a rain-washed mountain road, morning. 10 seconds.
+import * as THREE from 'three';
+import * as fx from '../fx.js';
+import { toon, mesh, ball, group, tube, paint, speckle, tr, clamp, ease, mix } from '../fx.js';
+
+const { W, H, V } = fx, SECONDS = 10, PI = Math.PI, SPEED = 17, SPAN = 160;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, W / H, .1, 400);
+let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const wrap = x => ((x % SPAN) + SPAN) % SPAN - SPAN * .45;
+
+// ---------- sky, sun, fog ----------
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(180, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide,
+  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'varying vec3 p; float h(vec2 q){ vec3 r = fract(vec3(q.xyx) * .1031); r += dot(r, r.yzx + 33.33); return fract((r.x + r.y) * r.z); } float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+1.), f.x), f.y); } void main(){ float y = p.y / 180.; vec3 c = mix(vec3(.95,.9,.78), vec3(.48,.72,.93), smoothstep(0., .14, y)); c = mix(c, vec3(.13,.36,.78), smoothstep(.12, .55, y)); vec2 q = vec2(atan(p.x, -p.z) * 7., y * 24.); float cl = n(q) * .6 + n(q * 2.4) * .3 + n(q * 5.) * .1; c = mix(c, vec3(1.,.99,.97), smoothstep(.55, .75, cl) * smoothstep(.02, .1, y) * (1. - smoothstep(.2, .45, y)) * .7); gl_FragColor = vec4(c, 1.); \n#include <colorspace_fragment>\n }' })));
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c0).multiplyScalar(1.6), fog: false }));
+sunDisc.position.set(60, 52, -140); sunDisc.lookAt(0, 0, 0); scene.add(sunDisc);
+fx.fog(scene, 0xb9d3e6, .0075);
+scene.add(new THREE.HemisphereLight(0xd6eaff, 0x587a44, 1.5));
+const sun = new THREE.DirectionalLight(0xfff0cf, 2.1); sun.position.set(6, 6, 6); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .04;
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, far: 30 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x9fd0ff, .9); rim.position.set(8, 4, -8); scene.add(rim);
+
+// ---------- wet road, grass, sea ----------
+const asphalt = paint(512, (g, n) => { g.fillStyle = '#565c64'; g.fillRect(0, 0, n, n); speckle(g, 9000, n, 'rgba(235,245,255,.12)', 'rgba(0,10,20,.28)');
+  for (let i = 0; i < 14; i++) { const x = tr() * n, y = tr() * n, r = 20 + tr() * 50, p = g.createRadialGradient(x, y, 0, x, y, r); p.addColorStop(0, 'rgba(18,30,48,.7)'); p.addColorStop(1, 'rgba(18,30,48,0)'); g.fillStyle = p; g.fillRect(x - r, y - r, r * 2, r * 2); } }, 40, 40);
+const floor = fx.mirrorFloor(scene, asphalt, { opacity: .87 });
+const slab = (w, d, y, z, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -PI / 2; m.position.set(0, y, z); m.receiveShadow = true; scene.add(m); return m; };
+const lawn = paint(256, (g, n) => { g.fillStyle = '#4f8a4a'; g.fillRect(0, 0, n, n); speckle(g, 5000, n, 'rgba(230,255,160,.2)', 'rgba(0,40,20,.25)'); }, 50, 12);
+slab(300, 40, .02, 26.5, toon(0xffffff, { map: lawn }));
+slab(300, 9, .02, -11, toon(0xd8f0c0, { map: lawn }));                        // near bank
+slab(300, 90, .015, -53.7, new THREE.MeshBasicMaterial({ color: 0x2a86a8, transparent: true, opacity: .6, depthWrite: false }));
+const white = toon(0xfdf6e8), yellow = fx.emissive(0xffc93c, 0x8a5a00, .5);
+for (const z of [-5.9, 5.9]) slab(300, .16, .03, z, white);
+const dashes = fx.instances(scene, new THREE.BoxGeometry(1.7, .012, .13), yellow, SPAN / 4, (i, o) => { o.position.set(wrap(i * 4), .02, 1.9); });
+
+// ---------- things that pass: fence, palms, flowers, houses ----------
+const posts = fx.instances(scene, new THREE.BoxGeometry(.12, .7, .12), toon(0xa8764a), SPAN / 2, (i, o) => { o.position.set(wrap(i * 2), .35, -6.5); });
+const rails = [.3, .58].map(y => mesh(new THREE.BoxGeometry(300, .09, .07), 0xa8764a, scene, [0, y, -6.5], false));
+const trees = Array.from({ length: 170 }, (_, i) => { const near = i < 110;
+  return { x: rnd() * SPAN, z: near ? 9.5 + rnd() * 20 : (i < 140 ? -8.5 - rnd() * 6 : 30 + rnd() * 14), h: 1.8 + rnd() * 2.6, pine: rnd() > .4, c: Math.floor(rnd() * 4), a: rnd() * 7 }; });
+const pines = trees.filter(t => t.pine), oaks = trees.filter(t => !t.pine);
+const hide = (i, o) => { o.scale.setScalar(0); };
+const trunks = fx.instances(scene, new THREE.CylinderGeometry(.1, .17, 1, 8), toon(0x7a5232), trees.length, hide);
+const needles = fx.instances(scene, new THREE.ConeGeometry(1, 1, 12), toon(0xffffff), pines.length * 3, (i, o) => { o.scale.setScalar(0); return [0x1f6b45, 0x2c7d4a, 0x17583f, 0x3a8a4c][pines[Math.floor(i / 3)].c]; });
+const crowns = fx.instances(scene, new THREE.SphereGeometry(1, 14, 10), toon(0xffffff), oaks.length * 3, (i, o) => { o.scale.setScalar(0); return [0x4f9e3c, 0x6db53f, 0x3c8a44, 0x8cbf3a][oaks[Math.floor(i / 3)].c]; });
+const tufts = Array.from({ length: 1500 }, (_, i) => ({ x: rnd() * SPAN, z: i < 1100 ? 6.7 + rnd() * rnd() * 14 : -7 - rnd() * 7, s: .5 + rnd(), c: [0x6fbf4a, 0x4f9a48, 0x86c84e, 0x4f9a48, 0x6fbf4a, 0xffd23f, 0xffffff, 0xb07ae8][Math.floor(rnd() * 8)] }));
+const grass = fx.instances(scene, new THREE.ConeGeometry(.09, .34, 6), toon(0xffffff), tufts.length, (i, o) => { o.scale.setScalar(0); return tufts[i].c; });
+const rocks = Array.from({ length: 60 }, () => ({ x: rnd() * SPAN, z: rnd() > .5 ? 6.8 + rnd() * 3 : -14.6 - rnd() * 1.2, s: .2 + rnd() * .5 }));
+const stones = fx.instances(scene, new THREE.DodecahedronGeometry(1), toon(0x9aa0a8), rocks.length, hide);
+// foothills and snow peaks on both sides
+const hills = [-1, 1].flatMap(side => Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), toon([0x3f7a4a, 0x4a8a52, 0x357048][i % 3])); m.scale.set(16 + rnd() * 14, 5 + rnd() * 7, 9); m.position.set(-160 + i * 36 + rnd() * 10, -1, side > 0 ? 56 : -84); scene.add(m); return m; }));
+const peaks = [-1, 1].flatMap(side => Array.from({ length: 9 }, (_, i) => { const r = 20 + rnd() * 16, h = 24 + rnd() * 24, x = -160 + i * 40 + rnd() * 14, z = side > 0 ? 100 + rnd() * 12 : -125 - rnd() * 12, turn = rnd() * 7;
+  const rock = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9, 1), toon([0x5b7394, 0x6a82a0, 0x4f6788][i % 3])); rock.position.set(x, h / 2 - 2, z); rock.rotation.y = turn; scene.add(rock);
+  const snow = new THREE.Mesh(new THREE.ConeGeometry(r * .36, h * .36, 9, 1), toon(0xf6fbff)); snow.position.set(x, h - 2 - h * .18 + .15, z); snow.rotation.y = turn; scene.add(snow); return [rock, snow]; }).flat());
+const birds = Array.from({ length: 7 }, (_, i) => { const g = group(scene, [8 + i * 2.2, 7 + (i % 3), -30 - i]); for (const s of [-1, 1]) { const wing = group(g); tube(wing, 0x22304a, [[0, 0, 0], [s * .4, .12, 0], [s * .85, 0, 0]], .045); } return g; });
+const spray = Array.from({ length: 110 }, () => ({ z: rnd() > .5 ? 1 : -1, off: rnd(), side: rnd(), up: rnd() }));
+const drops = fx.instances(scene, new THREE.SphereGeometry(.024, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8efff, transparent: true, opacity: .65 }), spray.length, hide);
+
+// ---------- the car ----------
+const car = group(scene), shell = group(car);
+function curve(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1];
+  let i = 1; while (i < pts.length - 1 && x > pts[i][0]) i++;
+  const p0 = pts[Math.max(0, i - 2)], p1 = pts[i - 1], p2 = pts[i], p3 = pts[Math.min(pts.length - 1, i + 1)], u = clamp((x - p1[0]) / (p2[0] - p1[0]));
+  const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * (p2[0] - p1[0]), m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * (p2[0] - p1[0]), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p1[1] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[1] + (u3 - u2) * m2;
+}
+const WX = 1.42, WR = .39, ARCH = .47;
+const arch = x => { const d = Math.min(Math.abs(x - WX), Math.abs(x + WX)); return d < ARCH ? WR + Math.sqrt(ARCH * ARCH - d * d) : 0; };
+const own = [];
+function loft(x0, x1, width, bottom, top, mat, { tumble = .16, arches = false, M = 160, N = 72 } = {}) {
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i <= M; i++) {
+    const x = mix(x0, x1, i / M), w = curve(width, x), lo = curve(bottom, x), hi = curve(top, x), mid = (lo + hi) / 2, hh = (hi - lo) / 2;
+    for (let j = 0; j < N; j++) {
+      const a = j / N * PI * 2, c = Math.cos(a), s = Math.sin(a);
+      let z = w * Math.sign(c) * Math.abs(c) ** .4, y = mid + hh * Math.sign(s) * Math.abs(s) ** .45;
+      z *= 1 - tumble * Math.max(0, (y - mid) / (hh || 1)) ** 2;
+      let shade = .55 + .45 * ease(clamp((y - .2) / .55));
+      const ar = arches ? arch(x) : 0;
+      if (ar && Math.abs(z) > w * .5 && y < ar) { y = ar; shade = .6; }
+      pos.push(x, y, z); col.push(shade, shade, shade);
+    }
+  }
+  for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) { const a = i * N + j, b = i * N + (j + 1) % N, c = a + N, d = b + N; idx.push(a, c, b, b, c, d); }
+  for (const [i, flip] of [[0, false], [M, true]]) {
+    const x = mix(x0, x1, i / M), n = pos.length / 3; pos.push(x, (curve(bottom, x) + curve(top, x)) / 2, 0); col.push(.75, .75, .75);
+    for (let j = 0; j < N; j++) { const a = i * N + j, b = i * N + (j + 1) % N; flip ? idx.push(n, b, a) : idx.push(n, a, b); }
+  }
+  const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  mat.vertexColors = true;
+  const m = mesh(g, mat, shell); own.push(m); return m;
+}
+const red = toon(0xe8283c), glass = toon(0xffffff, { map: paint(256, (g, n) => { g.fillStyle = '#243a6a'; g.fillRect(0, 0, n, n); g.fillStyle = 'rgba(190,230,255,.55)'; for (const [x, w] of [[30, 16], [58, 7], [160, 11]]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w - 60, n); g.lineTo(x - 60, n); g.fill(); } }) });
+loft(-2.2, 2.25, [[-2.2, .76], [-2.02, .95], [-1.5, 1.02], [-.6, .97], [.3, .96], [1.42, 1.02], [1.98, .92], [2.25, .62]],
+  [[-2.2, .44], [-1.9, .25], [1.9, .23], [2.25, .32]],
+  [[-2.2, .9], [-2, 1.05], [-1.4, 1.08], [-.6, 1.0], [.3, .96], [1.0, .97], [1.42, .99], [1.9, .8], [2.25, .55]], red, { arches: true });
+// glass needs picture coordinates: length along the car, height up
+const cabin = loft(-1.55, 1.1, [[-1.55, .52], [-.85, .77], [.15, .79], [1.1, .72]], [[-1.55, .9], [1.1, .86]], [[-1.55, 1.05], [-.9, 1.42], [-.2, 1.58], [.35, 1.46], [1.1, .93]], glass, { tumble: .28 });
+{ const p = cabin.geometry.attributes.position, uv = []; for (let i = 0; i < p.count; i++) uv.push((p.getX(i) + 1.55) / 1.3, (p.getY(i) - .9) / .7); cabin.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
+loft(-1.05, .2, [[-1.05, .36], [-.4, .48], [.2, .45]], [[-1.05, 1.32], [-.25, 1.5], [.2, 1.44]], [[-1.05, 1.38], [-.25, 1.6], [.2, 1.52]], toon(0xfdf6e8), { tumble: .12 });
+const part = (geo, mat, x, y, z, parent = shell, line = true) => mesh(geo, mat, parent, [x, y, z], line);
+part(new THREE.BoxGeometry(.3, .09, 1.5), 0x2a2440, 2.08, .26, 0);
+part(new THREE.BoxGeometry(.4, .16, 1.6), 0x2a2440, -2.05, .34, 0);
+part(new THREE.BoxGeometry(.4, .07, 1.7), red, -2.0, 1.3, 0);
+for (const s of [-1, 1]) {
+  part(new THREE.BoxGeometry(1.8, .1, .07), 0x2a2440, 0, .28, s * .96);
+  part(new THREE.BoxGeometry(.1, .22, .07), 0x2a2440, -2.0, 1.16, s * .6);
+  ball(.14, red, shell, [.75, 1.1, s * .92], [.85, .7, 1.2]);
+  ball(.15, fx.emissive(0xfff8d8, 0xffe9a0, 1.6), shell, [2.11, .57, s * .5], [.55, .8, 1.1]);
+  part(new THREE.CylinderGeometry(.08, .09, .2, 20), 0xc9cedd, -2.2, .36, s * .5).rotation.z = PI / 2;
+  for (const x of [-WX, WX]) part(new THREE.TorusGeometry(ARCH, .045, 10, 40, PI), 0x2a2440, x, WR, s * .99);
+}
+part(new THREE.BoxGeometry(.06, .09, 1.3), fx.emissive(0xff4050, 0xff1030, 1.8), -2.22, .76, 0);
+const grin = part(new THREE.TorusGeometry(.34, .035, 8, 32, PI), 0x2a2440, 2.24, .5, 0); grin.rotation.set(0, PI / 2, PI);
+const wheels = [], ring = fx.emissive(0x9ff0ff, 0x35c8ff, 1.4);
+for (const x of [-WX, WX]) for (const s of [-1, 1]) {
+  const hub = group(car, [x, WR, s * .87]); hub.scale.z = s; const spin = group(hub); wheels.push(spin);
+  part(new THREE.TorusGeometry(.27, .12, 18, 40), 0x1c1a26, 0, 0, 0, spin);
+  part(new THREE.CylinderGeometry(.2, .2, .14, 36), 0xc9cedd, 0, 0, .02, spin).rotation.x = PI / 2;
+  part(new THREE.TorusGeometry(.19, .012, 8, 48), ring, 0, 0, .1, spin, false);
+  for (let k = 0; k < 5; k++) { const arm = group(spin); arm.rotation.z = k / 5 * PI * 2; part(new THREE.BoxGeometry(.055, .15, .05), 0x555a78, 0, .1, .11, arm, false); }
+  part(new THREE.CylinderGeometry(.06, .07, .08, 20), 0xffd23f, 0, 0, .13, spin).rotation.x = PI / 2;
+}
+
+fx.bake(scene, [floor, ...own, ...hills, ...peaks]);
+fx.groundShadow(scene, 0, 0, 5.6, 2.8);
+const post = fx.composer(renderer, scene, camera, { strength: .42, radius: .45, threshold: 1 });
+post.grade.saturation.value = 1.12;
+
+// ---------- drive and camera ----------
+const ui = document.getElementById('ui').getContext('2d');
+const SHOTS = [
+  [0, 2.6, [8.6, 1.0, 4.4], [5.4, 1.15, 3.6], [.6, .85, 0], [.4, .8, 0], 36],
+  [2.6, 5, [2.6, .9, 5.8], [-1.6, 1.1, 5.6], [.5, .9, 0], [-.3, .9, 0], 36],
+  [5, 7.4, [-7.6, 1.9, 2.4], [-5.8, 2.6, -.8], [.5, 1, 0], [1.4, 1, 0], 42],
+  [7.4, 10, [6.2, 1.1, 3.4], [2.6, 3.4, 7], [.2, .8, 0], [0, .9, 0], 36],
+];
+function frame(t) {
+  const dist = SPEED * t;
+  floor.material.map.offset.x = dist / 5; lawn.offset.x = dist / 6;
+  for (let i = 0; i < SPAN / 4; i++) dashes.set(i, o => { o.position.set(wrap(i * 4 - dist), .02, 1.9); });
+  for (let i = 0; i < SPAN / 2; i++) posts.set(i, o => { o.position.set(wrap(i * 2 - dist), .35, -6.5); });
+  let p = 0, o3 = 0;
+  trees.forEach((tree, i) => { const x = wrap(tree.x - dist), sway = Math.sin(t * 1.6 + tree.a) * .025;
+    trunks.set(i, o => { o.position.set(x, tree.h * .2, tree.z); o.scale.set(1, tree.h * .4, 1); });
+    if (tree.pine) { for (let k = 0; k < 3; k++) needles.set(p * 3 + k, o => { o.position.set(x + sway * k, tree.h * (.48 + k * .23), tree.z); o.rotation.set(0, tree.a, sway); o.scale.set(tree.h * (.3 - k * .07), tree.h * .42, tree.h * (.3 - k * .07)); }); p++; }
+    else { for (let k = 0; k < 3; k++) crowns.set(o3 * 3 + k, o => { const r = tree.h * (k ? .2 : .29); o.position.set(x + (k ? (k === 1 ? -1 : 1) * tree.h * .19 : 0) + sway * tree.h, tree.h * (k ? .55 : .72), tree.z + (k === 2 ? .15 : 0)); o.scale.set(r, r * .92, r); }); o3++; } });
+  tufts.forEach((f, i) => grass.set(i, o => { o.position.set(wrap(f.x - dist), .17 * f.s, f.z); o.scale.setScalar(f.s); }));
+  rocks.forEach((r, i) => stones.set(i, o => { o.position.set(wrap(r.x - dist), r.s * .3, r.z); o.scale.set(r.s, r.s * .65, r.s * .8); o.rotation.y = i; }));
+  birds.forEach((b, i) => { b.position.x = 14 + i * 2.2 - t * 1.6; b.position.y = 7 + (i % 3) + Math.sin(t * 2 + i) * .3; b.children.forEach((w, k) => w.rotation.z = (k ? 1 : -1) * Math.sin(t * 9 + i) * .45); });
+  spray.forEach((p, i) => drops.set(i, o => { const u = (t * 2.6 + p.off) % 1; o.position.set(-WX - .3 - u * 2.6, .08 + u * (.3 + p.up * .7) * (1 - u) * 3, p.z * (.9 + p.side * .2 + u * .5)); o.scale.setScalar((1 - u) * 1.4); }));
+  car.position.z = Math.sin(t * .9) * .25; car.rotation.y = -Math.cos(t * .9) * .015;
+  shell.position.y = Math.abs(Math.sin(t * 8.5)) * .022; shell.rotation.z = Math.sin(t * 2.3) * .008;
+  wheels.forEach(w => w.rotation.z = -t * 13);
+  const s = SHOTS.find(k => t < k[1]) || SHOTS.at(-1), u = (t - s[0]) / (s[1] - s[0]), e = mix(u, ease(u), .6);
+  const at = (a, b) => new V(mix(a[0], b[0], e), mix(a[1], b[1], e), mix(a[2], b[2], e));
+  camera.position.copy(at(s[2], s[3])); camera.position.y += Math.sin(t * 19) * .007;
+  camera.fov = s[6]; camera.updateProjectionMatrix(); camera.lookAt(at(s[4], s[5]));
+  post.render();
+  ui.clearRect(0, 0, W, H);
+  if (t > 5 && t < 7.4) { ui.fillStyle = 'rgba(255,255,255,.45)'; const f = Math.floor(t * 30);
+    for (let i = 0; i < 46; i++) { const a = i * 2.39996 + f * .7, r = 700 + ((i * 97 + f * 53) % 300), w = .004 + (i % 3) * .0015; ui.beginPath(); ui.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * .65); ui.lineTo(W / 2 + Math.cos(a - w) * 1500, H / 2 + Math.sin(a - w) * 1100); ui.lineTo(W / 2 + Math.cos(a + w) * 1500, H / 2 + Math.sin(a + w) * 1100); ui.fill(); } }
+  const black = Math.max(1 - ease(clamp(t / .4)), ease(clamp((t - 9.6) / .4))); if (black > 0) { ui.fillStyle = `rgba(0,0,0,${black})`; ui.fillRect(0, 0, W, H); }
+}
+window.seek = frame; window.seconds = SECONDS; window.ready = true;
+</script>

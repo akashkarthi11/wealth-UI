@@ -142,7 +142,7 @@ const paid = 36.2;                                  // the moment the fund clear
 function frame(t) {
   const gloom = ease(prog(t, 8, 9.5)) * (1 - ease(prog(t, 19.5, 21.5))) + ease(prog(t, 34.6, 35.2)) * (1 - ease(prog(t, 36.3, 37.3)));
   sky.uniforms.top.value.set(0x4a86e0).lerp(new THREE.Color(0x2a1a52), gloom); sky.uniforms.low.value.set(0xffe2b0).lerp(new THREE.Color(0xd9607a), gloom); sky.uniforms.time.value = t;
-  fogNow.color.set(0xf0d0a8).lerp(new THREE.Color(0x8a4a7a), gloom); glassLit.color.set(0xffdf8a).multiplyScalar(.75 + gloom * .5); bulb.emissiveIntensity = .3 + gloom * .9;
+  fogNow.color.set(0xf0d0a8).lerp(new THREE.Color(0x8a4a7a), gloom); glassLit.color.set(0xffdf8a).multiplyScalar(1.3 + gloom * .8); bulb.emissiveIntensity = .9 + gloom * 2;
   kWalk(t); mWalk(t);
   const worried = prog(t, 8, 8.4) * (1 - prog(t, 19.3, 20)), joy = prog(t, 1, 1.5) * (1 - prog(t, 7.5, 8)) + prog(t, 29, 30) * (1 - prog(t, 34.4, 34.8)) + prog(t, 36.6, 37.2);
   mood(kumar, t, { fear: worried, happy: clamp(joy), angry: prog(t, 35.2, 35.5) * (1 - prog(t, 36.5, 37)), talk: (t > 1.3 && t < 3) || (t > 21 && t < 23) ? .4 + Math.sin(t * 22) * .35 : 0 });
@@ -176,7 +176,7 @@ function frame(t) {
   rain.forEach((c, i) => rainMesh.set(i, o => { const u = t - 1.2 - c.d; if (u < 0 || t > 6) { o.scale.setScalar(0); return; } o.position.set(c.x, Math.max(.05, 6 - u * 4.5), c.z); if (6 - u * 4.5 > .05) o.rotation.set(c.a + u * 7, u * 5, c.a); o.scale.setScalar(1 - prog(t, 5, 6)); }));
   confettiSpec.forEach((c, i) => confetti.set(i, o => { const u = t - 37.6; if (u < 0) { o.scale.setScalar(0); return; } const y = c.y - c.v * u * 2.4; o.position.set(c.x + Math.sin(c.a + u * 3) * .25, Math.max(.03, y), c.z); if (y > .03) o.rotation.set(c.a + u * 6, c.a + u * 4, c.a); else o.rotation.set(-PI / 2, 0, c.a); }));
 
-  post.bloom.strength = .15 + (k > 0 && k < .5 ? (1 - k * 2) * .3 : 0);
+  post.bloom.strength = .34 + (k > 0 && k < .5 ? (1 - k * 2) * .3 : 0);
   post.grade.amount.value = .2 + gloom * .2;
   // camera: [position, look at]; cuts at 14, 20.4 and 34.6
   const cam = t < 14 ? track([[0, [.6, 1.9, 9, -.3, 2.1, 0]], [5.4, [-.4, 1.7, 7.6, -.6, 1.8, 0]], [8.4, [0, 2, 8.6, -.4, 1.7, 0]], [14, [-.9, 1.8, 7.4, -.9, 1.7, 0]]], t)
