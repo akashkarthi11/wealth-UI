@@ -112,6 +112,18 @@
   [
    "cartoon/nature-drive/sound.js",
    "cartoon/nature-drive/sound.js"
+  ],
+  [
+   "realistic/drive/scene.html",
+   "realistic/drive/scene.html"
+  ],
+  [
+   "realistic/drive/sound.js",
+   "realistic/drive/sound.js"
+  ],
+  [
+   "lib/three/examples/jsm/objects/Water.js",
+   "node_modules/three/examples/jsm/objects/Water.js"
   ]
  ]
 }

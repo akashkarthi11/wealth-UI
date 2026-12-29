@@ -25,6 +25,17 @@ For a channel with **Cartoon** switched on in the Wealth app (Video ideas > chan
 
 `render.js` refuses a scene that leaves out an effect. Do not edit it to get a video through.
 
+## Two computers, one film
+
+Both need the same kit, Node 22+, Chrome and the same FFmpeg. Run these in the `cartoon-kit` folder.
+
+1. Computer 1: `node cartoon/render.js realistic/drive --part 1/2 --4k --blur 4`
+2. Computer 2: `node cartoon/render.js realistic/drive --part 2/2 --4k --blur 4`
+3. Copy `realistic/drive/out/part-1-video.mp4` from computer 2 into the same folder on computer 1.
+4. Computer 1: `node cartoon/render.js realistic/drive --join 2` makes `realistic/drive/out/video.mp4`.
+
+`realistic/drive` is a car on a lake road with lifelike materials, not a cartoon.
+
 ## FFmpeg
 
 Take it from its maker: `npm install @ffmpeg-installer/ffmpeg --ignore-scripts`, ffmpeg.org, or one already on the computer. Only if the computer has no way to do that (Windows 64-bit): `node get.mjs --ffmpeg` takes our copy from the Wealth site. If a network or security filter refuses a download, stop and tell the owner; do not use our copy to get around it.

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Render laptops: design for approval</title>
+<style>
+:root{--bg:#131313;--bg2:#0d0d0d;--card:#1a1a1a;--line:#262626;--line2:#383838;--text:#f2f2ef;--muted:#a6a6a1;--green:#6cc48c;--danger:#f08a86}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.note{padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+.app{display:flex;min-height:92vh}
+nav{width:210px;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;flex:none}
+nav b{display:block;padding:6px 10px;color:var(--muted);font-size:12px}
+nav a{display:block;padding:8px 10px;border-radius:10px;color:var(--muted)}
+nav a.on{background:var(--card);color:var(--text);border-left:3px solid #a31c1b}
+main{flex:1;padding:20px;max-width:900px}
+h1{font-size:22px;margin:0 0 2px}.dim{color:var(--muted)}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+button{font:inherit;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text);padding:8px 14px;cursor:pointer}
+button.go{background:var(--green);border-color:var(--green);color:#0d0d0d;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:9px;background:var(--line2);margin-right:8px}.dot.up{background:var(--green)}
+.link{display:flex;gap:8px;margin:10px 0}.link code{flex:1;background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;overflow-wrap:anywhere}
+ol{padding-left:20px;margin:6px 0}
+.meter{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;background:var(--green)}
+[hidden]{display:none}
+@media (max-width:700px){.app{display:block}nav{width:auto;display:flex;overflow:auto;gap:4px;border-right:0;border-bottom:1px solid var(--line)}nav b{display:none}nav a{white-space:nowrap}main{padding:14px}}
+</style>
+<div class="note">Design for approval. Not built in the app yet. Names, numbers and the link are examples.</div>
+<div class="app">
+<nav><b>MORE</b><a>Video ideas</a><a class="on">Render laptops</a><a>Blog</a><a>AI access</a></nav>
+<main>
+  <div class="head">
+    <div><h1>Render laptops</h1><div class="dim">Laptops that help make your videos. They can be anywhere with internet.</div></div>
+    <button class="go" id="add">Add laptop</button>
+  </div>
+
+  <div class="card" id="linkbox" hidden>
+    <b>Open this link on the other laptop</b>
+    <div class="link"><code>https://wealthapp-pro.vercel.app/join/K7M2-9QXD-EXAMPLE</code><button id="copy">Copy</button></div>
+    <div class="dim">Works once, for 15 minutes. Send it only to a laptop you control.</div>
+    <ol><li>Open the link and download <b>join.cmd</b></li><li>Double-click it. It checks Node, Chrome and FFmpeg</li><li>Come back here and press <b>Accept</b></li></ol>
+    <div class="row" id="waiting"><span><span class="dot up"></span><b>Laptop 2</b> wants to join</span><span><button class="go" id="ok">Accept</button> <button id="no">Refuse</button></span></div>
+  </div>
+
+  <div class="card"><div class="row"><span><span class="dot up"></span><b>Laptop 1</b> <span class="dim">· this laptop</span></span><span class="dim">Ready</span></div></div>
+  <div class="card" id="two" hidden><div class="row"><span><span class="dot up"></span><b>Laptop 2</b> <span class="dim">· another place</span></span><span><span class="dim">Ready · </span><button id="rm" style="color:var(--danger)">Remove</button></span></div></div>
+
+  <div class="card">
+    <div class="row"><b>Current video</b><span class="dim" id="share">1 laptop</span></div>
+    <div class="dim">Car drive, 10 seconds · 6 of 10 slices done</div>
+    <div class="meter"><i style="width:60%"></i></div>
+  </div>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id), show = on => { $('two').hidden = !on; $('share').textContent = on ? '2 laptops' : '1 laptop'; };
+$('add').onclick = () => { $('linkbox').hidden = false; $('waiting').hidden = false; };
+$('copy').onclick = () => { $('copy').textContent = 'Copied'; };
+$('ok').onclick = () => { $('linkbox').hidden = true; show(true); };
+$('no').onclick = () => { $('linkbox').hidden = true; };
+$('rm').onclick = () => show(false);
+</script>
+</html>
