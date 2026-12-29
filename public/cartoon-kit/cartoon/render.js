@@ -7,7 +7,8 @@
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
 const { spawn } = require('child_process');
 // FFMPEG and CHROME can name other programs; else the npm copy or the usual places are used
-const ffmpeg = process.env.FFMPEG || (() => { try { return require('../node_modules/@ffmpeg-installer/ffmpeg').path; } catch { return 'ffmpeg'; } })();
+const own = path.join(__dirname, '..', 'bin', 'ffmpeg.exe');
+const ffmpeg = process.env.FFMPEG || (fs.existsSync(own) ? own : null) || (() => { try { return require('../node_modules/@ffmpeg-installer/ffmpeg').path; } catch { return 'ffmpeg'; } })();
 const root = path.join(__dirname, '..');
 const folder = path.resolve(process.argv[2] || '');
 if (!process.argv[2] || !folder.startsWith(root + path.sep) || !fs.existsSync(path.join(folder, 'scene.html'))) { console.error('usage: node cartoon/render.js <folder with scene.html> [seconds,seconds]'); process.exit(1); }

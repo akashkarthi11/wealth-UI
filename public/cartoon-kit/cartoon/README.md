@@ -25,6 +25,10 @@ For a channel with **Cartoon** switched on in the Wealth app (Video ideas > chan
 
 `render.js` refuses a scene that leaves out an effect. Do not edit it to get a video through.
 
+## FFmpeg
+
+Take it from its maker: `npm install @ffmpeg-installer/ffmpeg --ignore-scripts`, ffmpeg.org, or one already on the computer. Only if the computer has no way to do that (Windows 64-bit): `node get.mjs --ffmpeg` takes our copy from the Wealth site. If a network or security filter refuses a download, stop and tell the owner; do not use our copy to get around it.
+
 ## Time on this laptop
 
 About one minute of rendering for each second of film at most: measure with the 10-second example and tell the owner before a long film. A 5-minute film takes hours; film a film longer than 5 minutes in parts, and show the first 2 minutes before making the rest.

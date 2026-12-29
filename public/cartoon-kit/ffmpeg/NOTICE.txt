@@ -1,0 +1,5 @@
+ffmpeg.exe for Windows 64-bit, version N-92722-gf22fcd4483, unchanged.
+It is the file in the npm package @ffmpeg-installer/win32-x64 4.1.0, built by Zeranoe.
+Licence: GNU General Public License version 3 or later (GPL-3.0.txt beside this file). No warranty.
+Source code of FFmpeg: https://github.com/FFmpeg/FFmpeg/tree/f22fcd4483
+The libraries in the build (x264, x265 and others) are listed by "ffmpeg -version"; their sources are on their own project sites.
