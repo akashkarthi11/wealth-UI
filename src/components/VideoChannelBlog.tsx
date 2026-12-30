@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 
 import { apiPost } from "@/lib/api";
-import { ENDPOINTS, GMAIL_CALLBACK_PATH, GOOGLE_SIGNIN_ROOT } from "@/lib/constants";
-import type { ChannelBlog, ChannelBlogPost, VideoChannel, VideoChannelConnect, VideoChannelsView } from "@/lib/types";
+import { BLOG_SITE, ENDPOINTS, GMAIL_CALLBACK_PATH, GOOGLE_SIGNIN_ROOT, ROUTES } from "@/lib/constants";
+import type { BlogPost, ChannelBlog, ChannelBlogPost, VideoChannel, VideoChannelConnect, VideoChannelsView } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
-import Button from "./Button";
+import { PostRows } from "./Blog";
+import Button, { LinkButton } from "./Button";
 import Chip, { type ChipTone } from "./Chip";
 import kit from "./Kit.module.css";
 import PageHead from "./PageHead";
@@ -19,6 +20,8 @@ import { VideoParts, dayAndTime } from "./VideoChannelBar";
 import styles from "./VideoChannels.module.css";
 
 const FAILED = "It did not work. Try again.";
+// How many of the laptop's newest posts the channel's settings list; the rest are under More, Blog.
+const LAPTOP_POSTS_SHOWN = 5;
 const POST_RULES = [
   "A title of 100 letters or fewer, not in capitals, no “!!” or “??”",
   "At least two words of the title in the first paragraph",
@@ -34,7 +37,7 @@ const shortAddress = (url: string | null | undefined): string => (url ?? "").rep
 
 // The Blog line of a channel's card.
 export function blogLine(channel: VideoChannel): string {
-  if (channel.blogLaptop) return "Off here · the laptop posts as today";
+  if (channel.blogLaptop) return `Laptop posts · ${shortAddress(BLOG_SITE)}`;
   if (!channel.blogOn) return "Off";
   if (channel.blogSignin === "ended") return "On · sign-in ended";
   if (channel.blogSignin !== "ok") return "On · not connected";
@@ -69,6 +72,33 @@ function BlogPosts({ channelId }: { channelId: string }) {
           </ul>
         )}
     </Panel>
+  );
+}
+
+// The oldest channel's blog, which the laptop writes: its address, its counts and its newest posts.
+function LaptopBlog({ channel }: { channel: VideoChannel }) {
+  const { data, loading, error, reload } = useApi<BlogPost[]>(ENDPOINTS.blog.view, {});
+  const posts = (data ?? []).filter((post) => (post.channelId ?? channel.id) === channel.id);
+  const online = posts.filter((post) => post.online).length;
+  const counts = data ? `${online} online${posts.length > online ? ` · ${posts.length - online} scheduled` : ""}` : loading ? "Reading…" : "Not read";
+  return (
+    <>
+      <Panel title="Blog" aside={<Chip>Laptop posts</Chip>}>
+        <dl className={styles.facts}>
+          <div><dt>Blog</dt><dd>{channel.title} · <a href={`${BLOG_SITE}/`} target="_blank" rel="noopener noreferrer">{shortAddress(BLOG_SITE)}</a></dd></div>
+          <div><dt>Posts</dt><dd>{counts}</dd></div>
+          <div><dt>Written by</dt><dd>The laptop, as today</dd></div>
+        </dl>
+        <p className={`${kit.note} ${styles.after}`}>The switch stays off here, because the laptop writes and sends this channel&apos;s posts.</p>
+        <p className={styles.actions}><LinkButton href={ROUTES.blog}>Open Blog</LinkButton></p>
+      </Panel>
+      <Panel title="Blog posts" hint="newest first">
+        {loading && !data ? <StateMessage kind="loading" text="Reading the posts…" />
+          : error || !data ? <StateMessage kind="error" text={error || "The posts could not be loaded."} onRetry={reload} />
+          : posts.length === 0 ? <StateMessage kind="empty" text="No post yet. A post appears here once the laptop has scheduled it." />
+          : <PostRows posts={posts.slice(0, LAPTOP_POSTS_SHOWN)} label={`Newest posts of ${channel.title}`} />}
+      </Panel>
+    </>
   );
 }
 
@@ -172,13 +202,7 @@ export function BlogPanel({ channel, onChanged, onSteps }: PanelProps) {
     : <Button look="danger" onClick={() => setSure(true)} disabled={busy}>Forget sign-in</Button>;
   const forgetNote = sure ? <p className={`${kit.note} ${styles.after}`}>The app deletes its copy of the sign-in and the chosen blog, and switches the posts off. The blog and its posts stay. Google keeps listing the permission until it is removed in the Google account.</p> : null;
 
-  if (channel.blogLaptop) {
-    return (
-      <Panel title="Blog" aside={<Chip>Off here</Chip>}>
-        <p className={kit.note}>The laptop writes and sends this channel&apos;s blog posts as today. They show under More, Blog.</p>
-      </Panel>
-    );
-  }
+  if (channel.blogLaptop) return <LaptopBlog channel={channel} />;
 
   if (!on) {
     return (
