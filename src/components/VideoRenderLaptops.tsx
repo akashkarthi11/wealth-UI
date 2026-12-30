@@ -1,11 +1,11 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { apiPost } from "@/lib/api";
 import { ENDPOINTS } from "@/lib/constants";
 import { formatDay } from "@/lib/format";
-import type { RenderDone, RenderLaptop, RenderView } from "@/lib/types";
+import type { CharacterAnswer, RenderDone, RenderLaptop, RenderView } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import Button from "./Button";
@@ -15,6 +15,7 @@ import PageHead from "./PageHead";
 import Panel from "./Panel";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
+import ticks from "./VideoCharacters.module.css";
 import styles from "./VideoAi.module.css";
 import { VideoParts } from "./VideoChannelBar";
 import shared from "./VideoChannels.module.css";
@@ -24,14 +25,34 @@ const REFRESH_MS = 20000;
 const CAN = ["Download the video kit", "Start a video and collect its parts", "Take a waiting part, render it and send it back", "Report its own health"];
 const CANNOT = ["See banks, investments or money data", "Upload or publish a video", "Change your ideas, channels or guides", "Add another laptop"];
 
+// What a laptop is for. A new one renders videos until the owner says otherwise.
+type Jobs = { render: boolean; design: boolean };
+const VIDEO_ONLY: Jobs = { render: true, design: false };
+
+const jobCall = (name: string, data: Record<string, unknown> = {}) => apiPost<CharacterAnswer>(ENDPOINTS.videoIdeas.characters, { call: name, data });
+
 // The message the owner pastes into Claude on the new laptop.
-const messageFor = (name: string, key: string): string => `Set up this laptop as my render laptop "${name}".
+function messageFor(name: string, key: string, jobs: Jobs): string {
+  const site = window.location.origin;
+  const design = !jobs.design ? "" : `
+Then follow ${site}/cartoon-kit/designer-laptop.md to design my characters, and keep waiting for new ones.${jobs.render ? " Help with video renders as well." : " Do not help with video renders."}`;
+  return `Set up this laptop as my render laptop "${name}".
 The steps are on my own website:
-${window.location.origin}/cartoon-kit/second-laptop.md
-Read that page and follow its steps. I approve downloading the files it names from my website and installing FFmpeg from npm.
-Site: ${window.location.origin}
+${site}/cartoon-kit/second-laptop.md
+Read that page and follow its steps. I approve downloading the files it names from my website and installing FFmpeg from npm.${design}
+Site: ${site}
 Render key: ${key}
 If anything is blocked, stop and tell me. Do not work around it.`;
+}
+
+function JobTicks({ jobs, busy, onChange }: { jobs: Jobs; busy: boolean; onChange: (next: Jobs) => void }) {
+  return (
+    <span className={styles.row}>
+      <label className={ticks.tick}><input type="checkbox" checked={jobs.render} disabled={busy} onChange={(event) => onChange({ ...jobs, render: event.target.checked })} /> Video render</label>
+      <label className={ticks.tick}><input type="checkbox" checked={jobs.design} disabled={busy} onChange={(event) => onChange({ ...jobs, design: event.target.checked })} /> Character render</label>
+    </span>
+  );
+}
 
 const when = (at: string | null | undefined): string => (at ? `${formatDay(at.slice(0, 10))}, ${at.slice(11, 16)}` : "");
 const megabytes = (bytes: number): string => `${Math.round(bytes / 1048576)} MB`;
@@ -50,7 +71,7 @@ function usedLine(laptop: RenderLaptop): string {
   return `Made ${formatDay(laptop.createdAt?.slice(0, 10))} · ${laptop.lastUsedAt ? `last used ${when(laptop.lastUsedAt)}` : "not used yet"}`;
 }
 
-function LaptopRow({ laptop, busy, onCut, onRemove }: { laptop: RenderLaptop; busy: boolean; onCut: () => void; onRemove: () => void }) {
+function LaptopRow({ laptop, jobs, busy, onJobs, onCut, onRemove }: { laptop: RenderLaptop; jobs?: Jobs; busy: boolean; onJobs: (next: Jobs) => void; onCut: () => void; onRemove: () => void }) {
   const [sure, setSure] = useState<"" | "cut" | "remove">("");
   const [open, setOpen] = useState(false);
   const health = healthLine(laptop);
@@ -77,6 +98,7 @@ function LaptopRow({ laptop, busy, onCut, onRemove }: { laptop: RenderLaptop; bu
           </>
         )}
       </span>
+      {jobs && !laptop.cut ? <p className={kit.note}><JobTicks jobs={jobs} busy={busy} onChange={onJobs} /></p> : null}
       {sure === "cut" ? <p className={kit.note}>That laptop is refused from now on, and a part it has not finished goes to another laptop. A cut key cannot be turned on again.</p> : null}
       {sure === "remove" ? <p className={kit.note}>The laptop, its key and its history are deleted for good. A part it has not finished goes to another laptop.</p> : null}
       {open && !laptop.cut ? <p className={kit.note}>{laptop.did.length ? laptop.did.map((done) => <span key={`${done.at}-${done.part}`}>{doneText(done)}<br /></span>) : "Nothing yet."}</p> : null}
@@ -89,33 +111,65 @@ export default function VideoRenderLaptops() {
   const { data, loading, error, reload } = useApi<RenderView>(ENDPOINTS.videoIdeas.renderLaptops);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
-  const [made, setMade] = useState<{ name: string; key: string } | null>(null);
+  const [made, setMade] = useState<{ name: string; key: string; jobs: Jobs } | null>(null);
+  const [wanted, setWanted] = useState<Jobs>(VIDEO_ONLY);
+  const [jobs, setJobs] = useState<Map<string, Jobs>>(new Map());
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const readJobs = useCallback(async () => {
+    const result = await jobCall("list");
+    if (result.ok && result.data?.ok) setJobs(new Map((result.data.data?.laptops ?? []).map((one) => [one.id, { render: one.render, design: one.design }])));
+  }, []);
+
   useEffect(() => {
-    const timer = setInterval(reload, REFRESH_MS);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void readJobs();
+    const timer = setInterval(() => {
+      reload();
+      void readJobs();
+    }, REFRESH_MS);
     return () => clearInterval(timer);
-  }, [reload]);
+  }, [reload, readJobs]);
+
+  async function saveJobs(laptopId: string, next: Jobs): Promise<string> {
+    const result = await jobCall("jobs", { laptopId, ...next });
+    await readJobs();
+    return result.ok && result.data?.ok ? "" : (result.ok ? result.data?.note : result.error) || "That was not saved. Try again.";
+  }
+
+  async function change(laptop: RenderLaptop, next: Jobs) {
+    setBusy(true);
+    setNote("");
+    setNote((await saveJobs(laptop.id, next)) || `Saved: ${laptop.name}`);
+    setBusy(false);
+  }
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const wanted = name.trim();
-    if (busy || !wanted) return;
+    const called = name.trim();
+    if (busy || !called || (!wanted.render && !wanted.design)) return;
     setBusy(true);
     setNote("");
-    const result = await apiPost<RenderView>(ENDPOINTS.videoIdeas.createRenderLaptop, { name: wanted });
-    setBusy(false);
+    const result = await apiPost<RenderView>(ENDPOINTS.videoIdeas.createRenderLaptop, { name: called });
     const key = result.ok ? result.data?.data?.newKey : undefined;
     if (key) {
-      setMade({ name: wanted, key });
+      // The new laptop is the one the screen did not have yet.
+      const added = result.data?.data?.laptops?.find((one) => !data?.data?.laptops?.some((old) => old.id === one.id));
+      const failed = added && wanted.design ? await saveJobs(added.id, wanted) : "";
+      if (failed) setNote(`${failed} Tick its jobs in the list below.`);
+      else void readJobs();
+      setBusy(false);
+      setMade({ name: called, key, jobs: wanted });
+      setWanted(VIDEO_ONLY);
       setAdding(false);
       setName("");
       setCopied(false);
       reload();
       return;
     }
+    setBusy(false);
     setNote(result.ok ? result.data?.note || "The laptop was not added. Try again." : result.error || "The laptop was not added. Try again.");
   }
 
@@ -131,7 +185,7 @@ export default function VideoRenderLaptops() {
   async function copy() {
     if (!made) return;
     try {
-      await navigator.clipboard.writeText(messageFor(made.name, made.key));
+      await navigator.clipboard.writeText(messageFor(made.name, made.key, made.jobs));
       setCopied(true);
     } catch {
       setNote("Copying is not allowed here. Select the text and copy it by hand.");
@@ -154,7 +208,7 @@ export default function VideoRenderLaptops() {
   const job = data.data.job;
   return (
     <Stack>
-      <PageHead title="Render laptops" sub="A laptop added here helps render your videos, from any place with internet. It reaches render work only, never banks, investments or other money data.">
+      <PageHead title="Render laptops" sub="A laptop added here renders your videos, your characters or both, from any place with internet. It reaches that work only, never banks, investments or other money data.">
         <Button look="primary" onClick={() => { setNote(""); setMade(null); setAdding(true); }} disabled={busy}>New laptop</Button>
       </PageHead>
       <VideoParts on="render-laptops" />
@@ -166,8 +220,9 @@ export default function VideoRenderLaptops() {
               <input className={kit.input} value={name} maxLength={NAME_MAX} autoFocus placeholder="Office laptop 2" onChange={(event) => setName(event.target.value)} />
               <small>A name you will recognise.</small>
             </label>
+            <p className={kit.note}><JobTicks jobs={wanted} busy={busy} onChange={setWanted} /></p>
             <p className={shared.actions}>
-              <Button look="primary" type="submit" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create"}</Button>
+              <Button look="primary" type="submit" disabled={busy || !name.trim() || (!wanted.render && !wanted.design)}>{busy ? "Creating…" : "Create"}</Button>
               <Button onClick={() => setAdding(false)} disabled={busy}>Cancel</Button>
             </p>
           </form>
@@ -175,7 +230,7 @@ export default function VideoRenderLaptops() {
       ) : null}
       {made ? (
         <Panel title="Paste this into Claude on that laptop" aside={<Chip tone="warn">Shown once</Chip>}>
-          <pre className={styles.pre}>{messageFor(made.name, made.key)}</pre>
+          <pre className={styles.pre}>{messageFor(made.name, made.key, made.jobs)}</pre>
           <p className={`${kit.note} ${shared.after} ${styles.wide}`}>Anyone who has the key can take render work until you cut it.</p>
           <p className={shared.actions}>
             <Button look="primary" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</Button>
@@ -185,7 +240,7 @@ export default function VideoRenderLaptops() {
       ) : null}
       <Panel title="Laptops" hint={laptops.length ? `${laptops.filter((one) => !one.cut).length} in use` : undefined}>
         {laptops.length === 0 ? <p className={kit.note}>No laptop yet. Add this one first, then any other.</p> : (
-          <ul className={styles.list}>{laptops.map((one) => <LaptopRow key={one.id} laptop={one} busy={busy} onCut={() => void cut(one)} onRemove={() => void remove(one)} />)}</ul>
+          <ul className={styles.list}>{laptops.map((one) => <LaptopRow key={one.id} laptop={one} jobs={jobs.get(one.id)} busy={busy} onJobs={(next) => void change(one, next)} onCut={() => void cut(one)} onRemove={() => void remove(one)} />)}</ul>
         )}
         <p className={`${kit.note} ${styles.status}`} role="status">{note}</p>
       </Panel>

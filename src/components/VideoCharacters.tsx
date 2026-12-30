@@ -282,8 +282,8 @@ export default function VideoCharacters() {
               return (
                 <li key={one.id}>
                   <div><b>{one.name}</b><small>{one.online ? "Online" : "Offline"}</small></div>
-                  <label className={styles.tick}><input type="checkbox" checked={job.render} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: event.target.checked, design: job.design })} /> Render videos</label>
-                  <label className={styles.tick}><input type="checkbox" checked={job.design} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: job.render, design: event.target.checked })} /> Design characters</label>
+                  <label className={styles.tick}><input type="checkbox" checked={job.render} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: event.target.checked, design: job.design })} /> Video render</label>
+                  <label className={styles.tick}><input type="checkbox" checked={job.design} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: job.render, design: event.target.checked })} /> Character render</label>
                 </li>
               );
             })}
