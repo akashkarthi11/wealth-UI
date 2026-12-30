@@ -7,7 +7,8 @@
 //   node --use-system-ca cartoon/farm.js design next [--wait]        a designer laptop: takes the next character, writes design/<folder>
 //   node --use-system-ca cartoon/farm.js design progress <folder> "text"
 //   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
-//   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character's model
+//   node --use-system-ca cartoon/farm.js design list                 the approved characters and the channels that use each
+//   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character: its pictures and model
 // Only scene.html is sent; what it imports must already be in the kit on every laptop. A helper never runs sound.js.
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
@@ -210,6 +211,23 @@ async function fetchFile(id, version, kind, size, file) {
   } finally { fs.closeSync(handle); }
 }
 
+// A picture's size is not in the list, so it is asked for until the size it reports has arrived. A missing one is skipped.
+async function fetchPicture(id, version, kind, folder) {
+  const pieces = [];
+  for (let offset = 0, size = 1; offset < size; ) {
+    const got = await call('character-fetch', { id, version, kind, offset });
+    if (!got.ok) return;
+    const bytes = Buffer.from(got.data.bytes, 'base64');
+    if (!bytes.length) throw new Error(kind + ' stopped arriving');
+    pieces.push(bytes);
+    offset += bytes.length;
+    size = got.data.size;
+  }
+  const all = Buffer.concat(pieces);
+  const extension = all[0] === 0xff ? 'jpg' : all[0] === 0x89 ? 'png' : 'webp';
+  fs.writeFileSync(path.join(folder, kind + '.' + extension), all);
+}
+
 async function designNext() {
   let job;
   for (let last = 0; ; ) {
@@ -251,27 +269,35 @@ async function designSend(folder) {
   say('sent back; the owner can check it now');
 }
 
+async function designList() {
+  const { characters } = await must('character-list');
+  console.log(JSON.stringify(characters || [], null, 2));
+}
+
 async function designGet(name) {
   const { characters } = await must('character-list');
   const one = (characters || []).find(c => c.name.toLowerCase() === String(name || '').toLowerCase());
   if (!one || !one.size) throw new Error('no approved character with that name. Approved: ' + ((characters || []).map(c => c.name).join(', ') || 'none'));
   const folder = path.join(root, 'characters', slug(one.name, one.id));
   fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'character.json'), JSON.stringify(one, null, 2));
   await fetchFile(one.id, one.version, 'model', one.size, path.join(folder, 'model.glb'));
-  say(one.name + ', version ' + one.version + ': ' + path.join(folder, 'model.glb'));
+  for (const kind of ['front', 'side', 'face', 'expressions']) await fetchPicture(one.id, one.version, kind, folder);
+  say(one.name + ', version ' + one.version + ': ' + folder);
 }
 
 async function design() {
   const rest = process.argv[4];
   if (target === 'next') return designNext();
   if (target === 'get') return designGet(rest);
+  if (target === 'list') return designList();
   const folder = path.resolve(rest || '');
   if (rest && target === 'send') return designSend(folder);
   if (rest && target === 'progress') {
     const { id, version } = brief(folder);
     return void await must('design-progress', { id, version, text: String(process.argv[5] || '').slice(0, 200) });
   }
-  throw new Error('usage: farm.js design next [--wait] | progress <folder> "text" | send <folder> | get <name>');
+  throw new Error('usage: farm.js design next [--wait] | progress <folder> "text" | send <folder> | list | get <name>');
 }
 
 const commands = { setup, render, design, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };

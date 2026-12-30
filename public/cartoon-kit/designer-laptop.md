@@ -70,4 +70,5 @@ If either is blocked, report the exact message and use another free tool that is
 The owner approves or asks for changes on the screen; you cannot approve your own work. Videos do not load these models by themselves yet.
 
 ## Use an approved character
-`node --use-system-ca cartoon/farm.js design get <name>` writes `characters/<folder>/model.glb`.
+`node --use-system-ca cartoon/farm.js design get <name>` writes its pictures and `model.glb` to `characters/<folder>`.
+To make a channel's videos with its characters, follow `character-video.md` (it needs an AI key from the owner).
