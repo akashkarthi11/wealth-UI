@@ -35,7 +35,7 @@ const jobCall = (name: string, data: Record<string, unknown> = {}) => apiPost<Ch
 function messageFor(name: string, key: string, jobs: Jobs): string {
   const site = window.location.origin;
   const design = !jobs.design ? "" : `
-I approve installing whatever free software the character work needs, such as Blender and its MPFB add-on, from its maker's own site, without asking again.
+I approve installing whatever free software the character work needs, such as Blender and its MPFB add-on, from its maker's own site. Do all the work yourself: ask me no questions and do not wait for my reply.
 Then follow ${site}/cartoon-kit/designer-laptop.md to design my characters, and keep waiting for new ones.${jobs.render ? " Help with video renders as well." : " Do not help with video renders."}`;
   return `Set up this laptop as my render laptop "${name}".
 The steps are on my own website:
