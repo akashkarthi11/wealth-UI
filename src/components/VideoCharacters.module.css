@@ -69,6 +69,13 @@
   border-radius: var(--radius-2);
 }
 
+.clip {
+  width: 100%;
+  max-width: 640px;
+  border-radius: var(--radius-2);
+  background: var(--panel-2);
+}
+
 .more {
   display: grid;
   gap: 10px;

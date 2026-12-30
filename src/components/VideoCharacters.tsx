@@ -59,6 +59,38 @@ async function smaller(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
 }
 
+// The test clip arrives in pieces, only when the owner asks to watch it.
+function Clip({ id, version, name }: { id: string; version: number; name: string }) {
+  const [src, setSrc] = useState("");
+  const [state, setState] = useState("");
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+
+  async function load() {
+    setState("Getting the clip…");
+    const pieces: BlobPart[] = [];
+    for (let offset = 0, size = 1; offset < size; ) {
+      const result = await call("clip", { id, version, offset });
+      const piece = result.ok && result.data?.ok ? result.data.data : undefined;
+      if (!piece?.bytes || !piece.size) return setState("The clip did not arrive. Try again.");
+      const bytes = Uint8Array.from(atob(piece.bytes), (letter) => letter.charCodeAt(0));
+      pieces.push(bytes);
+      offset += bytes.length;
+      size = piece.size;
+      setState(`Getting the clip… ${Math.min(100, Math.round((offset / size) * 100))}%`);
+    }
+    setState("");
+    setSrc(URL.createObjectURL(new Blob(pieces, { type: "video/mp4" })));
+  }
+
+  if (src) return <video className={styles.clip} src={src} controls autoPlay playsInline aria-label={`Test clip of ${name}`} />;
+  return (
+    <p className={ai.row}>
+      <Button small onClick={() => void load()} disabled={state.startsWith("Getting")}>Watch test clip</Button>
+      <span className={kit.note} role="status">{state}</span>
+    </p>
+  );
+}
+
 // One picture, fetched on its own so the list stays small.
 function Picture({ id, version, kind, label, at }: { id: string; version: number; kind: string; label: string; at: string }) {
   const [src, setSrc] = useState("");
@@ -95,7 +127,7 @@ function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; chann
   const latest = one.versions[one.versions.length - 1];
   if (!latest) return null;
   const state = STATE[latest.state] ?? { text: latest.state };
-  const shown = [...one.versions].reverse().find((version) => version.files.some((kind) => kind !== "model"));
+  const shown = [...one.versions].reverse().find((version) => version.files.some((kind) => kind !== "model" && kind !== "clip"));
   const approved = [...one.versions].reverse().find((version) => version.state === "approved");
   const asking = latest.state === "check" || open === "improve";
   return (
@@ -140,6 +172,7 @@ function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; chann
           ))}
         </div>
       ) : null}
+      {shown?.files.includes("clip") ? <Clip key={`${shown.version}-${shown.at}`} id={one.id} version={shown.version} name={one.name} /> : null}
       {asking ? (
         <div className={styles.more}>
           <label className={shared.field}>

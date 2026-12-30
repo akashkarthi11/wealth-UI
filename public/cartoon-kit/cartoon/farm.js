@@ -195,7 +195,7 @@ async function setup() {
 
 // Characters: files here are data only (pictures, a model, text); nothing that arrives is ever run.
 const EXTENSION = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'model/gltf-binary': 'glb' };
-const RESULTS = ['front', 'side', 'face', 'expressions', 'model'];
+const RESULTS = ['front', 'side', 'face', 'expressions', 'model', 'clip'];
 const slug = (name, id) => (String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'character') + '-' + String(id).replace(/[^0-9a-f]/gi, '').slice(0, 6);
 async function fetchFile(id, version, kind, size, file) {
   const handle = fs.openSync(file, 'w');
@@ -238,10 +238,10 @@ function brief(folder) {
 
 async function designSend(folder) {
   const { id, version } = brief(folder);
-  const found = RESULTS.map(kind => [kind, (kind === 'model' ? ['glb'] : ['png', 'jpg', 'webp']).map(ext => path.join(folder, kind + '.' + ext)).find(f => fs.existsSync(f))]).filter(one => one[1]);
+  const found = RESULTS.map(kind => [kind, (kind === 'model' ? ['glb'] : kind === 'clip' ? ['mp4'] : ['png', 'jpg', 'webp']).map(ext => path.join(folder, kind + '.' + ext)).find(f => fs.existsSync(f))]).filter(one => one[1]);
   if (!['front', 'model'].every(kind => found.some(one => one[0] === kind))) throw new Error('at least front.png and model.glb are needed in ' + folder);
   for (const [kind, file] of found) {
-    const bytes = fs.readFileSync(file), max = (kind === 'model' ? 16 : 2) * 1024 * 1024;
+    const bytes = fs.readFileSync(file), max = (kind === 'model' ? 16 : kind === 'clip' ? 32 : 2) * 1024 * 1024;
     if (bytes.length > max) throw new Error(path.basename(file) + ' is larger than ' + max / 1048576 + ' MB; make it smaller');
     for (let offset = 0; offset < bytes.length; offset += CHUNK) await must('design-chunk', { id, version, kind, offset, bytes: bytes.subarray(offset, offset + CHUNK).toString('base64') });
     say('sent ' + path.basename(file));

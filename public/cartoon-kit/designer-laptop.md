@@ -30,7 +30,7 @@ Nothing is sent to an online service, and no account is made. Downloads are larg
 - **Character:** make an original one from the brief and the owner's images. Do not copy a character from another creator, film or channel. Make several, keep the best, then make `front.png`, `side.png`, `face.png` and `expressions.png` from that one so the face and clothes stay the same. Check eyes, hands and teeth in each.
 - **model.glb:** the Characters screen requires one. This route has no 3D body, so send a flat upright plane carrying the front picture, and say so in `note.txt`.
 - Keep the chosen pictures, the prompts, the seeds and the workflow files in the design folder, so later scenes show the same person.
-Then continue at step 5 under Design.
+Then continue at step 5 under Design (the clip), and send.
 
 ## Blender route
 The owner wants cinema-style 3D characters, using free software only. Install these two, and any other free tool the work needs (see Rules).
@@ -47,8 +47,8 @@ If either is blocked, report the exact message and use another free tool that is
    - `front.png`, `side.png`, `face.png`, `expressions.png` (each at most 2 MB, 3:4 portrait), rendered in Blender from that model, not from another picture.
    - `note.txt`: two or three lines: what you built it with, what can move, what is weak.
    Look at your own pictures before sending: hands, joints, eyes, hair and clothes from every side.
-5. `node --use-system-ca cartoon/farm.js design send design/<folder>`
-6. Keep the Blender file (`character.blend`) in the folder: videos are rendered from it. Then render a 10-second test clip, `test.mp4`, of the character talking and moving in a simple scene, 3840x2160 (1920x1080 if one frame takes over a minute). Tell the owner where the file is and how long one second of video took.
+5. Make the test clip before sending. Blender route: keep `character.blend` in the folder (videos are rendered from it) and render 10 seconds of the character talking and moving in a simple scene, `test.mp4`, 3840x2160 (1920x1080 if one frame takes over a minute). Both routes: save the copy the owner will watch as `clip.mp4` in the folder, H.264, 1920x1080 or smaller, at most 32 MB (FFmpeg from the kit does this). Put in `note.txt` how long one second of video took.
+6. `node --use-system-ca cartoon/farm.js design send design/<folder>` sends the pictures, the model, the clip and the note.
 7. Go back to step 1.
 
 The owner approves or asks for changes on the screen; you cannot approve your own work. Videos do not load these models by themselves yet.
