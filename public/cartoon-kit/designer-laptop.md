@@ -22,13 +22,16 @@ The owner wants the look of a high-end animated film: soft skin light, flowing h
 - **NVIDIA card with 8 GB or more:** take the AI route below. It is the closest free way to that look.
 - **Anything else:** take the Blender route further down, and write in `note.txt` that the card cannot run the AI route.
 
+## Both routes: install Blender first
+Install Blender (and MPFB) straight away, without asking, as "Blender route" below says: the portable zip from blender.org needs no admin rights. On the AI route it builds the real 3D model.
+
 ## AI route (free models that run on this laptop)
 Nothing is sent to an online service, and no account is made. Downloads are large (often tens of GB): check free disk space and say the size as you go.
 - **ComfyUI**, from its makers' own site or release page.
 - **Pictures:** a model whose licence allows use in YouTube videos, such as FLUX.2 klein 4B or FLUX.1 schnell, and Qwen-Image-Edit to keep the same face in new pictures. Read the licence on the model's own page first; skip any marked non-commercial. Take files from the maker's or ComfyUI's own pages only.
 - **Video:** Wan 2.2 TI2V 5B, image to video. Make one 5-second clip, `test.mp4`, from the approved look, and say how long it took.
 - **Character:** make an original one from the brief and the owner's images. Do not copy a character from another creator, film or channel. Make several, keep the best, then make `front.png`, `side.png`, `face.png` and `expressions.png` from that one so the face and clothes stay the same. Check eyes, hands and teeth in each.
-- **model.glb:** the Characters screen requires one. This route has no 3D body, so send a flat upright plane carrying the front picture, and say so in `note.txt`.
+- **model.glb:** a real 3D character, not a flat stand-in. Build it in Blender as step 4 under Design says, matching the approved look as closely as you can; the four pictures and the clip still come from the AI models. Say in `note.txt` how close the 3D model is.
 - Keep the chosen pictures, the prompts, the seeds and the workflow files in the design folder, so later scenes show the same person.
 Then continue at step 5 under Design (the clip), and send.
 
