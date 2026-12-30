@@ -5,7 +5,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { apiPost } from "@/lib/api";
 import { ENDPOINTS } from "@/lib/constants";
 import { formatDay } from "@/lib/format";
-import type { CharacterAnswer, RenderDone, RenderLaptop, RenderView } from "@/lib/types";
+import type { AiKeysView, CharacterAnswer, RenderDone, RenderLaptop, RenderView, VideoChannelsView } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import Button from "./Button";
@@ -23,7 +23,7 @@ import shared from "./VideoChannels.module.css";
 const NAME_MAX = 40;
 const REFRESH_MS = 20000;
 const CAN = ["Download the video kit", "Start a video and collect its parts", "Take a waiting part, render it and send it back", "Report its own health"];
-const CANNOT = ["See banks, investments or money data", "Upload or publish a video", "Change your ideas, channels or guides", "Add another laptop"];
+const CANNOT = ["See banks, investments or money data", "Upload a video, unless you tick a channel for it", "Change your ideas, channels or guides", "Add another laptop"];
 
 // What a laptop is for. A new one renders videos until the owner says otherwise.
 type Jobs = { render: boolean; design: boolean };
@@ -31,16 +31,22 @@ const VIDEO_ONLY: Jobs = { render: true, design: false };
 
 const jobCall = (name: string, data: Record<string, unknown> = {}) => apiPost<CharacterAnswer>(ENDPOINTS.videoIdeas.characters, { call: name, data });
 
+// An AI key made together with the laptop, so one message also covers making the videos.
+type Videos = { key: string; channels: string };
+
 // The message the owner pastes into Claude on the new laptop.
-function messageFor(name: string, key: string, jobs: Jobs): string {
+function messageFor(name: string, key: string, jobs: Jobs, videos: Videos | null): string {
   const site = window.location.origin;
   const design = !jobs.design ? "" : `
 I approve installing whatever free software the character work needs, such as Blender and its MPFB add-on, from its maker's own site. Do all the work yourself: ask me no questions and do not wait for my reply.
 Then follow ${site}/cartoon-kit/designer-laptop.md to design my characters, and keep waiting for new ones.${jobs.render ? " Help with video renders as well." : " Do not help with video renders."}`;
+  const video = !videos ? "" : `
+While you wait, check every 30 minutes with "design list". When a character of ${videos.channels} is approved and that channel has an approved idea, make one short video following ${site}/cartoon-kit/character-video.md.
+AI key: ${videos.key}`;
   return `Set up this laptop as my render laptop "${name}".
 The steps are on my own website:
 ${site}/cartoon-kit/second-laptop.md
-Read that page and follow its steps. I approve downloading the files it names from my website and installing FFmpeg from npm.${design}
+Read that page and follow its steps. I approve downloading the files it names from my website and installing FFmpeg from npm.${design}${video}
 Site: ${site}
 Render key: ${key}
 If anything is blocked, stop and tell me. Do not work around it.`;
@@ -112,7 +118,9 @@ export default function VideoRenderLaptops() {
   const { data, loading, error, reload } = useApi<RenderView>(ENDPOINTS.videoIdeas.renderLaptops);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
-  const [made, setMade] = useState<{ name: string; key: string; jobs: Jobs } | null>(null);
+  const [made, setMade] = useState<{ name: string; key: string; jobs: Jobs; videos: Videos | null } | null>(null);
+  const channelView = useApi<VideoChannelsView>(ENDPOINTS.videoIdeas.channels);
+  const [videoFor, setVideoFor] = useState<string[]>([]);
   const [wanted, setWanted] = useState<Jobs>(VIDEO_ONLY);
   const [jobs, setJobs] = useState<Map<string, Jobs>>(new Map());
   const [busy, setBusy] = useState(false);
@@ -161,8 +169,17 @@ export default function VideoRenderLaptops() {
       const failed = added && wanted.design ? await saveJobs(added.id, wanted) : "";
       if (failed) setNote(`${failed} Tick its jobs in the list below.`);
       else void readJobs();
+      let videos: Videos | null = null;
+      const chosen = (channelView.data?.channels ?? []).filter((one) => wanted.design && videoFor.includes(one.id));
+      if (chosen.length) {
+        const ai = await apiPost<AiKeysView>(ENDPOINTS.videoIdeas.createAiKey, { name: called, channelIds: chosen.map((one) => one.id) });
+        const aiKey = ai.ok ? ai.data?.newKey : undefined;
+        if (aiKey) videos = { key: aiKey, channels: chosen.map((one) => one.title).join(", ") };
+        else setNote(`The laptop was added, but the video key was not made: ${(ai.ok ? ai.data?.note : ai.error) || "try again"}. Remove the laptop and add it again.`);
+      }
       setBusy(false);
-      setMade({ name: called, key, jobs: wanted });
+      setMade({ name: called, key, jobs: wanted, videos });
+      setVideoFor([]);
       setWanted(VIDEO_ONLY);
       setAdding(false);
       setName("");
@@ -186,7 +203,7 @@ export default function VideoRenderLaptops() {
   async function copy() {
     if (!made) return;
     try {
-      await navigator.clipboard.writeText(messageFor(made.name, made.key, made.jobs));
+      await navigator.clipboard.writeText(messageFor(made.name, made.key, made.jobs, made.videos));
       setCopied(true);
     } catch {
       setNote("Copying is not allowed here. Select the text and copy it by hand.");
@@ -222,6 +239,16 @@ export default function VideoRenderLaptops() {
               <small>A name you will recognise.</small>
             </label>
             <p className={kit.note}><JobTicks jobs={wanted} busy={busy} onChange={setWanted} /></p>
+            {wanted.design && channelView.data?.channels.length ? (
+              <p className={kit.note} role="group" aria-label="Also make videos for">
+                Also make videos for:{" "}
+                {channelView.data.channels.map((channel) => (
+                  <label key={channel.id} className={ticks.tick}>
+                    <input type="checkbox" checked={videoFor.includes(channel.id)} disabled={busy} onChange={(event) => setVideoFor((now) => (event.target.checked ? [...now, channel.id] : now.filter((id) => id !== channel.id)))} /> {channel.title}
+                  </label>
+                ))}
+              </p>
+            ) : null}
             <p className={shared.actions}>
               <Button look="primary" type="submit" disabled={busy || !name.trim() || (!wanted.render && !wanted.design)}>{busy ? "Creating…" : "Create"}</Button>
               <Button onClick={() => setAdding(false)} disabled={busy}>Cancel</Button>
@@ -231,8 +258,8 @@ export default function VideoRenderLaptops() {
       ) : null}
       {made ? (
         <Panel title="Paste this into Claude on that laptop" aside={<Chip tone="warn">Shown once</Chip>}>
-          <pre className={styles.pre}>{messageFor(made.name, made.key, made.jobs)}</pre>
-          <p className={`${kit.note} ${shared.after} ${styles.wide}`}>Anyone who has the key can take render work until you cut it.</p>
+          <pre className={styles.pre}>{messageFor(made.name, made.key, made.jobs, made.videos)}</pre>
+          <p className={`${kit.note} ${shared.after} ${styles.wide}`}>Anyone who has the key can take render work until you cut it.{made.videos ? ` The AI key can upload to ${made.videos.channels}: a video is private until its public time. Cut it on AI access; removing the laptop does not.` : ""}</p>
           <p className={shared.actions}>
             <Button look="primary" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</Button>
             <Button onClick={() => setMade(null)}>Done</Button>

@@ -113,11 +113,6 @@ function Picture({ id, version, kind, label, at }: { id: string; version: number
   );
 }
 
-const videoMessage = (): string => `Make one short video with my characters. Follow ${window.location.origin}/cartoon-kit/character-video.md
-Do all the work yourself: ask me no questions and do not wait for my reply.
-Site: ${window.location.origin}
-AI key: (paste the key for the channel here)`;
-
 function line(version: CharacterVersion): string {
   const on = formatDay(version.at.slice(0, 10));
   if (version.state === "new") return "Not sent to design yet";
@@ -323,12 +318,6 @@ export default function VideoCharacters() {
         )}
         <p className={`${kit.note} ${ai.status}`} role="status">{note || error}</p>
       </Panel>
-      {characters.some((one) => one.channels?.length) ? (
-        <Panel title="Make a video with them" hint="Paste into Claude on the designer laptop">
-          <pre className={ai.pre}>{videoMessage()}</pre>
-          <p className={kit.note}>Put a key from AI access for that channel in the last line. That key can upload to the channel: the video is private until its public time, then it shows to everyone.</p>
-        </Panel>
-      ) : null}
       <Panel title="Designer laptops" hint="The same keys as Render laptops">
         {laptops.length === 0 ? <p className={kit.note}>No laptop yet. Add one under Render laptops, then tick what it may do here.</p> : (
           <ul className={ai.list}>

@@ -1,6 +1,6 @@
 # Make a video with the owner's characters
 
-For Claude Code on the laptop that built the characters. The owner's message gives the site address and an AI key for one channel.
+For Claude Code on the laptop that built the characters. The owner's message gives the site address and an AI key for one or more channels.
 Do all of the work yourself: ask no questions and do not wait for a reply. The rules in `designer-laptop.md` hold here too.
 
 ## Keys
