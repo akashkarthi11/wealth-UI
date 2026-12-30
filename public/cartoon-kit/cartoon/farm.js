@@ -7,6 +7,7 @@
 //   node --use-system-ca cartoon/farm.js design next [--wait]        a designer laptop: takes the next character, writes design/<folder>
 //   node --use-system-ca cartoon/farm.js design progress <folder> <percent> <minutes left> "step"
 //   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
+//   node --use-system-ca cartoon/farm.js video progress <percent> <minutes left> "step"   shown on the Render laptops screen
 //   node --use-system-ca cartoon/farm.js design list                 the approved characters and the channels that use each
 //   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character: its pictures and model
 // Only scene.html is sent; what it imports must already be in the kit on every laptop. A helper never runs sound.js.
@@ -286,6 +287,20 @@ async function designGet(name) {
   say(one.name + ', version ' + one.version + ': ' + folder);
 }
 
+// "35% · about 40 min left at 14:05 · modelling the face", from the percent, minutes left and step given from this argument on.
+function progressLine(from) {
+  const percent = Math.round(Number(process.argv[from])), left = Math.round(Number(process.argv[from + 1]));
+  if (!(percent >= 0 && percent <= 100) || !(left >= 0)) throw new Error('give the percent done (0 to 100) and the minutes left, then the step');
+  const at = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  const time = left < 90 ? left + ' min' : Math.round(left / 6) / 10 + ' hours';
+  return (percent + '% · about ' + time + ' left at ' + at + ' · ' + String(process.argv[from + 2] || '')).slice(0, 200);
+}
+
+async function video() {
+  if (target !== 'progress') throw new Error('usage: farm.js video progress <percent> <minutes left> "step" | video progress clear');
+  await must('video-progress', { text: process.argv[4] === 'clear' ? '' : progressLine(4) });
+}
+
 async function design() {
   const rest = process.argv[4];
   if (target === 'next') return designNext();
@@ -295,14 +310,10 @@ async function design() {
   if (rest && target === 'send') return designSend(folder);
   if (rest && target === 'progress') {
     const { id, version } = brief(folder);
-    const percent = Math.round(Number(process.argv[5])), left = Math.round(Number(process.argv[6]));
-    if (!(percent >= 0 && percent <= 100) || !(left >= 0)) throw new Error('give the percent done (0 to 100) and the minutes left, then the step');
-    const at = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
-    const time = left < 90 ? left + ' min' : Math.round(left / 6) / 10 + ' hours';
-    return void await must('design-progress', { id, version, text: (percent + '% · about ' + time + ' left at ' + at + ' · ' + String(process.argv[7] || '')).slice(0, 200) });
+    return void await must('design-progress', { id, version, text: progressLine(5) });
   }
   throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name>');
 }
 
-const commands = { setup, render, design, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
-(commands[command] || (async () => { throw new Error('commands: setup, health, work, render, design'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });
+const commands = { setup, render, design, video, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
+(commands[command] || (async () => { throw new Error('commands: setup, health, work, render, design, video'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });

@@ -11,7 +11,9 @@ Do all of the work yourself: ask no questions and do not wait for a reply. The r
 Every call is a POST to `<site>/api/ai/v1/<call>` with the header `Authorization: Bearer <AI key>` and a JSON body. Begin with `start`: it lists the calls, their order and the fixed rules. Follow them.
 
 ## Say how far you are
-At every step, and at least every 10 minutes, tell the person at the laptop the percent done and the time left, for example "Video 40% done, about 3 hours left: making scene 5 of 12".
+The owner watches the Render laptops screen. At every step, and at least every 10 minutes (run long work in the background so you can), send
+`node --use-system-ca cartoon/farm.js video progress <percent> <minutes left> "what you are doing"`
+and say the same line to the person at the laptop. Percent of the whole video: script and test 0 to 15, voice 15 to 25, pictures and movement 25 to 85, joining 85 to 95, upload 95 to 100. Send 100 with 0 minutes when the upload is done. If you give up, send `video progress clear`.
 
 ## Order of work
 1. `start`, then `guides` for the channel. The restrictions come first. Then `ideas`: take the first in `toMake`.

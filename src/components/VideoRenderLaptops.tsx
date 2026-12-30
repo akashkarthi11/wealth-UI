@@ -78,6 +78,17 @@ function usedLine(laptop: RenderLaptop): string {
   return `Made ${formatDay(laptop.createdAt?.slice(0, 10))} · ${laptop.lastUsedAt ? `last used ${when(laptop.lastUsedAt)}` : "not used yet"}`;
 }
 
+// The video this laptop is making: its line starts with the percent done.
+function VideoProgress({ name, line }: { name: string; line: string }) {
+  const percent = Math.min(Number(/^(\d{1,3})%/.exec(line)?.[1] ?? 0), 100);
+  return (
+    <>
+      <small>{percent === 100 ? "Video finished · " : "Making a video: "}{line}</small>
+      {percent < 100 ? <progress className={ticks.bar} value={percent} max={100} aria-label={`${name}: video ${percent}% done`} /> : null}
+    </>
+  );
+}
+
 function LaptopRow({ laptop, jobs, busy, onJobs, onCut, onRemove }: { laptop: RenderLaptop; jobs?: Jobs; busy: boolean; onJobs: (next: Jobs) => void; onCut: () => void; onRemove: () => void }) {
   const [sure, setSure] = useState<"" | "cut" | "remove">("");
   const [open, setOpen] = useState(false);
@@ -89,6 +100,7 @@ function LaptopRow({ laptop, jobs, busy, onJobs, onCut, onRemove }: { laptop: Re
         <small>ends in {laptop.hint}</small>
         <small>{usedLine(laptop)}</small>
         {!laptop.cut && health ? <small>{health}</small> : null}
+        {!laptop.cut && laptop.health?.video ? <VideoProgress name={laptop.name} line={laptop.health.video} /> : null}
       </div>
       <span className={styles.row}>
         {laptop.cut ? <Chip>Cut</Chip> : <Chip tone={laptop.online ? undefined : "warn"}>{laptop.online ? "Online" : "Offline"}</Chip>}
