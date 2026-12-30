@@ -12,17 +12,24 @@ For Claude Code on the laptop the owner ticked "Character render" for, on the Re
 ## Set up (once)
 Set up the laptop as `second-laptop.md` steps 1 to 5 say (same key). The owner then ticks "Character render" for it on the screen.
 
+## Free software for high quality (once)
+The owner wants cinema-style 3D characters, using free software only. Install these two when the owner's message approves them; ask before anything else.
+- **Blender** 4.2 LTS or newer, from blender.org only. The portable zip needs no admin rights. Say its size before downloading.
+- **MPFB** (MakeHuman for Blender), a free add-on, from extensions.blender.org only, with the free MakeHuman asset packs (skin, eyes, hair, clothes) from its makers.
+If either is blocked, stop and tell the owner the exact message. Note the graphics chip and memory: they decide how long a picture takes.
+
 ## Design
 1. `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`).
 2. Read the brief and look at every image. For a new version, change what `changes` asks and keep the rest.
 3. Say how far you are: `node --use-system-ca cartoon/farm.js design progress design/<folder> "modelling the face"`.
-4. Build the character in that folder:
+4. Build the character in Blender, driving it with your own Python scripts (keep them in the folder). Start from an MPFB body and shape it into the brief's style: for a soft cartoon, larger eyes, a smaller nose and chin, smooth skin with soft light inside it, thick grouped hair, cloth with a visible weave, warm key light and a soft rim light. Render a picture, look at it, fix what is weak, and repeat until it holds up in a close-up. Then put these in the folder:
    - `model.glb` (glTF binary, at most 16 MB, textures inside): standing, feet at 0, facing +Z, with a skeleton, and mouth and eye shapes that can move (talk, wide, happy, sad, surprise, blink).
-   - `front.png`, `side.png`, `face.png`, `expressions.png` (each at most 2 MB, 3:4 portrait), drawn from that model, not from another picture.
+   - `front.png`, `side.png`, `face.png`, `expressions.png` (each at most 2 MB, 3:4 portrait), rendered in Blender from that model, not from another picture.
    - `note.txt`: two or three lines: what you built it with, what can move, what is weak.
    Look at your own pictures before sending: hands, joints, eyes, hair and clothes from every side.
 5. `node --use-system-ca cartoon/farm.js design send design/<folder>`
-6. Go back to step 1.
+6. Keep the Blender file (`character.blend`) in the folder: videos are rendered from it. Then render a 10-second test clip, `test.mp4`, of the character talking and moving in a simple scene, 3840x2160 (1920x1080 if one frame takes over a minute). Tell the owner where the file is and how long one second of video took.
+7. Go back to step 1.
 
 The owner approves or asks for changes on the screen; you cannot approve your own work. Videos do not load these models by themselves yet.
 
