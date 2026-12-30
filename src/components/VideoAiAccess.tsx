@@ -105,8 +105,8 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-function KeyRow({ aiKey, busy, onCalls, onCut }: { aiKey: AiKey; busy: boolean; onCalls: () => void; onCut: () => void }) {
-  const [sure, setSure] = useState(false);
+function KeyRow({ aiKey, busy, onCalls, onCut, onRemove }: { aiKey: AiKey; busy: boolean; onCalls: () => void; onCut: () => void; onRemove: () => void }) {
+  const [sure, setSure] = useState<"" | "cut" | "remove">("");
   return (
     <li data-cut={aiKey.cut}>
       <div>
@@ -114,15 +114,23 @@ function KeyRow({ aiKey, busy, onCalls, onCut }: { aiKey: AiKey; busy: boolean; 
         <small>{channelLine(aiKey)}{aiKey.hint ? ` · ends in ${aiKey.hint}` : ""}</small>
         <small>{usedLine(aiKey)}</small>
       </div>
-      {aiKey.cut ? <Chip>Cut</Chip> : (
-        <span className={styles.row}>
-          <Button small onClick={onCalls} disabled={busy}>What it did</Button>
-          {sure
-            ? <><Button small look="danger" onClick={() => { setSure(false); onCut(); }} disabled={busy}>Yes, cut it</Button><Button small look="quiet" onClick={() => setSure(false)} disabled={busy}>Keep it</Button></>
-            : <Button small look="danger" onClick={() => setSure(true)} disabled={busy}>Cut key</Button>}
-        </span>
-      )}
-      {sure ? <p className={kit.note}>The AI that uses this key is refused from now on. A cut key cannot be turned on again.</p> : null}
+      <span className={styles.row}>
+        {aiKey.cut ? <Chip>Cut</Chip> : null}
+        {sure ? (
+          <>
+            <Button small look="danger" onClick={() => { const chosen = sure; setSure(""); (chosen === "cut" ? onCut : onRemove)(); }} disabled={busy}>{sure === "cut" ? "Yes, cut it" : "Yes, remove it"}</Button>
+            <Button small look="quiet" onClick={() => setSure("")} disabled={busy}>Keep it</Button>
+          </>
+        ) : (
+          <>
+            {aiKey.cut ? null : <Button small onClick={onCalls} disabled={busy}>What it did</Button>}
+            {aiKey.cut ? null : <Button small look="danger" onClick={() => setSure("cut")} disabled={busy}>Cut key</Button>}
+            <Button small look="quiet" onClick={() => setSure("remove")} disabled={busy}>Remove</Button>
+          </>
+        )}
+      </span>
+      {sure === "cut" ? <p className={kit.note}>The AI that uses this key is refused from now on. A cut key cannot be turned on again.</p> : null}
+      {sure === "remove" ? <p className={kit.note}>{aiKey.cut ? "" : "The AI that uses this key is refused from now on. "}The key and the record of what it did are deleted for good.</p> : null}
     </li>
   );
 }
@@ -310,6 +318,15 @@ export default function VideoAiAccess() {
     if (result.ok) reload();
   }
 
+  async function remove(key: AiKey) {
+    setBusy(true);
+    setNote("");
+    const result = await apiPost<AiKeysView>(ENDPOINTS.videoIdeas.removeAiKey, { id: key.id });
+    setBusy(false);
+    setNote(result.ok ? result.data?.note || `Removed: ${key.name}` : result.error || "The key was not removed. Try again.");
+    if (result.ok) reload();
+  }
+
   if (loading && !data) return <StateMessage kind="loading" text="Reading the keys…" />;
   if (error || !data) return <StateMessage kind="error" text={error || "The keys could not be loaded."} onRetry={reload} />;
 
@@ -335,7 +352,7 @@ export default function VideoAiAccess() {
         ) : (
           <ul className={styles.list}>
             {data.keys.map((key) => (
-              <KeyRow key={key.id} aiKey={key} busy={busy} onCalls={() => { setCallsOf(key.id); setView("calls"); }} onCut={() => void cut(key)} />
+              <KeyRow key={key.id} aiKey={key} busy={busy} onCalls={() => { setCallsOf(key.id); setView("calls"); }} onCut={() => void cut(key)} onRemove={() => void remove(key)} />
             ))}
           </ul>
         )}
