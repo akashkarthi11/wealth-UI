@@ -5,7 +5,7 @@
 //   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4]
 //                                                          the main laptop: starts a video, helps, collects, joins
 //   node --use-system-ca cartoon/farm.js design next [--wait]        a designer laptop: takes the next character, writes design/<folder>
-//   node --use-system-ca cartoon/farm.js design progress <folder> "text"
+//   node --use-system-ca cartoon/farm.js design progress <folder> <percent> <minutes left> "step"
 //   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
 //   node --use-system-ca cartoon/farm.js design list                 the approved characters and the channels that use each
 //   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character: its pictures and model
@@ -295,9 +295,13 @@ async function design() {
   if (rest && target === 'send') return designSend(folder);
   if (rest && target === 'progress') {
     const { id, version } = brief(folder);
-    return void await must('design-progress', { id, version, text: String(process.argv[5] || '').slice(0, 200) });
+    const percent = Math.round(Number(process.argv[5])), left = Math.round(Number(process.argv[6]));
+    if (!(percent >= 0 && percent <= 100) || !(left >= 0)) throw new Error('give the percent done (0 to 100) and the minutes left, then the step');
+    const at = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+    const time = left < 90 ? left + ' min' : Math.round(left / 6) / 10 + ' hours';
+    return void await must('design-progress', { id, version, text: (percent + '% · about ' + time + ' left at ' + at + ' · ' + String(process.argv[7] || '')).slice(0, 200) });
   }
-  throw new Error('usage: farm.js design next [--wait] | progress <folder> "text" | send <folder> | list | get <name>');
+  throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name>');
 }
 
 const commands = { setup, render, design, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };

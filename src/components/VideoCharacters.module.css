@@ -44,6 +44,12 @@
   overflow-wrap: anywhere;
 }
 
+.bar {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--green);
+}
+
 .views {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

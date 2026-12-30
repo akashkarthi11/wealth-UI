@@ -39,7 +39,7 @@ const FIELDS = [
   ["family", "Friends or family among your characters", "Kumar's daughter"], ["voice", "Voice", "Young, bright, medium speed"],
 ] as const;
 const CAN = ["Read the character details and images you sent", "Say it has started, and how far it is", "Send back the character file, pictures and a note"];
-const CANNOT = ["See banks, investments or money data", "Approve its own work", "Upload or publish a video", "Send programs that run on your other laptops"];
+const CANNOT = ["See banks, investments or money data", "Approve its own work", "Upload a video, unless you tick a channel for it", "Send programs that run on your other laptops"];
 
 const call = (name: string, data: Record<string, unknown> = {}) => apiPost<CharacterAnswer>(ENDPOINTS.videoIdeas.characters, { call: name, data });
 
@@ -121,6 +121,12 @@ function line(version: CharacterVersion): string {
   return `${version.laptop ? `Built on ${version.laptop} · ` : ""}${on}`;
 }
 
+// A laptop's progress line starts with the percent done, such as "35% · about 40 min left".
+function percentOf(version: CharacterVersion): number | null {
+  const found = version.state === "designing" ? /^(\d{1,3})%/.exec(version.progress ?? "") : null;
+  return found ? Math.min(Number(found[1]), 100) : null;
+}
+
 function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean> }) {
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete">("");
@@ -130,6 +136,7 @@ function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; chann
   const shown = [...one.versions].reverse().find((version) => version.files.some((kind) => kind !== "model" && kind !== "clip"));
   const approved = [...one.versions].reverse().find((version) => version.state === "approved");
   const asking = latest.state === "check" || open === "improve";
+  const percent = percentOf(latest);
   return (
     <li className={styles.one}>
       <div className={styles.head}>
@@ -154,6 +161,7 @@ function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; chann
           ) : <Button small look="quiet" onClick={() => setOpen("delete")} disabled={busy}>Delete</Button>}
         </span>
       </div>
+      {percent === null ? null : <progress className={styles.bar} value={percent} max={100} aria-label={`${one.name}: ${percent}% done`} />}
       {one.channels && channels.length ? (
         <div className={ai.row} role="group" aria-label={`Channels that use ${one.name}`}>
           <span className={kit.label}>Used on</span>

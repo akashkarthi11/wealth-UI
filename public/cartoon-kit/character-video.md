@@ -10,6 +10,9 @@ Do all of the work yourself: ask no questions and do not wait for a reply. The r
 ## The app
 Every call is a POST to `<site>/api/ai/v1/<call>` with the header `Authorization: Bearer <AI key>` and a JSON body. Begin with `start`: it lists the calls, their order and the fixed rules. Follow them.
 
+## Say how far you are
+At every step, and at least every 10 minutes, tell the person at the laptop the percent done and the time left, for example "Video 40% done, about 3 hours left: making scene 5 of 12".
+
 ## Order of work
 1. `start`, then `guides` for the channel. The restrictions come first. Then `ideas`: take the first in `toMake`.
 2. `node --use-system-ca cartoon/farm.js design list`. Use only characters whose `channels` holds this channel's id. If there is none, stop and report that. Do not make the video with another character.
