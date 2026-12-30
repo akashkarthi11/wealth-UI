@@ -14,7 +14,7 @@ const COMPOUNDING = [["simple", "Simple"], ["monthly", "Monthly"], ["quarterly",
 // Today as YYYY-MM-DD in the browser's own day, the latest a balance can be dated.
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Admin only (the BSS refuses anyone else). Records the balance of an account that has one: verified = read from the bank, reported = an estimate.
+// Records the balance of an account that has one: verified = read from the bank, reported = an estimate.
 export function RecordBalanceForm({ account, onSaved }: { account: Account; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -95,7 +95,7 @@ export function RecordBalanceForm({ account, onSaved }: { account: Account; onSa
   );
 }
 
-// Admin only. One tap marks the shown balance as read from the bank: it saves the same amount again, as verified, dated now.
+// One tap marks the shown balance as read from the bank: it saves the same amount again, as verified, dated now.
 export function ConfirmBalanceButton({ account, onSaved }: { account: Account; onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -129,7 +129,7 @@ export function ConfirmBalanceButton({ account, onSaved }: { account: Account; o
   );
 }
 
-// Admin only. Changes the terms of a fixed deposit; a box left empty keeps the saved value.
+// Changes the terms of a fixed deposit; a box left empty keeps the saved value.
 export function FdTermsForm({ account, onSaved }: { account: Account; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
   const [principal, setPrincipal] = useState(account.fdPrincipal === null ? "" : String(account.fdPrincipal));
@@ -218,7 +218,7 @@ export function FdTermsForm({ account, onSaved }: { account: Account; onSaved: (
   );
 }
 
-// Admin only. Closing stops the account's interest and takes it out of the totals (it moves to Closed accounts, history stays); reopening reverses it. Closing asks once more.
+// Closing stops the account's interest and takes it out of the totals (it moves to Closed accounts, history stays); reopening reverses it. Closing asks once more.
 export function AccountStatusForm({ account, onChanged }: { account: Account; onChanged: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

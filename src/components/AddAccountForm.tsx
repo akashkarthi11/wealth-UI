@@ -32,7 +32,7 @@ interface Props {
   institutions?: string[];
 }
 
-// Admin only (the BSS refuses anyone else). A bank has no record of its own: it exists once it has an account, so adding a bank adds its first account.
+// Every user adds their own accounts. A bank has no record of its own: it exists once it has an account, so adding a bank adds its first account.
 export default function AddAccountForm({ kind, institution, onSaved, open: controlled, onOpenChange, institutions }: Props) {
   const [openState, setOpenState] = useState(false);
   const open = controlled ?? openState;

@@ -88,8 +88,8 @@ function figures(account: Account, isFixedDeposit: boolean): StatItem[] {
   return [first];
 }
 
-// One account: its balance and status, card or deposit figures, balance history and the splits inside it.
-export default function AccountDetailPanel({ accountId, canEdit = false }: { accountId: string; canEdit?: boolean }) {
+// One of the user's own accounts: its balance and status, card or deposit figures, balance history, the splits inside it and the forms that change it.
+export default function AccountDetailPanel({ accountId }: { accountId: string }) {
   const { data, loading, error, reload } = useApi<AccountDetail>(ENDPOINTS.accounts.detail, { id: accountId });
 
   if (loading && !data) return <StateMessage kind="loading" text="Loading the account…" />;
@@ -109,7 +109,7 @@ export default function AccountDetailPanel({ accountId, canEdit = false }: { acc
     <Stack>
       <Link href={ROUTES.banks} className={styles.back}>‹ Banks</Link>
       <PageHead title={account.accountName} sub={<span className={styles.sub}>{[account.bankName, humanKey(account.subtypeCode), account.maskedIdentifier ? `••${account.maskedIdentifier}` : "", account.currency].filter(Boolean).join(" · ")}<BalanceBadge status={account.balanceStatus} /></span>}>
-        {canEdit && hasBalance ? <ConfirmBalanceButton account={account} onSaved={reload} /> : null}
+        {hasBalance ? <ConfirmBalanceButton account={account} onSaved={reload} /> : null}
       </PageHead>
       <StatRow items={figures(account, isFixedDeposit)} />
       {account.combinedCardId ? <p className={facts.empty}>This account shares its balance with a credit card. When you enter the bank's combined figure, only the part above the card's available credit is kept as savings, and interest runs on that part.</p> : null}
@@ -134,7 +134,7 @@ export default function AccountDetailPanel({ accountId, canEdit = false }: { acc
             { label: "Interest paid", value: account.fdPayout ? humanKey(account.fdPayout) : DASH },
             { label: "Interest added", value: account.fdCompounding ? humanKey(account.fdCompounding) : DASH },
           ]} />
-          {canEdit ? <FdTermsForm key={`${account.fdPrincipal}-${account.fdMaturityOn}-${account.fdPayout}-${account.fdCompounding}`} account={account} onSaved={reload} /> : null}
+          <FdTermsForm key={`${account.fdPrincipal}-${account.fdMaturityOn}-${account.fdPayout}-${account.fdCompounding}`} account={account} onSaved={reload} />
         </Panel>
       ) : null}
       {splits.length > 0 ? (
@@ -153,14 +153,12 @@ export default function AccountDetailPanel({ accountId, canEdit = false }: { acc
           <RowList label="Balance history" rows={balances.map((row) => ({ key: row.asOf, title: formatStamp(row.asOf), sub: row.note ?? undefined, value: formatMoney(row.balance, account.currency), note: <BalanceBadge status={row.status} /> }))} />
         )}
       </Panel>
-      {canEdit ? (
-        <Panel title="Manage this account" hint="Only an admin sees this.">
-          <div className={styles.manage}>
-            {hasBalance ? <RecordBalanceForm account={account} onSaved={reload} /> : null}
-            <AccountStatusForm key={account.status} account={account} onChanged={reload} />
-          </div>
-        </Panel>
-      ) : null}
+      <Panel title="Manage this account">
+        <div className={styles.manage}>
+          {hasBalance ? <RecordBalanceForm account={account} onSaved={reload} /> : null}
+          <AccountStatusForm key={account.status} account={account} onChanged={reload} />
+        </div>
+      </Panel>
     </Stack>
   );
 }

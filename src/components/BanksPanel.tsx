@@ -52,8 +52,8 @@ function closedRow(account: Account): RowItem {
   return { key: account.id, href: bankRoute(account.id), lead: <Mono name={account.bankName} />, title: account.accountName, sub: joined([account.bankName, humanKey(account.subtypeCode), digits(account)]), value: <Chip>Closed</Chip> };
 }
 
-// Every bank account, wallet, card and loan the user has, with the totals at the top. Rupee balances only are added up.
-export default function BanksPanel({ canAdd = false }: { canAdd?: boolean }) {
+// Every bank account, wallet, card and loan the user has, with the totals at the top. Rupee balances only are added up. Every user adds their own accounts.
+export default function BanksPanel() {
   const { data, loading, error, reload } = useApi<AccountsOverview>(ENDPOINTS.accounts.list);
   const [adding, setAdding] = useState(false);
 
@@ -94,12 +94,12 @@ export default function BanksPanel({ canAdd = false }: { canAdd?: boolean }) {
   return (
     <Stack>
       <PageHead title="Banks" sub={summary}>
-        {canAdd ? <Button look="primary" onClick={() => setAdding((now) => !now)} aria-expanded={adding}><PlusIcon />Add account</Button> : null}
+        <Button look="primary" onClick={() => setAdding((now) => !now)} aria-expanded={adding}><PlusIcon />Add account</Button>
       </PageHead>
-      {canAdd ? <AddAccountForm kind="bank" open={adding} onOpenChange={setAdding} onSaved={reload} institutions={banks} /> : null}
+      <AddAccountForm kind="bank" open={adding} onOpenChange={setAdding} onSaved={reload} institutions={banks} />
       {all.length > 0 ? <StatRow items={stats} /> : null}
       <RefreshBar fetchedAt={data.fetchedAt} stale={data.stale} endpoint={ENDPOINTS.accounts.refresh} reload={reload} />
-      {all.length === 0 ? <StateMessage kind="empty" text={canAdd ? "No accounts yet. Add the first one with Add account." : "Accounts are created from your bank emails and SMS: connect Gmail or the phone app first."} /> : null}
+      {all.length === 0 ? <StateMessage kind="empty" text="No accounts yet. Add the first one with Add account." /> : null}
       {cards.length > 0 ? (
         <div className={styles.layout}>
           <div className={styles.lists}>{lists}</div>
