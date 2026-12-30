@@ -5,7 +5,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { apiPost } from "@/lib/api";
 import { ENDPOINTS } from "@/lib/constants";
 import { formatDay } from "@/lib/format";
-import type { CharacterAnswer, CharacterVersion, RenderView, VideoCharacter } from "@/lib/types";
+import type { CharacterAnswer, CharacterVersion, RenderView, VideoChannel, VideoChannelsView, VideoCharacter } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import Button from "./Button";
@@ -89,7 +89,7 @@ function line(version: CharacterVersion): string {
   return `${version.laptop ? `Built on ${version.laptop} · ` : ""}${on}`;
 }
 
-function CharacterRow({ one, busy, act }: { one: VideoCharacter; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean> }) {
+function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean> }) {
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete">("");
   const latest = one.versions[one.versions.length - 1];
@@ -122,6 +122,16 @@ function CharacterRow({ one, busy, act }: { one: VideoCharacter; busy: boolean; 
           ) : <Button small look="quiet" onClick={() => setOpen("delete")} disabled={busy}>Delete</Button>}
         </span>
       </div>
+      {one.channels && channels.length ? (
+        <div className={ai.row} role="group" aria-label={`Channels that use ${one.name}`}>
+          <span className={kit.label}>Used on</span>
+          {channels.map((channel) => (
+            <label key={channel.id} className={styles.tick}>
+              <input type="checkbox" checked={one.channels?.includes(channel.id) ?? false} disabled={busy} onChange={(event) => void act("channel", { id: one.id, channelId: channel.id, on: event.target.checked })} /> {channel.title}
+            </label>
+          ))}
+        </div>
+      ) : null}
       {open === "delete" ? <p className={kit.note}>The character, every version, its pictures and its file are deleted for good.</p> : null}
       {shown ? (
         <div className={styles.views}>
@@ -228,6 +238,7 @@ export default function VideoCharacters() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const laptopView = useApi<RenderView>(ENDPOINTS.videoIdeas.renderLaptops);
+  const channelView = useApi<VideoChannelsView>(ENDPOINTS.videoIdeas.channels);
 
   const reload = useCallback(async () => {
     const result = await call("list");
@@ -263,14 +274,14 @@ export default function VideoCharacters() {
   const laptops = (laptopView.data?.data?.laptops ?? []).filter((one) => !one.cut);
   return (
     <Stack>
-      <PageHead title="Characters" sub="Describe a character once. Your designer laptop builds it and sends it back for you to check.">
+      <PageHead title="Characters" sub="Describe a character once. Your designer laptop builds it, and you tick the channels that use it.">
         <Button look="primary" onClick={() => { setNote(""); setAdding(true); }} disabled={busy}>New character</Button>
       </PageHead>
       <VideoParts on="characters" />
       {adding ? <NewCharacter laptops={laptops.filter((one) => jobs.get(one.id)?.design)} onClose={() => setAdding(false)} onDone={(text) => { setAdding(false); setNote(text); void reload(); }} /> : null}
       <Panel title="Your characters" hint={characters.length ? `${characters.length}` : undefined}>
         {characters.length === 0 ? <p className={kit.note}>No character yet.</p> : (
-          <ul className={styles.list}>{characters.map((one) => <CharacterRow key={one.id} one={one} busy={busy} act={act} />)}</ul>
+          <ul className={styles.list}>{characters.map((one) => <CharacterRow key={one.id} one={one} channels={channelView.data?.channels ?? []} busy={busy} act={act} />)}</ul>
         )}
         <p className={`${kit.note} ${ai.status}`} role="status">{note || error}</p>
       </Panel>
