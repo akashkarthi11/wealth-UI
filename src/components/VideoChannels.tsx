@@ -95,6 +95,8 @@ function DayPills({ label, value, onChange }: { label: string; value: number[]; 
 }
 
 type SigninAct = "check" | "forget" | "connect";
+// What the server said about a removal: the text to show, and whether it went through.
+type RemoveAnswer = { ok: boolean; text: string };
 
 interface FormProps {
   channel: VideoChannel;
@@ -103,6 +105,7 @@ interface FormProps {
   signinNote: string;
   onSave: (channel: VideoChannel) => void;
   onSignin: (what: SigninAct) => void;
+  onRemove: (title: string | null) => Promise<RemoveAnswer>;
   onCancel: () => void;
 }
 
@@ -144,8 +147,56 @@ function SigninPanel({ channel, busy, note, onSignin }: { channel: VideoChannel;
   );
 }
 
+// Removing takes two steps: the server says what would go, then the channel's own name typed back removes it.
+function RemovePanel({ channel, busy, onRemove }: { channel: VideoChannel; busy: boolean; onRemove: (title: string | null) => Promise<RemoveAnswer> }) {
+  const [what, setWhat] = useState("");
+  const [typed, setTyped] = useState("");
+  const [problem, setProblem] = useState("");
+  const [working, setWorking] = useState(false);
+  const matches = typed.trim() === channel.title;
+
+  async function ask(title: string | null) {
+    setWorking(true);
+    setProblem("");
+    const answer = await onRemove(title);
+    setWorking(false);
+    if (!answer.ok) setProblem(answer.text);
+    else if (title === null) setWhat(answer.text);
+  }
+
+  if (!what) {
+    return (
+      <Panel title="Remove this channel">
+        <p className={kit.note}>Deletes this channel here for good, with its ideas, guides, numbers and the AI keys made only for it. Your channel on YouTube is not touched.</p>
+        <p className={styles.actions}>
+          <Button look="danger" onClick={() => void ask(null)} disabled={busy}>{working ? "Checking…" : "Remove channel…"}</Button>
+        </p>
+        {problem ? <p className={`${kit.note} ${styles.after}`} role="alert">{problem}</p> : null}
+      </Panel>
+    );
+  }
+  return (
+    <Panel title="Remove this channel">
+      <p className={styles.warn} role="status">{what}</p>
+      <div className={`${styles.form} ${styles.one}`}>
+        <label className={styles.field}>
+          <span className={kit.label}>Type the channel&apos;s name to remove it</span>
+          <input className={kit.input} value={typed} maxLength={TITLE_MAX} placeholder={channel.title} autoComplete="off" autoCapitalize="off" spellCheck={false}
+            onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
+          <small>It cannot be brought back.</small>
+        </label>
+      </div>
+      <p className={styles.actions}>
+        <Button look="danger" onClick={() => void ask(typed)} disabled={busy || !matches}>{working ? "Removing…" : "Remove for good"}</Button>
+        <Button look="quiet" onClick={() => { setWhat(""); setTyped(""); setProblem(""); }} disabled={busy}>Keep it</Button>
+      </p>
+      {problem ? <p className={`${kit.note} ${styles.after}`} role="alert">{problem}</p> : null}
+    </Panel>
+  );
+}
+
 // One channel's settings, or a new channel. Nothing is saved until Save.
-function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onCancel }: FormProps) {
+function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onRemove, onCancel }: FormProps) {
   const [draft, setDraft] = useState<VideoChannel>(channel);
   const [word, setWord] = useState("");
   const [wordProblem, setWordProblem] = useState("");
@@ -292,6 +343,8 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onC
             </p>
           </Panel>
         )}
+
+        {fresh ? null : <RemovePanel channel={channel} busy={busy} onRemove={onRemove} />}
       </Stack>
     </form>
   );
@@ -301,7 +354,7 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onC
 export default function VideoChannels() {
   const { data, loading, error, reload } = useApi<VideoChannelsView>(ENDPOINTS.videoIdeas.channels);
   const router = useRouter();
-  const [, choose] = useChosenChannel();
+  const [chosen, choose] = useChosenChannel();
   // "" = the list, "new" = a new channel, else the id of the channel whose settings are open.
   const [editing, setEditing] = useState("");
   const [busy, setBusy] = useState(false);
@@ -327,6 +380,24 @@ export default function VideoChannels() {
       return;
     }
     setProblem(result.ok ? result.data?.note || "It was not saved. Try again." : result.error || "It was not saved. Try again.");
+  }
+
+  // Without the name the server only says what would go; with the channel's own name typed back it removes the channel.
+  async function remove(channel: VideoChannel, title: string | null): Promise<RemoveAnswer> {
+    setBusy(true);
+    const result = await apiPost<VideoChannelsView>(ENDPOINTS.videoIdeas.removeChannel, { id: channel.id, title });
+    setBusy(false);
+    if (result.ok && result.data?.savedId === channel.id) {
+      if (chosen === channel.id) choose("");
+      setEditing("");
+      setNote(result.data.note || `Removed: ${channel.title}`);
+      reload();
+      return { ok: true, text: "" };
+    }
+    // A refusal can mean the channel is already gone, so the list is read again.
+    if (!result.ok || title !== null) reload();
+    if (result.ok && title === null && result.data?.note) return { ok: true, text: result.data.note };
+    return { ok: false, text: result.ok ? result.data?.note || "It was not removed. Try again." : result.error || "It was not removed. Try again." };
   }
 
   // Connect with Google: the server gives Google's page and the browser goes there; Google sends it back to the app's return page.
@@ -368,7 +439,7 @@ export default function VideoChannels() {
   };
   const edited = editing === "new" ? NEW_CHANNEL : data.channels.find((channel) => channel.id === editing);
   if (edited) {
-    return <ChannelForm key={editing} channel={edited} busy={busy} problem={problem} signinNote={signinNote} onSave={(channel) => void save(channel)} onSignin={(what) => void signin(edited.id, what)} onCancel={() => open("")} />;
+    return <ChannelForm key={editing} channel={edited} busy={busy} problem={problem} signinNote={signinNote} onSave={(channel) => void save(channel)} onSignin={(what) => void signin(edited.id, what)} onRemove={(title) => remove(edited, title)} onCancel={() => open("")} />;
   }
 
   return (
