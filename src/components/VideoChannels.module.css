@@ -105,6 +105,10 @@
   margin: 14px 0 0;
 }
 
+.before {
+  margin-bottom: 12px;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

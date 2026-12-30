@@ -82,6 +82,17 @@ export const AI_TOOLS: readonly AiTool[] = [
       onlineAt: { type: "string", description: "When the post goes online, as a time with its offset, for example 2027-01-05T17:00:00+05:30." },
       html: { type: "string", description: "The post's HTML, at most 80,000 bytes." },
     }, ["channelId", "slug", "title", "url", "html"], false),
+  tool("blog-check", "Check a blog post", "For a channel whose blog is on (blog: on): checks the blog post of a video that is on YouTube against the fixed post rules and keeps it for blog-publish. "
+    + "The channel's line is added at the end when it is missing.",
+    {
+      channelId: CHANNEL,
+      ideaId: IDEA,
+      title: { type: "string", description: "The post's title, one line, 100 letters at most." },
+      html: { type: "string", description: "The post's HTML, with this video embedded once in an iframe to https://www.youtube.com/embed/<videoId>; 80,000 bytes at most." },
+      labels: { type: "array", items: { type: "string" }, description: "1 to 3 topics." },
+    }, ["channelId", "ideaId", "title", "html", "labels"], false),
+  tool("blog-publish", "Publish the blog post", "After a passed blog-check: the app itself puts the post on the channel's blog, timed 15 minutes after the video's public time, and adds the post's link to the video's description.",
+    { channelId: CHANNEL, ideaId: IDEA }, ["channelId", "ideaId"], false),
   tool("blog-remove", "Remove a blog post", "Takes one blog post out of the app. The last post is never removed, and at most 5 a day.", { channelId: CHANNEL, slug: { type: "string", description: "The post's short name in its address: small letters, digits and hyphens." } }, ["channelId", "slug"], false),
 ];
 

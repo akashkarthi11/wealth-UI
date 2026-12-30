@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { apiPost } from "@/lib/api";
-import { ENDPOINTS, GMAIL_CALLBACK_PATH, ROUTES, YOUTUBE_STATE_MARK } from "@/lib/constants";
+import { BLOG_STATE_MARK, ENDPOINTS, GMAIL_CALLBACK_PATH, ROUTES, YOUTUBE_STATE_MARK } from "@/lib/constants";
 import type { GmailStatus } from "@/lib/types";
 
 import cardStyles from "./ConnectionCard.module.css";
@@ -13,12 +13,15 @@ import Panel from "./Panel";
 import StateMessage from "./StateMessage";
 import VideoChannelConnect from "./VideoChannelConnect";
 
-// Where Google sends the browser back to. The same address serves Gmail and Connect with Google on Channels; the state says which.
+// Where Google sends the browser back to. The same address serves Gmail and, on Channels, YouTube and the blog; the state says which.
 export default function GmailCallback() {
   const params = useSearchParams();
   const state = params.get("state");
   if (state?.startsWith(YOUTUBE_STATE_MARK)) {
     return <VideoChannelConnect code={params.get("code")} state={state} denied={params.get("error")} />;
+  }
+  if (state?.startsWith(BLOG_STATE_MARK)) {
+    return <VideoChannelConnect kind="blog" code={params.get("code")} state={state} denied={params.get("error")} />;
   }
   return <GmailFinish />;
 }

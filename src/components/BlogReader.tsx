@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ENDPOINTS, ROUTES } from "@/lib/constants";
@@ -9,7 +9,7 @@ import { formatStamp } from "@/lib/format";
 import type { BlogPost } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
-import { PostRows } from "./Blog";
+import { PostRows, postHref } from "./Blog";
 import styles from "./Blog.module.css";
 import { LinkButton } from "./Button";
 import Chip from "./Chip";
@@ -21,7 +21,6 @@ import StateMessage from "./StateMessage";
 
 const MORE_SHOWN = 5;
 const HEIGHT_MAX = 60000;
-const BLOG_ADDRESS = "https://rupeebasics.blogspot.com/";
 const VIDEO_PLAYER = "https://www.youtube.com/embed/";
 
 // The post's own page. It runs in a closed frame (no same-origin): its scripts work, but cannot reach the app, the sign-in or the money data.
@@ -46,10 +45,15 @@ function Video({ post }: { post: BlogPost }) {
   );
 }
 
-// One post, read inside the app: the menu stays, and links to other posts of the blog open here too.
+// "https://name.blogspot.com/2026/12/post.html" -> "https://name.blogspot.com/".
+const blogRoot = (url: string): string => url.replace(/^http:/, "https:").replace(/^(https:\/\/[^/]+\/).*$/, "$1");
+
+// One post, read inside the app: the menu stays, and links to other posts of the same blog open here too.
 export default function BlogReader({ slug }: { slug: string }) {
   const router = useRouter();
-  const { data: post, loading, error, reload } = useApi<BlogPost>(ENDPOINTS.blog.post, { slug });
+  // A post of another channel's blog is asked for with its channel; Rupee Basics' posts need none.
+  const channelId = useSearchParams().get("channel") ?? "";
+  const { data: post, loading, error, reload } = useApi<BlogPost>(ENDPOINTS.blog.post, channelId ? { slug, channelId } : { slug });
   const { data: all } = useApi<BlogPost[]>(ENDPOINTS.blog.view, {});
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(0);
@@ -60,21 +64,21 @@ export default function BlogReader({ slug }: { slug: string }) {
       if (!frame.current || event.source !== frame.current.contentWindow || !event.data) return;
       const { blogHeight, blogOpen } = event.data;
       if (typeof blogHeight === "number" && blogHeight > 0) setHeight(Math.min(Math.ceil(blogHeight), HEIGHT_MAX));
-      if (typeof blogOpen === "string" && blogOpen.startsWith(BLOG_ADDRESS)) {
+      if (typeof blogOpen === "string" && post && blogOpen.startsWith(blogRoot(post.url))) {
         const target = all?.find((one) => one.url.replace(/^http:/, "https:") === blogOpen.split(/[?#]/)[0]);
-        if (target) router.push(`${ROUTES.blog}/${target.slug}`);
+        if (target) router.push(postHref(target));
         else window.open(blogOpen, "_blank", "noopener,noreferrer");
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [all, router]);
+  }, [all, post, router]);
 
-  const back = <Link href={ROUTES.blog} className={styles.back}><ChevronIcon />All posts</Link>;
+  const back = <Link href={channelId ? `${ROUTES.blog}?channel=${channelId}` : ROUTES.blog} className={styles.back}><ChevronIcon />All posts</Link>;
   if (loading) return <StateMessage kind="loading" text="Opening the post" />;
   if (error || !post) return <Stack>{back}<StateMessage kind="error" text="This post could not be opened." onRetry={reload} /></Stack>;
 
-  const more = (all ?? []).filter((one) => one.online && one.slug !== slug).slice(0, MORE_SHOWN);
+  const more = (all ?? []).filter((one) => one.online && one.slug !== slug && (one.channelId ?? "") === (post.channelId ?? "")).slice(0, MORE_SHOWN);
   return (
     <Stack>
       <div>

@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { ENDPOINTS, ROUTES } from "@/lib/constants";
+import { BLOG_SITE, ENDPOINTS, ROUTES } from "@/lib/constants";
 import { formatDay, formatStamp } from "@/lib/format";
 import type { BlogPost } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import styles from "./Blog.module.css";
 import { ChevronIcon } from "./icons";
+import kit from "./Kit.module.css";
 import PageHead from "./PageHead";
+import Panel from "./Panel";
 import RowList from "./RowList";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
@@ -27,6 +29,10 @@ interface PublicTool {
   name: string;
 }
 
+// A post of the public Rupee Basics blog. A post of another channel's blog carries its channel in its address here.
+const atHome = (post: BlogPost): boolean => post.url.startsWith(BLOG_SITE);
+export const postHref = (post: BlogPost): string => `${ROUTES.blog}/${post.slug}${atHome(post) || !post.channelId ? "" : `?channel=${post.channelId}`}`;
+
 // The posts as rows; each opens inside the app.
 export function PostRows({ posts, label }: { posts: BlogPost[]; label: string }) {
   return (
@@ -34,8 +40,8 @@ export function PostRows({ posts, label }: { posts: BlogPost[]; label: string })
       label={label}
       wrap
       rows={posts.map((post) => ({
-        key: post.slug,
-        href: `${ROUTES.blog}/${post.slug}`,
+        key: `${post.channelId ?? ""}-${post.slug}`,
+        href: postHref(post),
         title: post.title,
         sub: `${post.online ? "Online since" : "Goes online"} ${formatStamp(post.onlineAt)}${post.labels[0] ? ` · ${post.labels[0]}` : ""}`,
       }))}
@@ -56,7 +62,7 @@ function Cards({ posts }: { posts: BlogPost[] }) {
       {posts.map((post) => (
         <article key={post.slug} className={styles.card}>
           <small data-next={!post.online}>{post.online ? formatDay(post.onlineAt.slice(0, 10)) : `Goes online ${formatStamp(post.onlineAt)}`}</small>
-          <h2><Link href={`${ROUTES.blog}/${post.slug}`}>{post.title}</Link></h2>
+          <h2><Link href={postHref(post)}>{post.title}</Link></h2>
           <p>{leadOf(post.html)}</p>
           <span className={styles.go} aria-hidden="true">Read</span>
         </article>
@@ -118,7 +124,7 @@ function Tool({ tool }: { tool: PublicTool }) {
   );
 }
 
-// The Rupee Basics blog inside the app, with the cards, topics and tools of the public blog; what goes online next is under it.
+// The blogs inside the app, one channel at a time. Rupee Basics has the cards, topics and tools of its public blog; another channel's blog is a list of its posts.
 export default function Blog() {
   const { data, loading, error, reload } = useApi<BlogPost[]>(ENDPOINTS.blog.view, {});
   const publicTools = usePublicTools();
@@ -138,23 +144,49 @@ export default function Blog() {
     );
   }
 
+  // One entry per channel that has posts, in the server's order: the oldest channel first.
+  const channels = [...new Map(data.map((post) => [post.channelId ?? "", post.channelTitle || "Rupee Basics"]))];
+  const wantedChannel = asked.get("channel") ?? "";
+  const channelId = channels.some(([id]) => id === wantedChannel) ? wantedChannel : channels[0][0];
+  const title = channels.find(([id]) => id === channelId)?.[1] ?? "Rupee Basics";
+  const mine = data.filter((post) => (post.channelId ?? "") === channelId);
+  const switcher = channels.length > 1 ? (
+    <nav className={styles.row} aria-label="Channels">
+      {channels.map(([id, name]) => (
+        <Link key={id} href={id === channels[0][0] ? ROUTES.blog : `${ROUTES.blog}?channel=${id}`} className={styles.pill} aria-current={id === channelId ? "true" : undefined}>{name}<small>{data.filter((post) => (post.channelId ?? "") === id).length}</small></Link>
+      ))}
+    </nav>
+  ) : null;
+
+  if (!mine.some(atHome)) {
+    return (
+      <Stack>
+        <PageHead title={title} sub="The posts of this channel's blog, as the app has them." />
+        <div className={styles.menu}>{switcher}</div>
+        <Panel title={title} hint="newest first"><PostRows posts={mine} label={`Posts of ${title}`} /></Panel>
+        <p className={kit.note}>A post opens inside the app. The Wealth tools stay with Rupee Basics.</p>
+      </Stack>
+    );
+  }
+
   const count = new Map<string, number>();
-  data.forEach((post) => post.labels.forEach((label) => count.set(label, (count.get(label) ?? 0) + 1)));
+  mine.forEach((post) => post.labels.forEach((label) => count.set(label, (count.get(label) ?? 0) + 1)));
   const topics = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const wanted = asked.get("topic") ?? "";
   const topic = count.has(wanted) ? wanted : "";
-  const shown = topic ? data.filter((post) => post.labels.includes(topic)) : data;
+  const shown = topic ? mine.filter((post) => post.labels.includes(topic)) : mine;
   const online = shown.filter((post) => post.online);
   // The server lists the newest first; the next one to go online belongs on top here.
   const scheduled = shown.filter((post) => !post.online).reverse();
-  const postTools = POST_TOOLS.filter(([, slug]) => data.some((post) => post.slug === slug));
+  const postTools = POST_TOOLS.filter(([, slug]) => mine.some((post) => post.slug === slug));
 
   return (
     <Stack>
-      <PageHead title={topic || "Rupee Basics"} sub={topic ? "All posts on this topic." : ABOUT} />
+      <PageHead title={topic || title} sub={topic ? "All posts on this topic." : ABOUT} />
       <div className={styles.menu}>
+        {switcher}
         <nav className={styles.row} aria-label="Topics">
-          <Link href={ROUTES.blog} className={styles.pill} aria-current={topic ? undefined : "true"}>All posts<small>{data.length}</small></Link>
+          <Link href={ROUTES.blog} className={styles.pill} aria-current={topic ? undefined : "true"}>All posts<small>{mine.length}</small></Link>
           {topics.map(([label, posts]) => (
             <Link key={label} href={`${ROUTES.blog}?topic=${encodeURIComponent(label)}`} className={styles.pill} aria-current={label === topic ? "true" : undefined}>{label}<small>{posts}</small></Link>
           ))}

@@ -18,6 +18,8 @@ export const ENDPOINTS = {
   blog: { view: `${BFF_PROXY}/blog/view`, post: `${BFF_PROXY}/blog/post` },
   videoIdeas: { view: `${BFF_PROXY}/video-ideas/view`, gather: `${BFF_PROXY}/video-ideas/gather`, decide: `${BFF_PROXY}/video-ideas/decide`, add: `${BFF_PROXY}/video-ideas/add`, channels: `${BFF_PROXY}/video-ideas/channels`, saveChannel: `${BFF_PROXY}/video-ideas/channels/save`, checkChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/check`, forgetChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/forget`, removeChannel: `${BFF_PROXY}/video-ideas/channels/remove`,
     connectChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/connect-url`, finishChannelYoutube: `${BFF_PROXY}/video-ideas/channels/youtube/connect-finish`,
+    connectChannelBlog: `${BFF_PROXY}/video-ideas/channels/blog/connect-url`, finishChannelBlog: `${BFF_PROXY}/video-ideas/channels/blog/connect-finish`, setChannelBlog: `${BFF_PROXY}/video-ideas/channels/blog/set`,
+    channelBlogs: `${BFF_PROXY}/video-ideas/channels/blog/blogs`, channelBlogPosts: `${BFF_PROXY}/video-ideas/channels/blog/posts`, checkChannelBlog: `${BFF_PROXY}/video-ideas/channels/blog/check`, forgetChannelBlog: `${BFF_PROXY}/video-ideas/channels/blog/forget`,
     aiKeys: `${BFF_PROXY}/video-ideas/ai-keys`, createAiKey: `${BFF_PROXY}/video-ideas/ai-keys/create`, cutAiKey: `${BFF_PROXY}/video-ideas/ai-keys/revoke`, removeAiKey: `${BFF_PROXY}/video-ideas/ai-keys/remove`, aiKeyCalls: `${BFF_PROXY}/video-ideas/ai-keys/calls`,
     characters: `${BFF_PROXY}/video-ideas/characters`, renderLaptops: `${BFF_PROXY}/video-ideas/render-laptops`, createRenderLaptop: `${BFF_PROXY}/video-ideas/render-laptops/create`, cutRenderLaptop: `${BFF_PROXY}/video-ideas/render-laptops/revoke`, removeRenderLaptop: `${BFF_PROXY}/video-ideas/render-laptops/remove`,
     guides: `${BFF_PROXY}/video-ideas/guides`, saveGuide: `${BFF_PROXY}/video-ideas/guides/save`, restoreGuide: `${BFF_PROXY}/video-ideas/guides/restore` },
@@ -177,6 +179,7 @@ export const ROUTES = { login: "/login", signup: "/signup", overview: "/overview
 export const GMAIL_CALLBACK_PATH = `${ROUTES.myConnections}/gmail/callback`;
 // Google returns to the same address for Connect with Google on Channels; the server marks that state so the page can tell the two apart.
 export const YOUTUBE_STATE_MARK = "yt.";
+export const BLOG_STATE_MARK = "blog.";
 export const GOOGLE_SIGNIN_ROOT = "https://accounts.google.com/";
 
 // One account's page: /banks/<id>.

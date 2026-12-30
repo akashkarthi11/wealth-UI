@@ -2553,6 +2553,36 @@ export interface VideoChannel {
   // yyyy-MM-ddTHH:mm in India.
   youtubeSigninAt?: string | null;
   youtubeCheckedAt?: string | null;
+  // The channel's own blog: a post for each video, the chosen blog, and the state of its sign-in like YouTube's.
+  blogOn?: boolean;
+  blogId?: string | null;
+  blogUrl?: string | null;
+  blogName?: string | null;
+  blogSignin?: "ok" | "ended" | null;
+  blogSigninAt?: string | null;
+  blogCheckedAt?: string | null;
+  // The laptop writes this channel's blog posts, so the switch stays off here.
+  blogLaptop?: boolean;
+}
+
+// A blog of the Google account connected for a channel.
+export interface ChannelBlog {
+  id: string;
+  name: string;
+  url: string;
+}
+
+// A video of the channel on YouTube with the state of its blog post. Times are yyyy-MM-ddTHH:mm in India.
+export interface ChannelBlogPost {
+  title: string;
+  state: "none" | "failed" | "checked" | "sent";
+  url: string | null;
+  videoAt: string | null;
+  onlineAt: string | null;
+  online: boolean;
+  linkAdded: boolean;
+  // The points to repair after a failed check.
+  points: number;
 }
 
 // One key an AI tool uses for the video part. The key itself is never sent after it is made, only hint (its last 4 letters).
@@ -2641,6 +2671,9 @@ export interface VideoChannelsView {
   note: string | null;
   savedId: string | null;
   channels: VideoChannel[];
+  // Only in the answers of the blog calls. blogs is null when the account's blogs were not read.
+  blogs?: ChannelBlog[] | null;
+  blogPosts?: ChannelBlogPost[];
 }
 
 export interface VideoIdeasView {
@@ -2677,4 +2710,7 @@ export interface BlogPost {
   onlineAt: string;
   // The whole text when one post is opened; in the list only its first paragraph.
   html?: string | null;
+  // The channel whose blog the post is on.
+  channelId?: string | null;
+  channelTitle?: string | null;
 }

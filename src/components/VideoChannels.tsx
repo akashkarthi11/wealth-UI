@@ -16,7 +16,8 @@ import PageHead from "./PageHead";
 import Panel from "./Panel";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
-import { COUNTRY_TEXT, CountryPills, LANGUAGE_TEXT, VideoParts, countriesOf, dayWords, useChosenChannel } from "./VideoChannelBar";
+import { COUNTRY_TEXT, CountryPills, LANGUAGE_TEXT, VideoParts, countriesOf, dayAndTime, dayWords, useChosenChannel } from "./VideoChannelBar";
+import { BlogPanel, BlogSteps, blogLine } from "./VideoChannelBlog";
 import styles from "./VideoChannels.module.css";
 import { weekday } from "./VideoPlan";
 
@@ -37,9 +38,6 @@ const languageLine = (languages: string[]): string => {
   if (!sound) return "";
   return rest.length ? `${sound} sound, ${rest.join(" and ")} captions` : `${sound} sound`;
 };
-
-// "2026-12-27T23:40" as a day and a time.
-const dayAndTime = (at: string | null | undefined): string => (at ? `${formatDay(at.slice(0, 10))}, ${at.slice(11, 16)}` : "");
 
 const RIGHT_TEXT: Record<string, string> = {
   upload: "upload videos",
@@ -72,6 +70,7 @@ function ChannelCard({ channel, onIdeas, onSettings }: { channel: VideoChannel; 
         <div><dt>Shorts</dt><dd>{dayWords(channel.shortDays, true)} at {channel.shortTime}</dd></div>
         <div><dt>Ideas to decide</dt><dd>{channel.ideasToDecide ?? 0}</dd></div>
         <div><dt>Cartoon</dt><dd>{channel.cartoon ? "On" : "Off"}</dd></div>
+        <div><dt>Blog</dt><dd>{blogLine(channel)}</dd></div>
         <div><dt>Next video</dt><dd>{nextVideo(channel)}</dd></div>
         <div><dt>On YouTube</dt><dd>{channel.youtubeChannelId ? <a href={`${YOUTUBE_CHANNEL}${channel.youtubeChannelId}`} target="_blank" rel="noopener noreferrer">Open the channel</a> : "Not linked yet"}</dd></div>
       </dl>
@@ -107,6 +106,9 @@ interface FormProps {
   onSave: (channel: VideoChannel) => void;
   onSignin: (what: SigninAct) => void;
   onRemove: (title: string | null) => Promise<RemoveAnswer>;
+  // The blog panel saves by itself: the list is read again, and its page of steps opens over the settings.
+  onBlogChanged: () => void;
+  onBlogSteps: () => void;
   onCancel: () => void;
 }
 
@@ -168,7 +170,7 @@ function RemovePanel({ channel, busy, onRemove }: { channel: VideoChannel; busy:
   if (!what) {
     return (
       <Panel title="Remove this channel">
-        <p className={kit.note}>Deletes this channel here for good, with its ideas, guides, numbers and the AI keys made only for it. Your channel on YouTube is not touched.</p>
+        <p className={kit.note}>Deletes this channel here for good, with its ideas, guides, numbers and the AI keys made only for it. Your channel on YouTube and your blog are not touched.</p>
         <p className={styles.actions}>
           <Button look="danger" onClick={() => void ask(null)} disabled={busy}>{working ? "Checking…" : "Remove channel…"}</Button>
         </p>
@@ -197,7 +199,7 @@ function RemovePanel({ channel, busy, onRemove }: { channel: VideoChannel; busy:
 }
 
 // One channel's settings, or a new channel. Nothing is saved until Save.
-function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onRemove, onCancel }: FormProps) {
+function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onRemove, onBlogChanged, onBlogSteps, onCancel }: FormProps) {
   const [draft, setDraft] = useState<VideoChannel>(channel);
   const [word, setWord] = useState("");
   const [wordProblem, setWordProblem] = useState("");
@@ -341,6 +343,8 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onR
 
         {fresh ? null : <SigninPanel channel={channel} busy={busy} note={signinNote} onSignin={onSignin} />}
 
+        {fresh ? null : <BlogPanel channel={channel} onChanged={onBlogChanged} onSteps={onBlogSteps} />}
+
         {fresh ? null : (
           <Panel title={channel.active ? "Pause this channel" : "This channel is paused"}>
             <p className={kit.note}>{channel.active ? "No ideas are gathered for this channel until you turn it on again. Nothing is deleted." : "No ideas are gathered for it. Its ideas and its plan are kept."}</p>
@@ -367,6 +371,7 @@ export default function VideoChannels() {
   const [problem, setProblem] = useState("");
   const [note, setNote] = useState("");
   const [signinNote, setSigninNote] = useState("");
+  const [steps, setSteps] = useState(false);
 
   useEffect(() => {
     if (!note) return undefined;
@@ -445,7 +450,13 @@ export default function VideoChannels() {
   };
   const edited = editing === "new" ? NEW_CHANNEL : data.channels.find((channel) => channel.id === editing);
   if (edited) {
-    return <ChannelForm key={editing} channel={edited} busy={busy} problem={problem} signinNote={signinNote} onSave={(channel) => void save(channel)} onSignin={(what) => void signin(edited.id, what)} onRemove={(title) => remove(edited, title)} onCancel={() => open("")} />;
+    // The form stays in the page under the steps page, so what was typed is still there on Back.
+    return (
+      <>
+        {steps ? <BlogSteps onBack={() => setSteps(false)} /> : null}
+        <div hidden={steps}><ChannelForm key={editing} channel={edited} busy={busy} problem={problem} signinNote={signinNote} onSave={(channel) => void save(channel)} onSignin={(what) => void signin(edited.id, what)} onRemove={(title) => remove(edited, title)} onBlogChanged={reload} onBlogSteps={() => setSteps(true)} onCancel={() => open("")} /></div>
+      </>
+    );
   }
 
   return (

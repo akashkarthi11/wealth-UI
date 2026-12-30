@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { ROUTES } from "@/lib/constants";
+import { formatDay } from "@/lib/format";
 import type { VideoChannel } from "@/lib/types";
 
 import kit from "./Kit.module.css";
@@ -28,6 +29,9 @@ export const countriesOf = (channel: VideoChannel): string[] => (channel.countri
 export const LANGUAGE_TEXT: Record<string, string> = { ta: "Tamil", en: "English" };
 
 // Weekdays 1 = Monday to 7 = Sunday as words: "Tuesday or Friday", or short: "Tue, Fri".
+// "2026-12-27T23:40" as a day and a time.
+export const dayAndTime = (at: string | null | undefined): string => (at ? `${formatDay(at.slice(0, 10))}, ${at.slice(11, 16)}` : "");
+
 export const dayWords = (days: number[], brief = false): string => {
   const names = [...days].sort((a, b) => a - b).map((day) => WEEKDAYS[day - 1] ?? "").filter(Boolean).map((name) => (brief ? name.slice(0, 3) : name));
   if (brief) return names.join(", ");
