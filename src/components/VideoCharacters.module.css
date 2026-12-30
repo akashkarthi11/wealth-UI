@@ -1,0 +1,124 @@
+/* The Characters part of Video ideas. Lists, ticks and form fields come from the other Video ideas styles. */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.one {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.one:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+
+.head > div {
+  flex: 1 1 240px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.head b {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.head small {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.views {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.views figure {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.views img,
+.views figure > span {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.more {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}
+
+.more p {
+  margin: 0;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+textarea.text {
+  min-height: 72px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  resize: vertical;
+}
+
+.tick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.tick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+
+@media (max-width: 800px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .views {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

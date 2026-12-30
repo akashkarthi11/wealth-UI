@@ -2570,6 +2570,11 @@ export interface AiKeyCall {
 }
 
 // Render laptops: the laptops with their health and history, and the open video. newKey is filled only in the answer to a create.
+// The Characters screen: one call, answered as { ok, note, data }.
+export interface CharacterVersion { version: number; state: string; changes: string; note: string; progress: string; laptop: string; at: string; files: string[] }
+export interface VideoCharacter { id: string; name: string; details: Record<string, string>; versions: CharacterVersion[] }
+export interface CharacterAnswer { ok: boolean; note?: string | null; data?: { characters?: VideoCharacter[]; laptops?: { id: string; render: boolean; design: boolean }[]; id?: string; mime?: string; bytes?: string } }
+
 export interface RenderDone { title: string; part: number; parts: number; state: string; bytes: number; at: string }
 export interface RenderLaptop {
   id: string; name: string; hint: string; createdAt?: string | null; lastUsedAt?: string | null; revokedAt?: string | null;

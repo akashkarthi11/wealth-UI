@@ -4,6 +4,10 @@
 //   node --use-system-ca cartoon/farm.js work [--once]     a helper: waits for parts and renders them
 //   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4]
 //                                                          the main laptop: starts a video, helps, collects, joins
+//   node --use-system-ca cartoon/farm.js design next [--wait]        a designer laptop: takes the next character, writes design/<folder>
+//   node --use-system-ca cartoon/farm.js design progress <folder> "text"
+//   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
+//   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character's model
 // Only scene.html is sent; what it imports must already be in the kit on every laptop. A helper never runs sound.js.
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
@@ -189,5 +193,86 @@ async function setup() {
   say((await call('health', health())).note || 'saved');
 }
 
-const commands = { setup, render, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
-(commands[command] || (async () => { throw new Error('commands: setup, health, work, render'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });
+// Characters: files here are data only (pictures, a model, text); nothing that arrives is ever run.
+const EXTENSION = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'model/gltf-binary': 'glb' };
+const RESULTS = ['front', 'side', 'face', 'expressions', 'model'];
+const slug = (name, id) => (String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'character') + '-' + String(id).replace(/[^0-9a-f]/gi, '').slice(0, 6);
+async function fetchFile(id, version, kind, size, file) {
+  const handle = fs.openSync(file, 'w');
+  try {
+    for (let offset = 0; offset < size; ) {
+      const got = await must('character-fetch', { id, version, kind, offset });
+      const bytes = Buffer.from(got.bytes, 'base64');
+      if (!bytes.length) throw new Error(kind + ' stopped arriving');
+      fs.writeSync(handle, bytes, 0, bytes.length, offset);
+      offset += bytes.length;
+    }
+  } finally { fs.closeSync(handle); }
+}
+
+async function designNext() {
+  let job;
+  for (let last = 0; ; ) {
+    if (Date.now() - last > 60000) { await must('health', health()); last = Date.now(); }
+    const reply = await call('design-next');
+    if (!reply.ok) throw new Error(reply.note || reply.code);
+    job = reply.data;
+    if (job?.id) break;
+    if (!process.argv.includes('--wait')) return say(reply.note || 'no character is waiting');
+    await wait(IDLE);
+  }
+  const folder = path.join(root, 'design', slug(job.name, job.id) + '-v' + Math.trunc(job.version));
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'brief.json'), JSON.stringify({ id: job.id, version: job.version, name: job.name, details: job.details, changes: job.changes }, null, 2));
+  for (const one of job.files || []) {
+    if (!EXTENSION[one.mime] || !/^(ref[1-3]|front|side|face|expressions|model)$/.test(one.kind)) continue;
+    await fetchFile(job.id, one.version, one.kind, one.size, path.join(folder, (one.version ? 'previous-' : '') + one.kind + '.' + EXTENSION[one.mime]));
+  }
+  say('character to design: ' + folder);
+  console.log(fs.readFileSync(path.join(folder, 'brief.json'), 'utf8'));
+}
+
+function brief(folder) {
+  try { return JSON.parse(fs.readFileSync(path.join(folder, 'brief.json'), 'utf8')); } catch { throw new Error('no brief.json in ' + folder + '; run: farm.js design next'); }
+}
+
+async function designSend(folder) {
+  const { id, version } = brief(folder);
+  const found = RESULTS.map(kind => [kind, (kind === 'model' ? ['glb'] : ['png', 'jpg', 'webp']).map(ext => path.join(folder, kind + '.' + ext)).find(f => fs.existsSync(f))]).filter(one => one[1]);
+  if (!['front', 'model'].every(kind => found.some(one => one[0] === kind))) throw new Error('at least front.png and model.glb are needed in ' + folder);
+  for (const [kind, file] of found) {
+    const bytes = fs.readFileSync(file), max = (kind === 'model' ? 16 : 2) * 1024 * 1024;
+    if (bytes.length > max) throw new Error(path.basename(file) + ' is larger than ' + max / 1048576 + ' MB; make it smaller');
+    for (let offset = 0; offset < bytes.length; offset += CHUNK) await must('design-chunk', { id, version, kind, offset, bytes: bytes.subarray(offset, offset + CHUNK).toString('base64') });
+    say('sent ' + path.basename(file));
+  }
+  const note = path.join(folder, 'note.txt');
+  await must('design-done', { id, version, note: fs.existsSync(note) ? fs.readFileSync(note, 'utf8').trim().slice(0, 1000) : '' });
+  say('sent back; the owner can check it now');
+}
+
+async function designGet(name) {
+  const { characters } = await must('character-list');
+  const one = (characters || []).find(c => c.name.toLowerCase() === String(name || '').toLowerCase());
+  if (!one || !one.size) throw new Error('no approved character with that name. Approved: ' + ((characters || []).map(c => c.name).join(', ') || 'none'));
+  const folder = path.join(root, 'characters', slug(one.name, one.id));
+  fs.mkdirSync(folder, { recursive: true });
+  await fetchFile(one.id, one.version, 'model', one.size, path.join(folder, 'model.glb'));
+  say(one.name + ', version ' + one.version + ': ' + path.join(folder, 'model.glb'));
+}
+
+async function design() {
+  const rest = process.argv[4];
+  if (target === 'next') return designNext();
+  if (target === 'get') return designGet(rest);
+  const folder = path.resolve(rest || '');
+  if (rest && target === 'send') return designSend(folder);
+  if (rest && target === 'progress') {
+    const { id, version } = brief(folder);
+    return void await must('design-progress', { id, version, text: String(process.argv[5] || '').slice(0, 200) });
+  }
+  throw new Error('usage: farm.js design next [--wait] | progress <folder> "text" | send <folder> | get <name>');
+}
+
+const commands = { setup, render, design, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
+(commands[command] || (async () => { throw new Error('commands: setup, health, work, render, design'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });

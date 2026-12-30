@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character design: design for approval</title>
+<style>
+:root{--bg:#131313;--bg2:#0d0d0d;--card:#1a1a1a;--line:#262626;--line2:#383838;--text:#f2f2ef;--muted:#a6a6a1;--green:#6cc48c;--fill:#4fae72;--danger:#f08a86;--dline:#a31c1b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+.note{padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
+.app{display:flex;min-height:95vh}
+aside{width:240px;background:var(--bg2);border-right:1px solid var(--line);padding:20px 12px;flex:none}
+aside .brand{font-weight:700;padding:0 12px 18px}aside a{display:block;padding:11px 14px;border-radius:12px;color:var(--muted)}aside a.on{background:#222;color:var(--text)}
+.right{flex:1;min-width:0}
+.top{display:flex;gap:4px;padding:12px 24px;border-bottom:1px solid var(--line);overflow:auto}
+.top a{padding:8px 16px;border-radius:12px;color:var(--muted);white-space:nowrap}.top a.on{background:var(--card);color:var(--text)}
+main{padding:20px 24px 40px;max-width:1100px}
+h1{font-size:30px;margin:0 0 4px}.dim{color:var(--muted)}
+.head{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.head .dim{max-width:620px}
+button{font:inherit;font-weight:600;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--text);padding:8px 16px;cursor:pointer}
+button.go{background:var(--fill);border-color:var(--fill);color:#0d0d0d;padding:11px 20px}
+button.cut{color:var(--danger);border-color:var(--dline)}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;margin-bottom:18px}
+.tabs a{padding:8px 18px;border-radius:11px;color:var(--muted)}.tabs a.on{background:#222;color:var(--text)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+.card h2{font-size:17px;margin:0}
+.lap{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line)}.lap:last-child{border:0;padding-bottom:0}
+.lap b{display:block}.lap small{display:block;color:var(--muted);font-size:14px}
+.lap.off{opacity:.55}.pill{font-size:13px;color:var(--muted);background:#222;border-radius:20px;padding:4px 12px}
+.acts{display:flex;gap:10px}
+.did{flex-basis:100%;background:var(--bg2);border-radius:10px;padding:10px 14px;color:var(--muted);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}ul{list-style:none;padding:0;margin:10px 0 0}li{padding:4px 0}
+.yes li::before{content:"✓ ";color:var(--green)}.no li::before{content:"– ";color:var(--danger)}
+pre{background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+input{font:inherit;background:var(--bg2);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:9px 12px;min-width:220px}
+[hidden]{display:none}
+@media (max-width:760px){aside{display:none}.two{grid-template-columns:1fr}main{padding:16px}.top{padding:10px}}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+label{display:block;font-size:13px;color:var(--muted)}label.wide{grid-column:1/-1}
+input,select,textarea{display:block;width:100%;min-width:0;margin-top:4px;font:inherit;background:var(--bg2);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:9px 12px}
+label.tick{display:flex;gap:10px;align-items:center;color:var(--text);font-size:14px}label.tick input{width:auto;margin:0}
+textarea{min-height:64px;resize:vertical}
+.pill.pending{background:#3a3014;color:#e8c768}.pill.doing{background:#16303f;color:#7fc4ea}.pill.check{background:#2d2142;color:#c3a5f0}.pill.ok{background:#173524;color:var(--green)}
+.views{flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.views span{aspect-ratio:3/4;border:1px dashed var(--line2);border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center}
+.more{flex-basis:100%;background:var(--bg2);border-radius:12px;padding:12px 14px}
+ol{margin:10px 0 0;padding-left:20px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}.views{grid-template-columns:repeat(2,1fr)}}
+</style>
+<div class="note">Design for approval. Not built in the app. Names, laptops and pictures are examples.</div>
+<div class="app">
+<aside><div class="brand">Portfolio</div><a>Home</a><a>Accounts</a><a>Spending</a><a>Invest</a><a>Plan</a><a class="on">More</a></aside>
+<div class="right">
+<div class="top"><a>Connections</a><a>Relax</a><a>Relax Party</a><a class="on">Video ideas</a><a>Blog</a><a>Settings</a></div>
+<main>
+  <div class="head">
+    <div><h1>Characters</h1><div class="dim">Describe a character once. Your designer laptop builds it and sends it back. Every video can then use it.</div></div>
+    <button class="go" id="new">New character</button>
+  </div>
+  <div class="tabs"><a>Ideas</a><a>Channels</a><a>Guides</a><a>AI access</a><a>Render laptops</a><a class="on">Characters</a></div>
+
+  <form class="card" id="form" hidden>
+    <h2>New character</h2>
+    <div class="dim">Only the fields marked * are needed. The more you say, the closer the first version will be.</div>
+    <div class="grid">
+      <label>Name *<input id="name" required maxlength="40" placeholder="Meera"></label>
+      <label>Kind *<select><option>Girl</option><option>Boy</option><option>Woman</option><option>Man</option><option>Animal</option><option>Robot</option><option>Other creature</option></select></label>
+      <label>Age it looks *<input placeholder="10 years"></label>
+      <label class="wide">Reference images (up to 3; a drawing is fine)<input type="file" accept="image/*" multiple></label>
+      <label class="wide">How it looks * (needed if there is no image)<textarea placeholder="Face, hair, skin tone, body shape, height, anything special"></textarea></label>
+      <label>Clothes<input placeholder="Yellow kurta, blue jeans, red shoes"></label>
+      <label>Main colours<input placeholder="Yellow, blue"></label>
+      <label>Always carries<input placeholder="A small notebook"></label>
+      <label>Role in your videos<input placeholder="Asks the questions"></label>
+      <label>Power or skill<input placeholder="Sees where money goes"></label>
+      <label>Famous for<input placeholder="Her savings jar"></label>
+      <label>Personality<input placeholder="Curious, cheerful, a little impatient"></label>
+      <label>Favourite line<input placeholder="Wait, show me the number!"></label>
+      <label>Friends or family among your characters<input placeholder="Kumar's daughter"></label>
+      <label>Speaks<select><option>Tamil and English</option><option>Tamil</option><option>English</option></select></label>
+      <label>Voice<input placeholder="Young, bright, medium speed"></label>
+      <label>Style<select><option>Soft cartoon</option><option>Flat cartoon</option><option>Anime</option><option>Close to real</option></select></label>
+      <label class="wide">Never do<textarea placeholder="Never angry, never gives advice"></textarea></label>
+      <label class="wide">Designer laptop<select><option>Any laptop that designs</option><option>Home laptop</option></select></label>
+      <label class="wide tick"><input type="checkbox" required> This is my own character, or I have the right to use these images. It is not a film or TV character or a real person.</label>
+    </div>
+    <p><button class="go" type="submit">Send to design</button> <button type="button" id="close">Cancel</button></p>
+  </form>
+
+  <div class="card"><h2>Your characters</h2><div id="list"></div></div>
+
+  <div class="card"><h2>How it works</h2><ol>
+    <li><b>You send it.</b> It waits as <span class="pill pending">Pending</span>.</li>
+    <li><b>The designer laptop picks it up.</b> It shows <span class="pill doing">Designing</span>. Claude there lists any software it needs and asks before installing.</li>
+    <li><b>It sends back</b> the character file, four preview pictures and a short note: <span class="pill check">Ready to check</span>.</li>
+    <li><b>You approve</b> (<span class="pill ok">Approved</span>, ready for videos) <b>or ask for changes</b>. It goes back to Pending as version 2. Version 1 is kept.</li>
+  </ol></div>
+
+  <div class="card"><h2>Designer laptop</h2>
+    <p class="dim">The same key as Render laptops. When you add a laptop, you tick what it may do.</p>
+    <label class="tick"><input type="checkbox" checked> Render videos</label>
+    <label class="tick"><input type="checkbox" checked> Design characters</label>
+  </div>
+
+  <div class="two">
+    <div class="card yes"><h2>A designer laptop can</h2><ul><li>Read the character details and images you sent</li><li>Say it has started, and how far it is</li><li>Send back the character file, pictures and a note</li></ul></div>
+    <div class="card no"><h2>A designer laptop cannot</h2><ul><li>See banks, investments or money data</li><li>Approve its own work</li><li>Upload or publish a video</li><li>Send programs that run on your other laptops</li></ul></div>
+  </div>
+</main>
+</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const chars = [
+  { name: 'Meera', v: 1, state: 'check', note: 'Built in Blender 5. Face, hands and mouth shapes are movable.' },
+  { name: 'Robo Paisa', v: 2, state: 'pending', note: 'Your changes for version 2: rounder head, bigger eyes.' },
+];
+const words = { pending: 'Pending', doing: 'Designing', check: 'Ready to check', ok: 'Approved' };
+function draw() {
+  $('list').innerHTML = '';
+  chars.forEach(c => {
+    const row = document.createElement('div'); row.className = 'lap';
+    row.innerHTML = '<div><b></b><small></small></div><div class="acts"><span class="pill ' + c.state + '">' + words[c.state] + '</span></div>';
+    row.querySelector('b').textContent = c.name; row.querySelector('small').textContent = 'Version ' + c.v + ' · ' + c.note;
+    if (c.state === 'check' || c.state === 'ok') row.insertAdjacentHTML('beforeend', '<div class="views"><span>Front</span><span>Side</span><span>Face</span><span>Expressions</span></div>');
+    if (c.state === 'check') {
+      row.insertAdjacentHTML('beforeend', '<div class="more"><label>What should change? (only if you are not happy)<textarea placeholder="Longer hair, softer smile"></textarea></label><p><button class="go ok">Approve</button> <button class="again">Ask for version ' + (c.v + 1) + '</button></p></div>');
+      row.querySelector('.ok').onclick = () => { c.state = 'ok'; draw(); };
+      row.querySelector('.again').onclick = () => { const t = row.querySelector('textarea').value.trim(); if (!t) { row.querySelector('textarea').focus(); return; } c.v++; c.state = 'pending'; c.note = 'Your changes: ' + t; draw(); };
+    }
+    if (c.state === 'ok') { const b = document.createElement('button'); b.textContent = 'Improve'; b.onclick = () => { c.state = 'check'; draw(); }; row.querySelector('.acts').append(b); }
+    $('list').append(row);
+  });
+}
+$('new').onclick = () => { $('form').hidden = false; };
+$('close').onclick = () => { $('form').hidden = true; };
+$('form').onsubmit = e => { e.preventDefault(); chars.push({ name: $('name').value.trim(), v: 1, state: 'pending', note: 'Waiting for a designer laptop.' }); $('form').reset(); $('form').hidden = true; draw(); };
+draw();
+</script>
+</html>
