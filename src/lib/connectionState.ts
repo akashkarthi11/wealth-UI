@@ -1,4 +1,4 @@
-import type { BrokerUserStatus, GmailStatus, IndstocksStatus, SmsDevice, UpstoxStatus, ZerodhaStatus } from "./types";
+import type { BrokerUserStatus, GmailStatus, GrowwStatus, IndstocksStatus, SmsDevice, UpstoxStatus, ZerodhaStatus } from "./types";
 
 // What a member sees for each connection: one state and, when known, when it last synced.
 export type ConnState = "connected" | "attention" | "none";
@@ -53,4 +53,9 @@ export function upstoxSummary(data: UpstoxStatus): ConnSummary {
 export function indstocksSummary(data: IndstocksStatus): ConnSummary {
   if (data.status === "failed") return { state: "attention", syncedAt: data.fetchAt ?? data.checkedAt };
   return { state: data.tokenSet || data.autoSignIn ? "connected" : data.clientIdSet || data.mpinSet || data.totpSet ? "attention" : "none", syncedAt: data.fetchAt ?? data.checkedAt };
+}
+
+export function growwSummary(data: GrowwStatus): ConnSummary {
+  if (data.status === "failed") return { state: "attention", syncedAt: data.fetchAt ?? data.checkedAt };
+  return { state: data.tokenSet || data.autoSignIn ? "connected" : data.apiKeySet || data.totpSet ? "attention" : "none", syncedAt: data.fetchAt ?? data.checkedAt };
 }

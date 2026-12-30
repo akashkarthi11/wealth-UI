@@ -22,6 +22,9 @@ const PARTS = [
   { key: "characters", label: "Characters", href: `${ROUTES.videoIdeas}/characters` },
 ] as const;
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+// Whose people a channel's videos are for.
+export const COUNTRY_TEXT: Record<string, string> = { US: "United States", GB: "United Kingdom", CA: "Canada", AU: "Australia", IN: "India" };
+export const countriesOf = (channel: VideoChannel): string[] => (channel.countries?.length ? channel.countries : ["IN"]);
 export const LANGUAGE_TEXT: Record<string, string> = { ta: "Tamil", en: "English" };
 
 // Weekdays 1 = Monday to 7 = Sunday as words: "Tuesday or Friday", or short: "Tue, Fri".
@@ -60,6 +63,28 @@ export function VideoParts({ on }: { on: (typeof PARTS)[number]["key"] }) {
         <Link key={part.key} href={part.href} className={`${kit.segItem} ${part.key === on ? kit.segOn : ""}`} aria-current={part.key === on ? "page" : undefined}>{part.label}</Link>
       ))}
     </nav>
+  );
+}
+
+// The focus countries as buttons, any number of them; the last one stays on. The one chosen first is the main one.
+export function CountryPills({ value, onChange, disabled }: { value: string[]; onChange: (countries: string[]) => void; disabled?: boolean }) {
+  return (
+    <span className={kit.pills} role="group" aria-label="Focus country">
+      {Object.entries(COUNTRY_TEXT).map(([code, name]) => {
+        const on = value.includes(code);
+        return <button key={code} type="button" className={kit.pill} aria-pressed={on} disabled={disabled || (on && value.length === 1)} onClick={() => onChange(on ? value.filter((one) => one !== code) : [...value, code])}>{name}</button>;
+      })}
+    </span>
+  );
+}
+
+// The focus countries of the channel on the screen; a tap is saved at once.
+export function FocusCountry({ channel, onChange, disabled }: { channel: VideoChannel; onChange: (countries: string[]) => void; disabled?: boolean }) {
+  return (
+    <div className={styles.switch}>
+      <span className={kit.label}>Focus country</span>
+      <CountryPills value={countriesOf(channel)} onChange={onChange} disabled={disabled} />
+    </div>
   );
 }
 

@@ -38,6 +38,7 @@ const LATER_READS = [
   [ENDPOINTS.zerodha.status],
   [ENDPOINTS.upstox.status],
   [ENDPOINTS.indstocks.status],
+  [ENDPOINTS.groww.status],
   [ENDPOINTS.bills.alerts, {}],
   [ENDPOINTS.bills.subscriptions, {}],
   [ENDPOINTS.life.plannerView],

@@ -6,7 +6,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { apiPost } from "@/lib/api";
 import { ENDPOINTS, ROUTES } from "@/lib/constants";
 import { formatDay, formatStamp } from "@/lib/format";
-import type { VideoIdea, VideoIdeaSource, VideoIdeaTrend, VideoIdeasView } from "@/lib/types";
+import type { VideoChannel, VideoChannelsView, VideoIdea, VideoIdeaSource, VideoIdeaTrend, VideoIdeasView } from "@/lib/types";
 import { useApi, whenVisible } from "@/lib/useApi";
 
 import formStyles from "./AddAccountForm.module.css";
@@ -20,7 +20,7 @@ import PageHead from "./PageHead";
 import Panel from "./Panel";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
-import { ChannelSwitch, VIDEO_CHANNELS_ROUTE, VideoParts, dayWords, useChosenChannel } from "./VideoChannelBar";
+import { ChannelSwitch, FocusCountry, VIDEO_CHANNELS_ROUTE, VideoParts, dayWords, useChosenChannel } from "./VideoChannelBar";
 import styles from "./VideoIdeas.module.css";
 import VideoPlan, { type Slots, USUAL_SLOTS, dayOf, freeDays, planState, planText, weekday } from "./VideoPlan";
 
@@ -363,6 +363,18 @@ export default function VideoIdeas() {
     return { done: result.ok && !said, problem: said };
   }
 
+  // The channel with its new focus countries; everything else on it stays as it is.
+  async function focus(next: VideoChannel) {
+    setBusy(true);
+    setActionError("");
+    setNote("");
+    const result = await apiPost<VideoChannelsView>(ENDPOINTS.videoIdeas.saveChannel, next);
+    setBusy(false);
+    if (result.ok && result.data?.savedId) setNote("Saved. The next ideas are gathered for these countries.");
+    else setActionError(result.ok ? result.data?.note || "It was not saved. Try again." : result.error || "It was not saved. Try again.");
+    reload();
+  }
+
   if (loading && !data) return <StateMessage kind="loading" text="Reading the video ideas…" />;
   if (error || !data) return <StateMessage kind="error" text={error || "Video ideas could not be loaded."} onRetry={reload} />;
 
@@ -425,6 +437,7 @@ export default function VideoIdeas() {
       </PageHead>
       <VideoParts on="ideas" />
       <ChannelSwitch channels={channels} value={channel.id} onChange={(id) => { choose(id); setOpenId(""); setAdding(false); }} disabled={busy} />
+      <FocusCountry channel={channel} onChange={(countries) => void focus({ ...channel, countries })} disabled={busy || running} />
       {channel.active ? null : <StateMessage kind="empty" text="This channel is paused, so no ideas are gathered for it. Turn it on again in Channels." />}
       {data.agentReady && (running || failed) ? <StateMessage kind={running ? "loading" : "error"} text={lastRunLine(data)} /> : null}
       {actionError ? <StateMessage kind="error" text={actionError} /> : null}
@@ -464,11 +477,11 @@ export default function VideoIdeas() {
       )}
       <details className={styles.how}>
         <summary>How this works</summary>
-        <p>Every morning at 7:00 the AI reads what people type in YouTube&apos;s search box about money in India, and this week&apos;s money news, and proposes topics for explainer videos. The YouTube figures count videos of 4 to 20 minutes, not Shorts.</p>
+        <p>Every morning at 7:00 the AI reads what people type in YouTube&apos;s search box about the channel&apos;s topic in its focus countries, and this week&apos;s news there, and proposes topics for explainer videos. The YouTube figures count videos of 4 to 20 minutes, not Shorts.</p>
         <p>An approved idea gets the first free day: {slotText.long} for a long video, {slotText.short} for a short. One video a day. The days are set in Channels.</p>
         <p>In the calendar, green is a video on YouTube, public or with the time it goes public, grey is one not scheduled yet, and red is one not scheduled whose day is tomorrow or earlier, or an upload day tomorrow with no video.</p>
         <p>The YouTube report counts every public video of the plan about every three hours. The blog report comes once a day from the laptop. YouTube and Google give searches two to three days late.</p>
-        <p>An AI idea nobody decides on is dropped after 14 days, because its news is old by then. Rejected ideas show for 30 days, and a rejected topic is not proposed again. Nothing is made or uploaded from here.</p>
+        <p>An AI idea nobody approves in 5 days is removed by itself, and the same title is not proposed again. Rejected ideas show for 30 days. Nothing is made or uploaded from here.</p>
       </details>
     </Stack>
   );

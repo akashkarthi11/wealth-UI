@@ -1,9 +1,9 @@
 "use client";
 
-import { angelOneSummary, gmailSummary, indstocksSummary, smsSummary, upstoxSummary, zerodhaSummary } from "@/lib/connectionState";
+import { angelOneSummary, gmailSummary, growwSummary, indstocksSummary, smsSummary, upstoxSummary, zerodhaSummary } from "@/lib/connectionState";
 import { ENDPOINTS, ROUTES } from "@/lib/constants";
 import { formatDay, formatMoney } from "@/lib/format";
-import type { BrokerUserStatus, GmailStatus, IndstocksStatus, SmsDevice, UpstoxStatus, WorkflowItem, ZerodhaStatus } from "@/lib/types";
+import type { BrokerUserStatus, GmailStatus, GrowwStatus, IndstocksStatus, SmsDevice, UpstoxStatus, WorkflowItem, ZerodhaStatus } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import { plural } from "./fixes";
@@ -23,6 +23,7 @@ export default function NeedsAttention() {
   const zerodha = useApi<ZerodhaStatus>(ENDPOINTS.zerodha.status);
   const upstox = useApi<UpstoxStatus>(ENDPOINTS.upstox.status);
   const indstocks = useApi<IndstocksStatus>(ENDPOINTS.indstocks.status);
+  const groww = useApi<GrowwStatus>(ENDPOINTS.groww.status);
 
   const waiting = lines.data ?? [];
   const broken = [
@@ -32,6 +33,7 @@ export default function NeedsAttention() {
     zerodha.data && zerodhaSummary(zerodha.data).state === "attention" ? "Zerodha" : "",
     upstox.data && upstoxSummary(upstox.data).state === "attention" ? "Upstox" : "",
     indstocks.data && indstocksSummary(indstocks.data).state === "attention" ? "INDstocks" : "",
+    groww.data && growwSummary(groww.data).state === "attention" ? "Groww" : "",
   ].filter(Boolean);
 
   const rows: RowItem[] = waiting.slice(0, TOP).map((item) => ({

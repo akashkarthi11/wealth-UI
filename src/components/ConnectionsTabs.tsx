@@ -2,9 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 
-import { angelOneSummary, indstocksSummary, upstoxSummary, zerodhaSummary, type ConnState } from "@/lib/connectionState";
+import { angelOneSummary, growwSummary, indstocksSummary, upstoxSummary, zerodhaSummary, type ConnState } from "@/lib/connectionState";
 import { ENDPOINTS } from "@/lib/constants";
-import type { BrokerUserStatus, IndstocksStatus, UpstoxStatus, ZerodhaStatus } from "@/lib/types";
+import type { BrokerUserStatus, GrowwStatus, IndstocksStatus, UpstoxStatus, ZerodhaStatus } from "@/lib/types";
 import { useApi, type ApiState } from "@/lib/useApi";
 
 import AngelOneCard from "./AngelOneCard";
@@ -13,6 +13,7 @@ import ConnectionPanel from "./ConnectionPanel";
 import FetchSchedule from "./FetchSchedule";
 import GmailCard from "./GmailCard";
 import { PlusIcon, UserIcon, UsersIcon } from "./icons";
+import GrowwCard from "./GrowwCard";
 import IndstocksCard from "./IndstocksCard";
 import styles from "./ConnectionsTabs.module.css";
 import ProvidersPanel from "./ProvidersPanel";
@@ -25,7 +26,7 @@ import ZerodhaCard from "./ZerodhaCard";
 
 export type ConnectionsTab = "mine" | "common";
 
-type BrokerId = "angel-one" | "zerodha" | "upstox" | "indstocks";
+type BrokerId = "angel-one" | "zerodha" | "upstox" | "indstocks" | "groww";
 
 // The member's brokers: one is shown once it is set up (or was just added); the rest wait behind Add a broker.
 function Brokers() {
@@ -33,6 +34,7 @@ function Brokers() {
   const zerodha = useApi<ZerodhaStatus>(ENDPOINTS.zerodha.status);
   const upstox = useApi<UpstoxStatus>(ENDPOINTS.upstox.status);
   const indstocks = useApi<IndstocksStatus>(ENDPOINTS.indstocks.status);
+  const groww = useApi<GrowwStatus>(ENDPOINTS.groww.status);
   const [added, setAdded] = useState<BrokerId[]>([]);
   const [choosing, setChoosing] = useState(false);
 
@@ -41,8 +43,9 @@ function Brokers() {
     zerodha: zerodha.data ? zerodhaSummary(zerodha.data).state : "none",
     upstox: upstox.data ? upstoxSummary(upstox.data).state : "none",
     indstocks: indstocks.data ? indstocksSummary(indstocks.data).state : "none",
+    groww: groww.data ? growwSummary(groww.data).state : "none",
   };
-  const lastAsk: Record<BrokerId, ApiState<unknown>> = { "angel-one": angel, zerodha, upstox, indstocks };
+  const lastAsk: Record<BrokerId, ApiState<unknown>> = { "angel-one": angel, zerodha, upstox, indstocks, groww };
   // A status call that failed keeps the broker visible, marked Needs attention, with a Retry.
   const failed = (id: BrokerId) => !lastAsk[id].data && !!lastAsk[id].error;
   const unavailable = (id: BrokerId, name: string) => (
@@ -55,6 +58,7 @@ function Brokers() {
     { id: "zerodha", name: "Zerodha", card: <ZerodhaCard status={zerodha} /> },
     { id: "upstox", name: "Upstox", card: <UpstoxCard status={upstox} /> },
     { id: "indstocks", name: "INDstocks", card: <IndstocksCard status={indstocks} /> },
+    { id: "groww", name: "Groww", card: <GrowwCard status={groww} /> },
   ];
   // Market hours and interval are the one shared job; each broker adds why it is not fetching yet, and its own last fetch.
   const jobOn = angel.data?.jobOn ?? false;
@@ -64,12 +68,13 @@ function Brokers() {
     "angel-one": angel.data ? schedule(angel.data.saved ? null : "save the full login first.", angel.data.fetchAt, angel.data.fetchNote) : null,
     zerodha: zerodha.data ? schedule(zerodha.data.signedIn ? null : "sign in to Zerodha for today first.", zerodha.data.fetchAt, zerodha.data.fetchNote) : null,
     upstox: upstox.data ? schedule(upstox.data.signedIn ? null : "sign in to Upstox for today first.", upstox.data.fetchAt, upstox.data.fetchNote) : null,
-    indstocks: indstocks.data ? <p className={cardStyles.hintText}>INDstocks has no timed holdings fetch here: it only renews its own sign-in by itself.</p> : null,
+    indstocks: indstocks.data ? schedule(indstocks.data.tokenSet || indstocks.data.autoSignIn ? null : "save the token or the sign-in details first.", indstocks.data.fetchAt, indstocks.data.fetchNote) : null,
+    groww: groww.data ? schedule(groww.data.tokenSet || groww.data.autoSignIn ? null : "save the API key and TOTP secret first.", groww.data.fetchAt, groww.data.fetchNote) : null,
   };
   const cards = base.map((one) => ({ ...one, card: failed(one.id) ? unavailable(one.id, one.name) : <>{one.card}{schedules[one.id]}</> }));
   const shown = cards.filter((one) => states[one.id] !== "none" || added.includes(one.id) || failed(one.id));
   const waiting = cards.filter((one) => !shown.includes(one));
-  const loading = angel.loading || zerodha.loading || upstox.loading || indstocks.loading;
+  const loading = angel.loading || zerodha.loading || upstox.loading || indstocks.loading || groww.loading;
   const add = (id: BrokerId) => {
     setAdded((now) => [...now, id]);
     setChoosing(false);

@@ -26,6 +26,7 @@ export const ENDPOINTS = {
   stocks: { search: `${BFF_PROXY}/stocks/search` },
   zerodha: { status: `${BFF_PROXY}/zerodha/status`, save: `${BFF_PROXY}/zerodha/save`, session: `${BFF_PROXY}/zerodha/session`, fetch: `${BFF_PROXY}/zerodha/fetch`, remove: `${BFF_PROXY}/zerodha/remove` },
   indstocks: { status:`${BFF_PROXY}/indstocks/status`, save: `${BFF_PROXY}/indstocks/save`, test: `${BFF_PROXY}/indstocks/test`, remove: `${BFF_PROXY}/indstocks/remove` },
+  groww: { status: `${BFF_PROXY}/groww/status`, save: `${BFF_PROXY}/groww/save`, test: `${BFF_PROXY}/groww/test`, remove: `${BFF_PROXY}/groww/remove` },
   admin: {
     rolesList: `${BFF_PROXY}/admin/roles/list`,
     updateMenus: `${BFF_PROXY}/admin/roles/update-menus`,

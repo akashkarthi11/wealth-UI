@@ -705,6 +705,19 @@ export interface IndstocksStatus {
   checkedAt: string | null;
 }
 
+// The signed-in user's own Groww connection: whether the details are saved (never the details), whether the automatic sign-in is set up, and the last fetch.
+export interface GrowwStatus {
+  providerOn: boolean;
+  tokenSet: boolean;
+  apiKeySet: boolean;
+  totpSet: boolean;
+  autoSignIn: boolean;
+  fetchAt: string | null;
+  fetchNote: string | null;
+  status: "ok" | "failed" | null;
+  checkedAt: string | null;
+}
+
 // The signed-in user's own Zerodha (Kite Connect) connection: whether the keys are saved (never the keys), whether today's sign-in is still good, where to sign in, and the last fetch.
 export interface ZerodhaStatus {
   providerOn: boolean;
@@ -2525,6 +2538,8 @@ export interface VideoChannel {
   languages: string[];
   // Empty = the AI uses its own list of money words.
   searchWords: string[];
+  // The countries whose people the videos are for (IN, US, GB, CA, AU), the main one first.
+  countries?: string[];
   longDays: number[];
   shortDays: number[];
   // Only in the list of channels.

@@ -55,7 +55,7 @@ function classOf(holding: Holding): string {
   if (/bond/i.test(key)) return "bond";
   return key;
 }
-const BROKER_NAMES: Record<string, string> = { "angel-one": "Angel One", zerodha: "Zerodha", upstox: "Upstox", indstocks: "INDstocks" };
+const BROKER_NAMES: Record<string, string> = { "angel-one": "Angel One", zerodha: "Zerodha", upstox: "Upstox", indstocks: "INDstocks", groww: "Groww" };
 function brokerResult(row: BrokerFetchRow): string {
   if (row.state === "sign_in_needed") return "sign in again in Connections";
   if (row.state === "running") return "still fetching; look again in a minute";

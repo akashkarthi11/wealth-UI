@@ -16,7 +16,7 @@ import PageHead from "./PageHead";
 import Panel from "./Panel";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
-import { LANGUAGE_TEXT, VideoParts, dayWords, useChosenChannel } from "./VideoChannelBar";
+import { COUNTRY_TEXT, CountryPills, LANGUAGE_TEXT, VideoParts, countriesOf, dayWords, useChosenChannel } from "./VideoChannelBar";
 import styles from "./VideoChannels.module.css";
 import { weekday } from "./VideoPlan";
 
@@ -29,7 +29,7 @@ const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const YOUTUBE_CHANNEL = "https://www.youtube.com/channel/";
 const NEW_CHANNEL: VideoChannel = {
   id: "", title: "", youtubeChannelId: null, topic: "", descriptionLine: "", cartoon: false, longTime: "17:00", shortTime: "18:00", active: true,
-  languages: ["en"], searchWords: [], longDays: [2, 5], shortDays: [3, 6],
+  languages: ["en"], searchWords: [], countries: ["IN"], longDays: [2, 5], shortDays: [3, 6],
 };
 
 const languageLine = (languages: string[]): string => {
@@ -67,6 +67,7 @@ function ChannelCard({ channel, onIdeas, onSettings }: { channel: VideoChannel; 
       {channel.youtubeSignin === "ended" ? <p className={styles.warn}>Google no longer accepts the sign-in the app keeps for this channel. Ideas are still gathered.</p> : null}
       <dl className={styles.facts}>
         <div><dt>Language</dt><dd>{languageLine(channel.languages)}</dd></div>
+        <div><dt>Focus country</dt><dd>{countriesOf(channel).map((code) => COUNTRY_TEXT[code] ?? code).join(", ")}</dd></div>
         <div><dt>Long videos</dt><dd>{dayWords(channel.longDays, true)} at {channel.longTime}</dd></div>
         <div><dt>Shorts</dt><dd>{dayWords(channel.shortDays, true)} at {channel.shortTime}</dd></div>
         <div><dt>Ideas to decide</dt><dd>{channel.ideasToDecide ?? 0}</dd></div>
@@ -270,6 +271,11 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onR
         <Panel title="Where ideas come from">
           <div className={`${styles.form} ${styles.one}`}>
             <div className={styles.field}>
+              <span className={kit.label}>Focus country</span>
+              <CountryPills value={countriesOf(draft)} onChange={(countries) => set({ countries })} />
+              <small>Whose people the videos are for. Searches, news and view counts are read from there; the one chosen first is the main one.</small>
+            </div>
+            <div className={styles.field}>
               <label className={kit.label} htmlFor="channel-word">Search words</label>
               <span className={`${kit.pills} ${styles.words}`}>
                 {draft.searchWords.map((one) => (
@@ -280,7 +286,7 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onR
                   onKeyDown={(event) => { if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addWord(); } }} />
               </span>
               {wordProblem ? <small data-bad="true" role="alert">{wordProblem}</small> : null}
-              <small>The app reads what people type on YouTube after each word. With no words it uses its own list of money words.</small>
+              <small>The app reads what people type on YouTube after each word. With no words it uses its own list of money words for India.</small>
             </div>
           </div>
         </Panel>
