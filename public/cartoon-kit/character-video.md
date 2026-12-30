@@ -15,6 +15,9 @@ The owner watches the Render laptops screen. At every step, and at least every 1
 `node --use-system-ca cartoon/farm.js video progress <percent> <minutes left> "what you are doing"`
 and say the same line to the person at the laptop. Percent of the whole video: script and test 0 to 15, voice 15 to 25, pictures and movement 25 to 85, joining 85 to 95, upload 95 to 100. Send 100 with 0 minutes when the upload is done. If you give up, send `video progress clear`.
 
+## Forms
+A character may have more than one form (`details.forms` in `character.json`; pictures `f2-...`, `f3-...`). Use the normal form, and a form's pictures only in the scenes that match its `when`. Show the change on screen. If the approved version has no pictures of a form yet, use the normal form and say so.
+
 ## Order of work
 1. `start`, then `guides` for the channel. The restrictions come first. Then `ideas`: take the first in `toMake`.
 2. `node --use-system-ca cartoon/farm.js design list`. Use only characters whose `channels` holds this channel's id. If there is none, stop and report that. Do not make the video with another character.

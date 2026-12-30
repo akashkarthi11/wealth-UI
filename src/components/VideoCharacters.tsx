@@ -5,7 +5,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { apiPost } from "@/lib/api";
 import { ENDPOINTS } from "@/lib/constants";
 import { formatDay } from "@/lib/format";
-import type { CharacterAnswer, CharacterVersion, RenderView, VideoChannel, VideoChannelsView, VideoCharacter } from "@/lib/types";
+import type { CharacterAnswer, CharacterForm, CharacterVersion, RenderView, VideoChannel, VideoChannelsView, VideoCharacter } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import Button from "./Button";
@@ -27,6 +27,7 @@ const KINDS = ["Girl", "Boy", "Woman", "Man", "Animal", "Robot", "Other creature
 const SPEAKS = ["Tamil and English", "Tamil", "English"];
 const STYLES = ["Soft cartoon", "Flat cartoon", "Anime", "Close to real"];
 const PICTURES = [["front", "Front"], ["side", "Side"], ["face", "Face"], ["expressions", "Expressions"]] as const;
+const FORMS_MAX = 2;
 const STATE: Record<string, { text: string; tone?: "warn" }> = {
   new: { text: "Not sent", tone: "warn" }, pending: { text: "Pending", tone: "warn" }, designing: { text: "Designing" },
   check: { text: "Ready to check", tone: "warn" }, approved: { text: "Approved" }, replaced: { text: "Replaced" },
@@ -59,8 +60,14 @@ async function smaller(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
 }
 
+// A Power form made from what the owner already wrote, so nothing has to be typed or uploaded again.
+function powerForm(details: { power?: string; colours?: string }): CharacterForm {
+  const colours = details.colours ? ` Colours: ${details.colours}.` : "";
+  return { name: "Power", when: "The character's power is in use", look: `Same face as the normal form.${colours} ${details.power ?? ""}`.trim().slice(0, 400) };
+}
+
 // The test clip arrives in pieces, only when the owner asks to watch it.
-function Clip({ id, version, name }: { id: string; version: number; name: string }) {
+function Clip({ id, version, form, name }: { id: string; version: number; form: number; name: string }) {
   const [src, setSrc] = useState("");
   const [state, setState] = useState("");
   useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
@@ -69,7 +76,7 @@ function Clip({ id, version, name }: { id: string; version: number; name: string
     setState("Getting the clip…");
     const pieces: BlobPart[] = [];
     for (let offset = 0, size = 1; offset < size; ) {
-      const result = await call("clip", { id, version, offset });
+      const result = await call("clip", { id, version, form, offset });
       const piece = result.ok && result.data?.ok ? result.data.data : undefined;
       if (!piece?.bytes || !piece.size) return setState("The clip did not arrive. Try again.");
       const bytes = Uint8Array.from(atob(piece.bytes), (letter) => letter.charCodeAt(0));
@@ -127,13 +134,46 @@ function percentOf(version: CharacterVersion): number | null {
   return found ? Math.min(Number(found[1]), 100) : null;
 }
 
+// Adding a form: filled in already, from the character's own images and words.
+function NewForm({ one, busy, act, onClose }: { one: VideoCharacter; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean>; onClose: () => void }) {
+  const [form, setForm] = useState<CharacterForm>(() => (one.details.power && !one.details.forms?.length ? powerForm(one.details) : { name: "", when: "", look: "" }));
+  const field = (name: keyof CharacterForm) => ({ value: form[name], onChange: (event: { target: { value: string } }) => setForm((now) => ({ ...now, [name]: event.target.value })) });
+  const built = one.versions.some((version) => version.state === "check" || version.state === "approved");
+  return (
+    <div className={styles.more}>
+      <p className={kit.note}>The new form is made from the images and details you already gave, with the same face. Change the words if you wish.</p>
+      {one.refs?.length ? (
+        <div className={styles.views}>
+          {one.refs.map((kind, index) => <Picture key={kind} id={one.id} version={0} kind={kind} label={`Your image ${index + 1}`} at="" />)}
+        </div>
+      ) : null}
+      <label className={shared.field}><span className={kit.label}>Form name</span><input className={kit.input} maxLength={20} placeholder="Power" {...field("name")} /></label>
+      <label className={shared.field}><span className={kit.label}>Used when</span><input className={kit.input} maxLength={200} placeholder="The character fights or is angry" {...field("when")} /></label>
+      <label className={shared.field}><span className={kit.label}>What is different in this form</span><textarea className={`${kit.input} ${styles.text}`} maxLength={400} placeholder="Blue glow, third eye open" {...field("look")} /></label>
+      <p className={ai.row}>
+        <Button small look="primary" onClick={() => void act("add-form", { id: one.id, ...form }).then((done) => { if (done) onClose(); })} disabled={busy || !form.name.trim() || !form.look.trim()}>{built ? "Send to design" : "Add the form"}</Button>
+        <Button small look="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
+      </p>
+    </div>
+  );
+}
+
 function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean> }) {
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete">("");
+  const [picked, setPicked] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [where, setWhere] = useState("");
   const latest = one.versions[one.versions.length - 1];
   if (!latest) return null;
   const state = STATE[latest.state] ?? { text: latest.state };
-  const shown = [...one.versions].reverse().find((version) => version.files.some((kind) => kind !== "model" && kind !== "clip"));
+  const forms = one.details.forms ?? [];
+  const tab = Math.min(picked, forms.length);
+  const prefix = tab ? `f${tab + 1}-` : "";
+  const shown = [...one.versions].reverse().find((version) => PICTURES.some(([kind]) => version.files.includes(prefix + kind)));
+  const names = ["Normal", ...forms.map((form) => form.name)];
+  const form = tab ? forms[tab - 1] : null;
+  const ask = where ? `In the ${where} form only: ${changes.trim()}` : changes.trim();
   const approved = [...one.versions].reverse().find((version) => version.state === "approved");
   const asking = latest.state === "check" || open === "improve";
   const percent = percentOf(latest);
@@ -173,23 +213,40 @@ function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; chann
         </div>
       ) : null}
       {open === "delete" ? <p className={kit.note}>The character, every version, its pictures and its file are deleted for good.</p> : null}
-      {shown ? (
-        <div className={styles.views}>
-          {PICTURES.filter(([kind]) => shown.files.includes(kind)).map(([kind, label]) => (
-            <Picture key={`${shown.version}-${kind}`} id={one.id} version={shown.version} kind={kind} label={shown.version === latest.version ? label : `${label}, version ${shown.version}`} at={shown.at} />
-          ))}
+      <div className={kit.pills} role="group" aria-label={`Forms of ${one.name}`}>
+        {forms.length ? names.map((name, index) => <button key={name} type="button" className={kit.pill} aria-pressed={index === tab} onClick={() => setPicked(index)}>{name}</button>) : null}
+        {forms.length < FORMS_MAX && latest.state !== "designing" && !adding ? <button type="button" className={kit.pill} onClick={() => setAdding(true)} disabled={busy}>+ Add form</button> : null}
+      </div>
+      {adding ? <NewForm one={one} busy={busy} act={act} onClose={() => setAdding(false)} /> : null}
+      {form ? (
+        <div className={ai.row}>
+          <span className={kit.note}>{form.when ? `Used when: ${form.when}. ` : ""}{form.look}</span>
+          {tab === forms.length && latest.state !== "designing" ? <Button small look="quiet" onClick={() => void act("remove-form", { id: one.id }).then((done) => { if (done) setPicked(0); })} disabled={busy}>Remove this form</Button> : null}
         </div>
       ) : null}
-      {shown?.files.includes("clip") ? <Clip key={`${shown.version}-${shown.at}`} id={one.id} version={shown.version} name={one.name} /> : null}
+      {shown ? (
+        <div className={styles.views}>
+          {PICTURES.filter(([kind]) => shown.files.includes(prefix + kind)).map(([kind, label]) => (
+            <Picture key={`${shown.version}-${prefix}${kind}`} id={one.id} version={shown.version} kind={prefix + kind} label={shown.version === latest.version ? label : `${label}, version ${shown.version}`} at={shown.at} />
+          ))}
+        </div>
+      ) : forms.length && tab ? <p className={kit.note}>No pictures of this form yet.</p> : null}
+      {shown?.files.includes(`${prefix}clip`) ? <Clip key={`${shown.version}-${prefix}${shown.at}`} id={one.id} version={shown.version} form={tab + 1} name={one.name} /> : null}
       {asking ? (
         <div className={styles.more}>
           <label className={shared.field}>
             <span className={kit.label}>What should change?{latest.state === "check" ? " (only if you are not happy)" : ""}</span>
             <textarea className={`${kit.input} ${styles.text}`} value={changes} maxLength={2000} placeholder="Longer hair, softer smile" onChange={(event) => setChanges(event.target.value)} />
           </label>
+          {forms.length ? (
+            <label className={shared.field}>
+              <span className={kit.label}>In which form</span>
+              <select className={kit.input} value={where} onChange={(event) => setWhere(event.target.value)}><option value="">All forms</option>{names.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+            </label>
+          ) : null}
           <p className={ai.row}>
-            {latest.state === "check" ? <Button small look="primary" onClick={() => void act("approve", { id: one.id })} disabled={busy}>Approve</Button> : null}
-            <Button small onClick={() => void act("changes", { id: one.id, text: changes.trim() }).then((done) => { if (done) { setChanges(""); setOpen(""); } })} disabled={busy || !changes.trim()}>Ask for version {latest.version + 1}</Button>
+            {latest.state === "check" ? <Button small look="primary" onClick={() => void act("approve", { id: one.id })} disabled={busy}>{forms.length ? "Approve all forms" : "Approve"}</Button> : null}
+            <Button small onClick={() => void act("changes", { id: one.id, text: ask }).then((done) => { if (done) { setChanges(""); setOpen(""); } })} disabled={busy || !changes.trim()}>Ask for version {latest.version + 1}</Button>
             {open === "improve" ? <Button small look="quiet" onClick={() => setOpen("")} disabled={busy}>Cancel</Button> : null}
           </p>
         </div>
@@ -222,7 +279,8 @@ function NewCharacter({ laptops, onDone, onClose }: { laptops: { id: string; nam
       setBusy(false);
       return setNote("One of the images could not be read. Use a JPEG or PNG.");
     }
-    const made = await call("create", { name: text("name"), details, confirmed: true, laptopId: text("laptopId") });
+    const forms = details.power && form.get("powerForm") ? [powerForm(details)] : [];
+    const made = await call("create", { name: text("name"), details: { ...details, forms }, confirmed: true, laptopId: text("laptopId") });
     const id = made.ok && made.data?.ok ? made.data.data?.id : undefined;
     if (!id) {
       setBusy(false);
@@ -259,6 +317,7 @@ function NewCharacter({ laptops, onDone, onClose }: { laptops: { id: string; nam
             <span className={kit.label}>Designer laptop</span>
             <select className={kit.input} name="laptopId"><option value="">Any laptop that designs</option>{laptops.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select>
           </label>
+          <label className={`${styles.tick} ${styles.wide}`}><input type="checkbox" name="powerForm" defaultChecked /> Also make a Power form, from what you write in “Power or skill”.</label>
           <label className={`${styles.tick} ${styles.wide}`}><input type="checkbox" name="confirmed" /> This is my own character, or I have the right to use these images. It is not a film or TV character or a real person.</label>
         </div>
         <p className={shared.actions}>

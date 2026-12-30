@@ -198,6 +198,8 @@ async function setup() {
 // Characters: files here are data only (pictures, a model, text); nothing that arrives is ever run.
 const EXTENSION = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'model/gltf-binary': 'glb' };
 const RESULTS = ['front', 'side', 'face', 'expressions', 'model', 'clip'];
+// The normal form's files have no prefix; each added form's files start with f2- or f3-, in the order of details.forms.
+const prefixes = details => ['', ...(details?.forms || []).map((form, index) => 'f' + (index + 2) + '-')];
 const slug = (name, id) => (String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'character') + '-' + String(id).replace(/[^0-9a-f]/gi, '').slice(0, 6);
 async function fetchFile(id, version, kind, size, file) {
   const handle = fs.openSync(file, 'w');
@@ -244,7 +246,7 @@ async function designNext() {
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'brief.json'), JSON.stringify({ id: job.id, version: job.version, name: job.name, details: job.details, changes: job.changes }, null, 2));
   for (const one of job.files || []) {
-    if (!EXTENSION[one.mime] || !/^(ref[1-3]|front|side|face|expressions|model)$/.test(one.kind)) continue;
+    if (!EXTENSION[one.mime] || !/^(ref[1-3]|(f[23]-)?(front|side|face|expressions|model))$/.test(one.kind)) continue;
     await fetchFile(job.id, one.version, one.kind, one.size, path.join(folder, (one.version ? 'previous-' : '') + one.kind + '.' + EXTENSION[one.mime]));
   }
   say('character to design: ' + folder);
@@ -256,11 +258,14 @@ function brief(folder) {
 }
 
 async function designSend(folder) {
-  const { id, version } = brief(folder);
-  const found = RESULTS.map(kind => [kind, (kind === 'model' ? ['glb'] : kind === 'clip' ? ['mp4'] : ['png', 'jpg', 'webp']).map(ext => path.join(folder, kind + '.' + ext)).find(f => fs.existsSync(f))]).filter(one => one[1]);
-  if (!['front', 'model'].every(kind => found.some(one => one[0] === kind))) throw new Error('at least front.png and model.glb are needed in ' + folder);
+  const { id, version, details } = brief(folder);
+  const kinds = prefixes(details).flatMap(prefix => RESULTS.map(base => prefix + base));
+  const found = kinds.map(kind => [kind, (kind.endsWith('model') ? ['glb'] : kind.endsWith('clip') ? ['mp4'] : ['png', 'jpg', 'webp']).map(ext => path.join(folder, kind + '.' + ext)).find(f => fs.existsSync(f))]).filter(one => one[1]);
+  const needed = ['front', 'model', ...prefixes(details).slice(1).map(prefix => prefix + 'front')];
+  const missing = needed.filter(kind => !found.some(one => one[0] === kind));
+  if (missing.length) throw new Error('still needed in ' + folder + ': ' + missing.join(', '));
   for (const [kind, file] of found) {
-    const bytes = fs.readFileSync(file), max = (kind === 'model' ? 16 : kind === 'clip' ? 32 : 2) * 1024 * 1024;
+    const bytes = fs.readFileSync(file), max = (kind.endsWith('model') ? 16 : kind.endsWith('clip') ? 32 : 2) * 1024 * 1024;
     if (bytes.length > max) throw new Error(path.basename(file) + ' is larger than ' + max / 1048576 + ' MB; make it smaller');
     for (let offset = 0; offset < bytes.length; offset += CHUNK) await must('design-chunk', { id, version, kind, offset, bytes: bytes.subarray(offset, offset + CHUNK).toString('base64') });
     say('sent ' + path.basename(file));
@@ -283,7 +288,11 @@ async function designGet(name) {
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'character.json'), JSON.stringify(one, null, 2));
   await fetchFile(one.id, one.version, 'model', one.size, path.join(folder, 'model.glb'));
-  for (const kind of ['front', 'side', 'face', 'expressions']) await fetchPicture(one.id, one.version, kind, folder);
+  for (const prefix of prefixes(one.details)) {
+    for (const base of ['front', 'side', 'face', 'expressions']) await fetchPicture(one.id, one.version, prefix + base, folder);
+    const extra = prefix && (one.files || []).find(f => f.kind === prefix + 'model');
+    if (extra) await fetchFile(one.id, one.version, extra.kind, extra.size, path.join(folder, extra.kind + '.glb'));
+  }
   say(one.name + ', version ' + one.version + ': ' + folder);
 }
 
