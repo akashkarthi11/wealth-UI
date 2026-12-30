@@ -23,6 +23,18 @@ The owner wants the look of a high-end animated film: soft skin light, flowing h
 - **NVIDIA card with 8 GB or more:** take the AI route below. It is the closest free way to that look.
 - **Anything else:** take the Blender route further down, and write in `note.txt` that the card cannot run the AI route.
 
+## Quality bar (soft cartoon characters)
+The owner wants the finish of a high-end animated reel. Do not send pictures until every line passes; make many, compare them side by side, and redo what fails.
+1. Reads at once as an animated film character, not a photo and not a game model.
+2. Large expressive eyes with a bright catch light and clear lashes and brows.
+3. Smooth skin with a soft warm glow where light passes through ears and nose.
+4. Hair in thick flowing locks with loose strands catching the light.
+5. Cloth with real folds, stitching and texture.
+6. Warm low sun from behind as a rim light, deep soft shadows, a rich blurred background.
+7. Five fingers on each hand, matching eyes, clean teeth, no melted details.
+8. The same person in all four pictures.
+Send the best set with an honest line in `note.txt` for any point that still falls short.
+
 ## Both routes: install Blender first
 Install Blender (and MPFB) straight away, without asking, as "Blender route" below says: the portable zip from blender.org needs no admin rights. On the AI route it builds the real 3D model.
 
