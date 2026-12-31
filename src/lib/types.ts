@@ -2563,6 +2563,33 @@ export interface VideoChannel {
   blogCheckedAt?: string | null;
   // The laptop writes this channel's blog posts, so the switch stays off here.
   blogLaptop?: boolean;
+  // The blog's fixed topics (empty = any), whether the sign-in also reaches Google Search, and the app's last SEO run.
+  blogTopics?: string[];
+  blogSearch?: boolean;
+  blogSeo?: ChannelBlogSeo | null;
+}
+
+// One point of an online post that needs new text.
+export interface ChannelBlogFix {
+  title: string;
+  url: string;
+  point: string;
+}
+
+// What the app's own SEO run found for a channel's blog. Times are yyyy-MM-ddTHH:mm in India.
+export interface ChannelBlogSeo {
+  ranAt: string | null;
+  // false = the run could not read the blog; the figures are then from the run before.
+  ok: boolean;
+  note: string | null;
+  online: number;
+  linked: number;
+  sitemapAt: string | null;
+  asked: number;
+  listed: number;
+  googleNote: string | null;
+  toFix: ChannelBlogFix[];
+  listedUrls: string[];
 }
 
 // A blog of the Google account connected for a channel.

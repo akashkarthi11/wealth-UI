@@ -87,9 +87,9 @@ export const AI_TOOLS: readonly AiTool[] = [
     {
       channelId: CHANNEL,
       ideaId: IDEA,
-      title: { type: "string", description: "The post's title, one line, 100 letters at most." },
+      title: { type: "string", description: "The post's title, one line, 70 letters at most." },
       html: { type: "string", description: "The post's HTML, with this video embedded once in an iframe to https://www.youtube.com/embed/<videoId>; 80,000 bytes at most." },
-      labels: { type: "array", items: { type: "string" }, description: "1 to 3 topics." },
+      labels: { type: "array", items: { type: "string" }, description: "1 to 3 topics, from the channel's blogTopics when it has any." },
     }, ["channelId", "ideaId", "title", "html", "labels"], false),
   tool("blog-publish", "Publish the blog post", "After a passed blog-check: the app itself puts the post on the channel's blog, timed 15 minutes after the video's public time, and adds the post's link to the video's description.",
     { channelId: CHANNEL, ideaId: IDEA }, ["channelId", "ideaId"], false),

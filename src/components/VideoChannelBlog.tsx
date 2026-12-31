@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { apiPost } from "@/lib/api";
 import { BLOG_SITE, ENDPOINTS, GMAIL_CALLBACK_PATH, GOOGLE_SIGNIN_ROOT, ROUTES } from "@/lib/constants";
@@ -23,14 +23,34 @@ const FAILED = "It did not work. Try again.";
 // How many of the laptop's newest posts the channel's settings list; the rest are under More, Blog.
 const LAPTOP_POSTS_SHOWN = 5;
 const POST_RULES = [
-  "A title of 100 letters or fewer, not in capitals, no “!!” or “??”",
+  "1 to 3 topics, from the channel’s list when it has one",
+  "A title of 70 letters or fewer, not in capitals, no “!!” or “??”",
   "At least two words of the title in the first paragraph",
   "The answer first, in a paragraph before the first heading",
-  "At least two headings",
+  "At least three headings",
   "This video, embedded once; no script and no other frame",
-  "1 to 3 topics, 80,000 bytes at most",
+  "80,000 bytes at most",
   "Ends with the channel’s fixed line (the app adds it)",
 ];
+const SEO_DAILY = [
+  "Writes “Read next”: up to 3 links to other online posts of the same blog, in the same language",
+  "Checks the title, the first lines, the headings, the video and the topics again",
+  "Finds links to posts that are not online any more",
+  "Sends the blog’s sitemap to Google and reads what Google says about each post",
+];
+const SEO_LEFT = [
+  "Your own changes to a post in Blogger: the app replaces only its own “Read next” block",
+  "Scheduled posts and drafts",
+  "At most 25 posts get new links in one run",
+];
+const SEO_NOT = ["Setting a post’s search description", "Asking Google Search to index one post now", "Changing the blog’s theme"];
+const BY_ITSELF = "The app does this by itself, once a day and after each new post. There is nothing to set.";
+// After Run now the channel is read again this many times, so the run's result shows without a reload.
+const RUN_LOOKS = 8;
+const RUN_LOOK_MS = 15_000;
+
+// The two pages that open over a channel's settings: how a post goes out, and what the app's SEO does.
+export type BlogPage = "post" | "seo";
 
 // "https://name.blogspot.com/" as people say it.
 const shortAddress = (url: string | null | undefined): string => (url ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -44,9 +64,24 @@ export function blogLine(channel: VideoChannel): string {
   return channel.blogUrl ? `On · ${shortAddress(channel.blogUrl)}` : "On · no blog chosen";
 }
 
-function postState(post: ChannelBlogPost): { text: string; chip: string; tone?: ChipTone } {
+// The app runs its SEO for a blog that is connected with a chosen blog, and switched on or written by the laptop.
+const seoRuns = (channel: VideoChannel): boolean => channel.blogSignin === "ok" && Boolean(channel.blogId) && Boolean(channel.blogOn || channel.blogLaptop);
+
+// The Blog SEO line of a channel's card; empty when the app runs none for it.
+export function seoLine(channel: VideoChannel): string {
+  if (!seoRuns(channel)) return "";
+  const seo = channel.blogSeo;
+  if (!seo) return "Not run yet";
+  if (!seo.ok) return "Last run failed";
+  const fix = seo.toFix.length ? `${seo.toFix.length} to fix` : "All in order";
+  return channel.blogSearch && seo.asked > 0 ? `${fix} · ${seo.listed} of ${seo.online} posts in Google` : fix;
+}
+
+// listed = the posts Google lists, by address; null when Google was not asked.
+function postState(post: ChannelBlogPost, listed: string[] | null): { text: string; chip: string; tone?: ChipTone } {
   if (post.state === "sent" && post.online) {
-    return { text: `Online since ${dayAndTime(post.onlineAt)} · ${post.linkAdded ? "link added to the video" : "link not in the video’s description yet"}`, chip: "Online", tone: "pos" };
+    const google = listed && post.url ? ` · Google: ${listed.includes(post.url) ? "listed" : "not listed yet"}` : "";
+    return { text: `Online since ${dayAndTime(post.onlineAt)} · ${post.linkAdded ? "link added to the video" : "link not in the video’s description yet"}${google}`, chip: "Online", tone: "pos" };
   }
   if (post.state === "sent") return { text: `Video ${dayAndTime(post.videoAt)} · post ${dayAndTime(post.onlineAt)}`, chip: "Scheduled", tone: "line" };
   if (post.state === "failed") return { text: `Video uploaded · the text has ${post.points} ${post.points === 1 ? "point" : "points"} to repair`, chip: "Not sent", tone: "warn" };
@@ -55,7 +90,7 @@ function postState(post: ChannelBlogPost): { text: string; chip: string; tone?: 
 }
 
 // The channel's videos on YouTube, each with the state of its blog post.
-function BlogPosts({ channelId }: { channelId: string }) {
+function BlogPosts({ channelId, listed }: { channelId: string; listed: string[] | null }) {
   const { data, loading, error, reload } = useApi<VideoChannelsView>(ENDPOINTS.videoIdeas.channelBlogPosts, { id: channelId });
   const posts = data?.blogPosts ?? [];
   return (
@@ -66,7 +101,7 @@ function BlogPosts({ channelId }: { channelId: string }) {
         : (
           <ul className={ai.list}>
             {posts.map((post, index) => {
-              const state = postState(post);
+              const state = postState(post, listed);
               return <li key={`${post.title}-${index}`}><div><b>{post.title}</b><small>{state.text}</small></div><Chip tone={state.tone}>{state.chip}</Chip></li>;
             })}
           </ul>
@@ -102,6 +137,58 @@ function LaptopBlog({ channel }: { channel: VideoChannel }) {
   );
 }
 
+interface SeoProps {
+  channel: VideoChannel;
+  busy: boolean;
+  // What the last SEO action answered, and the extra buttons of a channel whose Blog panel carries none.
+  said: ReactNode;
+  more?: ReactNode;
+  onRun: () => void;
+  onConnect: () => void;
+  onRules: () => void;
+}
+
+// The SEO the app does by itself for a connected blog: its fixed topics, the links, Google, and the points that need new text.
+function BlogSeo({ channel, busy, said, more, onRun, onConnect, onRules }: SeoProps) {
+  const seo = channel.blogSeo ?? null;
+  const searching = Boolean(channel.blogSearch);
+  const topics = channel.blogTopics ?? [];
+  const fix = seo?.toFix ?? [];
+  const chip = !seo ? <Chip tone="line">Not run yet</Chip> : !seo.ok ? <Chip tone="warn">Last run failed</Chip> : fix.length ? <Chip tone="warn">{fix.length} to fix</Chip>
+    : !searching ? <Chip tone="warn">Google not connected</Chip> : <Chip tone="pos">All in order</Chip>;
+  const google = !searching ? "Not connected: the blog sign-in does not cover Google Search yet"
+    : [seo?.sitemapAt ? `Sitemap sent ${dayAndTime(seo.sitemapAt)}` : "", seo && seo.asked > 0 ? `${seo.listed} of ${seo.online} posts listed` : "", seo?.googleNote ?? ""].filter(Boolean).join(" · ") || "Not asked yet";
+  return (
+    <Panel title="Blog SEO" aside={chip}>
+      <p className={`${kit.note} ${styles.lead}`}>{BY_ITSELF}</p>
+      <dl className={styles.facts}>
+        <div><dt>Topics</dt><dd>{topics.length ? <span className={styles.topics}>{topics.map((topic) => <Chip key={topic} tone="line">{topic}</Chip>)}</span> : "Any topic"}</dd></div>
+        {seo ? <div><dt>Read next links</dt><dd>In {seo.linked} of {seo.online} online posts</dd></div> : null}
+        <div><dt>Google</dt><dd>{google}</dd></div>
+        <div><dt>{seo ? "Last run" : "First run"}</dt><dd>{seo ? `${dayAndTime(seo.ranAt)}${seo.ok ? "" : `: ${seo.note ?? "it did not finish"}`} · next run within a day, or after a new post` : "Within the hour"}</dd></div>
+      </dl>
+      {seo && !seo.ok ? <p className={`${styles.warn} ${styles.gap}`}>Nothing was changed in this run. The figures above are from the run before.</p> : null}
+      {!searching ? <p className={`${styles.warn} ${styles.gap}`}>To send the sitemap and read what Google says, the app needs one more permission from the Google account that owns the blog. The links and the daily check already run without it.</p> : null}
+      {fix.length ? (
+        <>
+          <h3 className={styles.sub}>To fix</h3>
+          <ul className={ai.list}>
+            {fix.map((one, index) => <li key={`${one.url}-${index}`}><div><b>{one.title}</b><small>{one.point}</small></div><Chip tone="warn">Needs new text</Chip></li>)}
+          </ul>
+          <p className={`${kit.note} ${styles.gap}`}>{channel.blogLaptop ? "The laptop writes this channel’s posts, so the repaired text comes from there." : "The AI that writes this channel’s posts reads these points at its next run and sends the repaired text."} Missing links between posts are not in this list: the app writes those itself.</p>
+        </>
+      ) : null}
+      <p className={styles.actions}>
+        {!searching ? <Button look="primary" onClick={onConnect} disabled={busy}>{busy ? "Opening Google…" : "Connect again for Google Search"}</Button> : null}
+        <Button onClick={onRules} disabled={busy}>What the app checks</Button>
+        <Button look={seo && !seo.ok ? "primary" : undefined} onClick={onRun} disabled={busy}>Run now</Button>
+        {more}
+      </p>
+      {said}
+    </Panel>
+  );
+}
+
 function Switch({ on, busy, onTurn }: { on: boolean; busy: boolean; onTurn: (on: boolean) => void }) {
   return (
     <div className={`${styles.switch} ${styles.before}`}>
@@ -119,7 +206,7 @@ interface PanelProps {
   channel: VideoChannel;
   // The channel list is read again after a change, so the panel shows the new state.
   onChanged: () => void;
-  onSteps: () => void;
+  onSteps: (page: BlogPage) => void;
 }
 
 // A channel's own blog: the switch, connecting it with Google, choosing the blog, its state and its posts.
@@ -135,9 +222,23 @@ export function BlogPanel({ channel, onChanged, onSteps }: PanelProps) {
   const [sure, setSure] = useState(false);
   // Raised by Look again, so Blogger is asked once more.
   const [round, setRound] = useState(0);
+  // The panel the last answer belongs to, and how often the channel is still read again after Run now.
+  const [where, setWhere] = useState<"blog" | "seo">("blog");
+  const [looks, setLooks] = useState(0);
   const on = Boolean(channel.blogOn);
+  const laptop = Boolean(channel.blogLaptop);
   const connected = channel.blogSignin === "ok";
-  const choosing = on && connected && (!channel.blogId || changing);
+  const choosing = (on || laptop) && connected && (!channel.blogId || changing);
+
+  useEffect(() => {
+    if (looks <= 0) return undefined;
+    const timer = setTimeout(() => {
+      onChanged();
+      setLooks((now) => now - 1);
+    }, RUN_LOOK_MS);
+    return () => clearTimeout(timer);
+    // onChanged is the parent's reload, left out on purpose as below.
+  }, [looks]);
 
   // The blogs of the connected account are asked of Blogger when one has to be chosen.
   useEffect(() => {
@@ -160,9 +261,10 @@ export function BlogPanel({ channel, onChanged, onSteps }: PanelProps) {
     // onChanged is the parent's reload: it does not change what is asked, so it is left out on purpose.
   }, [choosing, channel.id, round]);
 
-  async function send(endpoint: string, body: Record<string, unknown>): Promise<VideoChannelsView | null> {
+  async function send(endpoint: string, body: Record<string, unknown>, panel: "blog" | "seo" = "blog"): Promise<VideoChannelsView | null> {
     setBusy(true);
     setNote("");
+    setWhere(panel);
     setSure(false);
     const result = await apiPost<VideoChannelsView>(endpoint, { id: channel.id, ...body });
     setBusy(false);
@@ -195,14 +297,73 @@ export function BlogPanel({ channel, onChanged, onSteps }: PanelProps) {
     else if (view?.blogs?.length) setBlogs(view.blogs);
   }
 
+  // The run answers at once and works on; the channel is read again until its result is there.
+  async function run() {
+    if (await send(ENDPOINTS.videoIdeas.runChannelBlogSeo, {}, "seo")) setLooks(RUN_LOOKS);
+  }
+
   const turn = (value: boolean) => void send(ENDPOINTS.videoIdeas.setChannelBlog, { blogOn: value });
   const said = note ? <p className={`${kit.note} ${styles.after}`} role="status">{note}</p> : null;
+  const change = <Button onClick={() => { setNote(""); setBlogs(null); setChanging(true); }} disabled={busy}>Change blog</Button>;
   const forget = sure
     ? <><Button look="danger" onClick={() => void send(ENDPOINTS.videoIdeas.forgetChannelBlog, {})} disabled={busy}>Yes, forget it</Button><Button look="quiet" onClick={() => setSure(false)} disabled={busy}>Keep it</Button></>
     : <Button look="danger" onClick={() => setSure(true)} disabled={busy}>Forget sign-in</Button>;
   const forgetNote = sure ? <p className={`${kit.note} ${styles.after}`}>The app deletes its copy of the sign-in and the chosen blog, and switches the posts off. The blog and its posts stay. Google keeps listing the permission until it is removed in the Google account.</p> : null;
 
-  if (channel.blogLaptop) return <LaptopBlog channel={channel} />;
+  // Choosing the blog of the connected account: for a channel whose blog is on, and for the laptop's channel once it is connected.
+  const chooser = () => {
+    const none = blogs !== null && blogs.length === 0 && !refused;
+    return (
+      <Panel title={laptop ? "Blog SEO" : "Blog"} aside={<Chip tone={none ? "warn" : "line"}>{none ? "No blog" : "Choose a blog"}</Chip>}>
+        {laptop ? null : <Switch on busy={busy} onTurn={turn} />}
+        {blogs === null ? <StateMessage kind="loading" text="Asking Blogger for the blogs of this account…" /> : refused ? (
+          <p className={styles.warn}>The blogs of this account could not be read just now.</p>
+        ) : none ? (
+          <p className={kit.note}>This Google account shows no blog, and Google does not let an app create one. {laptop ? "Sign in with the account that owns this channel’s blog." : "Make it once on Blogger with this account, then look again. Until then videos upload as before, without a post."}</p>
+        ) : (
+          <div className={`${styles.form} ${styles.one}`}>
+            <label className={styles.field}>
+              <span className={kit.label}>{laptop ? "This channel’s blog is" : "Posts of this channel go to"}</span>
+              <select className={kit.input} value={picked} onChange={(event) => setPicked(event.target.value)} disabled={busy}>
+                {blogs.map((blog) => <option key={blog.id} value={blog.id}>{blog.name} · {shortAddress(blog.url)}</option>)}
+              </select>
+              <small>These are the blogs of the account you signed in with. Two channels may use the same blog.</small>
+            </label>
+          </div>
+        )}
+        <p className={styles.actions}>
+          {blogs !== null && blogs.length > 0 ? <Button look="primary" onClick={() => void use()} disabled={busy || !picked}>{busy ? "Saving…" : "Use this blog"}</Button> : null}
+          {none || (refused && blogs !== null) ? <Button look="primary" onClick={() => { setBlogs(null); setRound((now) => now + 1); }} disabled={busy}>Look again</Button> : null}
+          <Button onClick={() => void connect()} disabled={busy}>Use another account</Button>
+          {changing && channel.blogId ? <Button look="quiet" onClick={() => setChanging(false)} disabled={busy}>Keep {shortAddress(channel.blogUrl)}</Button> : null}
+        </p>
+        {said}
+      </Panel>
+    );
+  };
+
+  if (laptop) {
+    const seo = choosing ? chooser() : connected ? (
+      <BlogSeo channel={channel} busy={busy} said={<>{forgetNote}{said}</>} more={<>{change}{forget}</>} onRun={() => void run()} onConnect={() => void connect()} onRules={() => onSteps("seo")} />
+    ) : (
+      <Panel title="Blog SEO" aside={<Chip tone="warn">{channel.blogSignin ? "Sign-in ended" : "Not connected"}</Chip>}>
+        <p className={`${kit.note} ${styles.lead}`}>The laptop does this blog&apos;s SEO today, at 14:00 and 21:00. The app takes it over once the blog is connected here.</p>
+        <dl className={styles.facts}>
+          <div><dt>Topics</dt><dd><span className={styles.topics}>{(channel.blogTopics ?? []).map((topic) => <Chip key={topic} tone="line">{topic}</Chip>)}</span></dd></div>
+        </dl>
+        <p className={`${kit.note} ${styles.gap}`}>Sign in with the Google account that owns {shortAddress(BLOG_SITE)}. The laptop keeps writing and sending the posts; only the links, the daily check and Google move to the app.</p>
+        <p className={styles.actions}>
+          <Button look="primary" onClick={() => void connect()} disabled={busy}>{busy ? "Opening Google…" : channel.blogSignin ? "Connect again" : "Connect blog with Google"}</Button>
+          <Button onClick={() => onSteps("seo")} disabled={busy}>What the app checks</Button>
+          {channel.blogSignin ? forget : null}
+        </p>
+        <p className={`${kit.note} ${styles.gap}`}>You go to Google and come back to the app. Changes on this page that are not saved yet are lost, so save them first.</p>
+        {channel.blogSignin ? forgetNote : null}
+        {said}
+      </Panel>
+    );
+    return <><LaptopBlog channel={channel} />{seo}</>;
+  }
 
   if (!on) {
     return (
@@ -245,36 +406,7 @@ export function BlogPanel({ channel, onChanged, onSteps }: PanelProps) {
     );
   }
 
-  if (choosing) {
-    const none = blogs !== null && blogs.length === 0 && !refused;
-    return (
-      <Panel title="Blog" aside={<Chip tone={none ? "warn" : "line"}>{none ? "No blog" : "Choose a blog"}</Chip>}>
-        <Switch on busy={busy} onTurn={turn} />
-        {blogs === null ? <StateMessage kind="loading" text="Asking Blogger for the blogs of this account…" /> : refused ? (
-          <p className={styles.warn}>The blogs of this account could not be read just now.</p>
-        ) : none ? (
-          <p className={kit.note}>This Google account shows no blog, and Google does not let an app create one. Make it once on Blogger with this account, then look again. Until then videos upload as before, without a post.</p>
-        ) : (
-          <div className={`${styles.form} ${styles.one}`}>
-            <label className={styles.field}>
-              <span className={kit.label}>Posts of this channel go to</span>
-              <select className={kit.input} value={picked} onChange={(event) => setPicked(event.target.value)} disabled={busy}>
-                {blogs.map((blog) => <option key={blog.id} value={blog.id}>{blog.name} · {shortAddress(blog.url)}</option>)}
-              </select>
-              <small>These are the blogs of the account you signed in with. Two channels may use the same blog.</small>
-            </label>
-          </div>
-        )}
-        <p className={styles.actions}>
-          {blogs !== null && blogs.length > 0 ? <Button look="primary" onClick={() => void use()} disabled={busy || !picked}>{busy ? "Saving…" : "Use this blog"}</Button> : null}
-          {none || (refused && blogs !== null) ? <Button look="primary" onClick={() => { setBlogs(null); setRound((now) => now + 1); }} disabled={busy}>Look again</Button> : null}
-          <Button onClick={() => void connect()} disabled={busy}>Use another account</Button>
-          {changing && channel.blogId ? <Button look="quiet" onClick={() => setChanging(false)} disabled={busy}>Keep {shortAddress(channel.blogUrl)}</Button> : null}
-        </p>
-        {said}
-      </Panel>
-    );
-  }
+  if (choosing) return chooser();
 
   return (
     <>
@@ -290,16 +422,38 @@ export function BlogPanel({ channel, onChanged, onSteps }: PanelProps) {
         </dl>
         <p className={`${kit.note} ${styles.after}`}>The sign-in is kept encrypted on the server and is never shown or given to an AI key. The app itself sends each post, after its own check of the text.</p>
         <p className={styles.actions}>
-          <Button onClick={onSteps} disabled={busy}>How a post goes out</Button>
+          <Button onClick={() => onSteps("post")} disabled={busy}>How a post goes out</Button>
           <Button onClick={() => void send(ENDPOINTS.videoIdeas.checkChannelBlog, {})} disabled={busy}>{busy ? "Asking Google…" : "Check now"}</Button>
-          <Button onClick={() => { setNote(""); setBlogs(null); setChanging(true); }} disabled={busy}>Change blog</Button>
+          {change}
           {forget}
         </p>
         {forgetNote}
-        {said}
+        {where === "blog" ? said : null}
       </Panel>
-      <BlogPosts channelId={channel.id} />
+      <BlogSeo channel={channel} busy={busy} said={where === "seo" ? said : null} onRun={() => void run()} onConnect={() => void connect()} onRules={() => onSteps("seo")} />
+      <BlogPosts channelId={channel.id} listed={channel.blogSearch && channel.blogSeo && channel.blogSeo.asked > 0 ? channel.blogSeo.listedUrls : null} />
     </>
+  );
+}
+
+// The fixed SEO rules, the same for every channel's blog: before a post goes out, once a day, what is left alone and what cannot be done.
+export function SeoRules({ onBack }: { onBack: () => void }) {
+  const ticks = (items: string[], no = false) => <ul className={ai.ticks} data-no={no ? "true" : undefined}>{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+  return (
+    <Stack>
+      <PageHead title="What the app does by itself" sub="Fixed rules, the same for every channel’s blog.">
+        <Button onClick={onBack}>Back</Button>
+      </PageHead>
+      <VideoParts on="channels" />
+      <div className={styles.grid}>
+        <Panel title="Before a post goes out" hint="the post check">{ticks(POST_RULES)}</Panel>
+        <Panel title="Once a day, for every online post" hint="the daily run">{ticks(SEO_DAILY)}</Panel>
+      </div>
+      <div className={styles.grid}>
+        <Panel title="Left alone">{ticks(SEO_LEFT)}</Panel>
+        <Panel title="Not possible" hint="Google has no way in for an app">{ticks(SEO_NOT, true)}</Panel>
+      </div>
+    </Stack>
   );
 }
 

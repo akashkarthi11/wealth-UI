@@ -17,7 +17,7 @@ import Panel from "./Panel";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
 import { COUNTRY_TEXT, CountryPills, LANGUAGE_TEXT, VideoParts, countriesOf, dayAndTime, dayWords, useChosenChannel } from "./VideoChannelBar";
-import { BlogPanel, BlogSteps, blogLine } from "./VideoChannelBlog";
+import { BlogPanel, BlogSteps, SeoRules, blogLine, seoLine, type BlogPage } from "./VideoChannelBlog";
 import styles from "./VideoChannels.module.css";
 import { weekday } from "./VideoPlan";
 
@@ -71,6 +71,7 @@ function ChannelCard({ channel, onIdeas, onSettings }: { channel: VideoChannel; 
         <div><dt>Ideas to decide</dt><dd>{channel.ideasToDecide ?? 0}</dd></div>
         <div><dt>Cartoon</dt><dd>{channel.cartoon ? "On" : "Off"}</dd></div>
         <div><dt>Blog</dt><dd>{blogLine(channel)}</dd></div>
+        {seoLine(channel) ? <div><dt>Blog SEO</dt><dd>{seoLine(channel)}</dd></div> : null}
         <div><dt>Next video</dt><dd>{nextVideo(channel)}</dd></div>
         <div><dt>On YouTube</dt><dd>{channel.youtubeChannelId ? <a href={`${YOUTUBE_CHANNEL}${channel.youtubeChannelId}`} target="_blank" rel="noopener noreferrer">Open the channel</a> : "Not linked yet"}</dd></div>
       </dl>
@@ -106,9 +107,9 @@ interface FormProps {
   onSave: (channel: VideoChannel) => void;
   onSignin: (what: SigninAct) => void;
   onRemove: (title: string | null) => Promise<RemoveAnswer>;
-  // The blog panel saves by itself: the list is read again, and its page of steps opens over the settings.
+  // The blog panel saves by itself: the list is read again, and its pages of steps and rules open over the settings.
   onBlogChanged: () => void;
-  onBlogSteps: () => void;
+  onBlogSteps: (page: BlogPage) => void;
   onCancel: () => void;
 }
 
@@ -371,7 +372,7 @@ export default function VideoChannels() {
   const [problem, setProblem] = useState("");
   const [note, setNote] = useState("");
   const [signinNote, setSigninNote] = useState("");
-  const [steps, setSteps] = useState(false);
+  const [steps, setSteps] = useState<BlogPage | "">("");
 
   useEffect(() => {
     if (!note) return undefined;
@@ -453,8 +454,8 @@ export default function VideoChannels() {
     // The form stays in the page under the steps page, so what was typed is still there on Back.
     return (
       <>
-        {steps ? <BlogSteps onBack={() => setSteps(false)} /> : null}
-        <div hidden={steps}><ChannelForm key={editing} channel={edited} busy={busy} problem={problem} signinNote={signinNote} onSave={(channel) => void save(channel)} onSignin={(what) => void signin(edited.id, what)} onRemove={(title) => remove(edited, title)} onBlogChanged={reload} onBlogSteps={() => setSteps(true)} onCancel={() => open("")} /></div>
+        {steps === "post" ? <BlogSteps onBack={() => setSteps("")} /> : steps === "seo" ? <SeoRules onBack={() => setSteps("")} /> : null}
+        <div hidden={steps !== ""}><ChannelForm key={editing} channel={edited} busy={busy} problem={problem} signinNote={signinNote} onSave={(channel) => void save(channel)} onSignin={(what) => void signin(edited.id, what)} onRemove={(title) => remove(edited, title)} onBlogChanged={reload} onBlogSteps={setSteps} onCancel={() => open("")} /></div>
       </>
     );
   }

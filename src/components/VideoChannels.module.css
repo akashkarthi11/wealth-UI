@@ -126,6 +126,28 @@
   color: var(--text);
 }
 
+/* Room around a note inside a panel; the element name makes these win over Kit's own note margin. */
+p.gap {
+  margin-top: 14px;
+}
+
+p.lead {
+  margin-bottom: 12px;
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sub {
+  margin: 16px 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .empty {
   display: grid;
   gap: 12px;
