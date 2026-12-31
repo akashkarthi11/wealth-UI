@@ -17,6 +17,7 @@ import Stack from "./Stack";
 import StateMessage from "./StateMessage";
 import ai from "./VideoAi.module.css";
 import { VideoParts } from "./VideoChannelBar";
+import VideoMotions from "./VideoMotions";
 import shared from "./VideoChannels.module.css";
 import styles from "./VideoCharacters.module.css";
 
@@ -385,6 +386,7 @@ export default function VideoCharacters() {
         )}
         <p className={`${kit.note} ${ai.status}`} role="status">{note || error}</p>
       </Panel>
+      <VideoMotions motions={answer.data?.motions ?? []} call={call} onChange={reload} />
       <Panel title="Designer laptops" hint="The same keys as Render laptops">
         {laptops.length === 0 ? <p className={kit.note}>No laptop yet. Add one under Render laptops, then tick what it may do here.</p> : (
           <ul className={ai.list}>

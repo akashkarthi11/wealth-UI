@@ -45,7 +45,7 @@ Before anything large, record the processor, graphics card and its memory (`nvid
 - **Lip-sync:** Rhubarb Lip Sync from its maker's release page, or your own script from the voice's timing.
 - **Textures and skies:** Poly Haven or ambientCG (CC0). Paint textures in Blender; Krita or GIMP if needed.
 - **Optional, NVIDIA card with 8 GB or more:** a free image model in ComfyUI (for example FLUX.2 klein 4B or FLUX.1 schnell) for reference views and textures, and a free image-to-3D model for a starting mesh. Read each licence first; skip any that does not allow use in YouTube videos.
-- **Mixamo (optional):** only files the owner has downloaded, see "Mixamo movements" below.
+- **Mixamo (optional):** only the files the owner added, see "Mixamo movements" below.
 - Not allowed, although the plan names them: Meshy, ElevenLabs, Substance Painter. They need an account or payment.
 
 ## Folders
@@ -55,10 +55,11 @@ Keep everything under `studio/`: `00_project` (hardware, versions, render settin
 - Scripts are tried on a copy before they touch a master.
 
 ## Mixamo movements (optional)
-The owner has a Mixamo account (free with a personal Adobe ID; royalty-free in videos). At the start, make the folder `studio/02_animation/mixamo`, and say its full path to the person at the laptop and in `00_project/known-issues.txt`.
-- The owner signs in at mixamo.com themselves and downloads movements there as **FBX Binary, Without Skin, 30 frames a second**, for example idle, walking, running, jumping, talking, looking around, sitting and standing up.
-- You never sign in, never ask for or type the password, and never fetch from Mixamo with a script.
-- **Never wait for these files.** If the folder has some, retarget them onto the Rigify rig with a `bpy` script, fix foot sliding and clipping, and use them in place of your own for those movements. If it is empty, make your own. Look again before each new video.
+The owner has a Mixamo account and adds the downloaded movements on the Characters screen. At the start, and before each new video, run
+`node --use-system-ca cartoon/farm.js design motions`
+It puts them in `studio/02_animation/mixamo`.
+- **Never wait for these files.** If there are some, retarget them onto the Rigify rig with a `bpy` script, fix foot sliding and clipping, and use them in place of your own for those movements. If there are none, make your own.
+- You never sign in to Mixamo, never ask for or type the password, and never fetch from Mixamo with a script.
 - The raw FBX files stay on this laptop: do not send or share them. Note their use in `00_project/licences.txt`.
 
 ## Quality bar (soft cartoon characters)

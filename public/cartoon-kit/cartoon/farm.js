@@ -8,6 +8,7 @@
 //   node --use-system-ca cartoon/farm.js design progress <folder> <percent> <minutes left> "step"
 //   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
 //   node --use-system-ca cartoon/farm.js video progress <percent> <minutes left> "step"   shown on the Render laptops screen
+//   node --use-system-ca cartoon/farm.js design motions              the movement files the owner added, into studio/02_animation/mixamo
 //   node --use-system-ca cartoon/farm.js design list                 the approved characters and the channels that use each
 //   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character: its pictures and model
 // Only scene.html is sent; what it imports must already be in the kit on every laptop. A helper never runs sound.js.
@@ -305,6 +306,26 @@ function progressLine(from) {
   return (percent + '% · about ' + time + ' left at ' + at + ' · ' + String(process.argv[from + 2] || '')).slice(0, 200);
 }
 
+// The owner's movement files, into the studio. Data only: they are opened by Blender, never run.
+async function designMotions() {
+  const { motions } = await must('design-motions');
+  const folder = path.join(root, 'studio', '02_animation', 'mixamo');
+  fs.mkdirSync(folder, { recursive: true });
+  for (const one of motions || []) {
+    const file = path.join(folder, String(one.name).replace(/[^A-Za-z0-9 _()+.,'-]/g, '_').replace(/^\.+/, '_') + '.fbx');
+    const pieces = [];
+    for (let offset = 0; offset < one.size; ) {
+      const got = await must('design-motion', { id: one.id, offset });
+      const bytes = Buffer.from(got.bytes, 'base64');
+      if (!bytes.length) throw new Error(one.name + ' stopped arriving');
+      pieces.push(bytes);
+      offset += bytes.length;
+    }
+    fs.writeFileSync(file, Buffer.concat(pieces));
+  }
+  say((motions || []).length + ' movement files in ' + folder);
+}
+
 async function video() {
   if (target !== 'progress') throw new Error('usage: farm.js video progress <percent> <minutes left> "step" | video progress clear');
   await must('video-progress', { text: process.argv[4] === 'clear' ? '' : progressLine(4) });
@@ -315,13 +336,14 @@ async function design() {
   if (target === 'next') return designNext();
   if (target === 'get') return designGet(rest);
   if (target === 'list') return designList();
+  if (target === 'motions') return designMotions();
   const folder = path.resolve(rest || '');
   if (rest && target === 'send') return designSend(folder);
   if (rest && target === 'progress') {
     const { id, version } = brief(folder);
     return void await must('design-progress', { id, version, text: progressLine(5) });
   }
-  throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name>');
+  throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name> | motions');
 }
 
 const commands = { setup, render, design, video, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
