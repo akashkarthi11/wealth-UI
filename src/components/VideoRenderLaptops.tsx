@@ -41,7 +41,7 @@ function messageFor(name: string, key: string, jobs: Jobs, videos: Videos | null
 I approve installing whatever free software the character work needs, such as Blender and its MPFB add-on, from its maker's own site. Do all the work yourself: ask me no questions and do not wait for my reply.
 Then follow ${site}/cartoon-kit/designer-laptop.md to design my characters, and keep waiting for new ones.${jobs.render ? " Help with video renders as well." : " Do not help with video renders."}`;
   const video = !videos ? "" : `
-While you wait, check every 30 minutes with "design list". When a character of ${videos.channels} is approved and that channel has an approved idea, make one short video following ${site}/cartoon-kit/character-video.md.
+While you wait, check every 30 minutes with "design list". When a character of ${videos.channels} is approved and that channel has an approved idea, make one episode following ${site}/cartoon-kit/character-video.md.
 AI key: ${videos.key}`;
   return `Set up this laptop as my render laptop "${name}".
 The steps are on my own website:

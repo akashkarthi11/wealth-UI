@@ -26,62 +26,61 @@ Do all of the work yourself. Ask no questions and never wait for a reply, includ
 The owner watches the Characters screen. Take the character (`design next`, step 1 under Design) **before** installing anything large, so the installing shows too. Then send
 `node --use-system-ca cartoon/farm.js design progress design/<folder> <percent> <minutes left> "what you are doing"`
 at once, at every new step, and at least every 10 minutes (run long downloads and renders in the background so you can). Say the same line to the person at the laptop.
-- Percent of the whole job: installing 0 to 20, pictures 20 to 55, 3D model 55 to 80, test clip 80 to 95, sending 95 to 100. It never goes down.
+- Percent of the whole job: installing 0 to 20, references 20 to 30, model and rig 30 to 65, movement and place 65 to 85, test clip 85 to 95, sending 95 to 100. It never goes down.
 - Minutes left: your honest estimate from download sizes and how long the last step took. Change it when you learn more.
 
 ## Set up (once)
 Set up the laptop as `second-laptop.md` steps 1 to 5 say (same key). The owner then ticks "Character render" for it on the screen.
 
-## First: which route (check the graphics card)
-The owner wants the look of a high-end animated film: soft skin light, flowing hair, woven cloth, a warm blurred street behind. Run `nvidia-smi` (or read Device Manager) and say the card and its memory in the progress line.
-- **NVIDIA card with 8 GB or more:** take the AI route below. It is the closest free way to that look.
-- **Anything else:** take the Blender route further down, and write in `note.txt` that the card cannot run the AI route.
+## The studio: Blender 3D
+The owner's plan is a reusable 3D studio in Blender: anime-inspired, the same character in every shot, natural movement, cinematic places, episodes of 60 to 90 seconds. You write Blender Python scripts, Blender runs them, FFmpeg joins the result. Free tools only.
+
+## Check the laptop first
+Before anything large, record the processor, graphics card and its memory (`nvidia-smi`), driver, RAM and free disk in `studio/00_project/hardware.txt`, and say the card in the progress line. On 16 GB RAM or a small card use Eevee and low previews. Too little disk: say how much is needed and stop.
+
+## Software
+- **Blender** 4.2 LTS or newer, from blender.org only (the portable zip needs no admin rights). Use its own Python for `bpy` scripts. **Rigify** is built in; turn it on.
+- **FFmpeg** from the kit, to make and join videos. No DaVinci Resolve is needed.
+- **MPFB** (MakeHuman for Blender) from extensions.blender.org, with the free MakeHuman asset packs, as a starting body.
+- **Lip-sync:** Rhubarb Lip Sync from its maker's release page, or your own script from the voice's timing.
+- **Textures and skies:** Poly Haven or ambientCG (CC0). Paint textures in Blender; Krita or GIMP if needed.
+- **Optional, NVIDIA card with 8 GB or more:** a free image model in ComfyUI (for example FLUX.2 klein 4B or FLUX.1 schnell) for reference views and textures, and a free image-to-3D model for a starting mesh. Read each licence first; skip any that does not allow use in YouTube videos.
+- Not allowed, although the plan names them: Meshy, Mixamo, ElevenLabs, Substance Painter. They need an account or payment.
+
+## Folders
+Keep everything under `studio/`: `00_project` (hardware, versions, render settings, known issues, licences), `01_characters/<name>` (references, textures, working files, `masters`), `02_animation`, `03_places`, `04_props`, `05_audio`, `06_episodes/EP001` (story, storyboard, shots, previews, final), `07_scripts`.
+- Versioned masters: `<name>_v001.blend`, `<name>_v002.blend`. Never overwrite an approved master; work on a copy.
+- Keep a second copy of `masters` and `07_scripts` in another folder, on another drive if the laptop has one.
+- Scripts are tried on a copy before they touch a master.
 
 ## Quality bar (soft cartoon characters)
-The owner wants the finish of a high-end animated reel. Do not send pictures until every line passes; make many, compare them side by side, and redo what fails.
-1. Reads at once as an animated film character, not a photo and not a game model.
-2. Large expressive eyes with a bright catch light and clear lashes and brows.
+Do not send until every line passes; compare, and redo what fails.
+1. Reads at once as an animated film character, not a photo and not a plain game model.
+2. Large expressive eyes with a catch light and clear lashes and brows.
 3. Smooth skin with a soft warm glow where light passes through ears and nose.
 4. Hair in thick flowing locks with loose strands catching the light.
 5. Cloth with real folds, stitching and texture.
-6. Warm low sun from behind as a rim light, deep soft shadows, a rich blurred background.
-7. Five fingers on each hand, matching eyes, clean teeth, no melted details.
-8. The same person in all four pictures.
-Send the best set with an honest line in `note.txt` for any point that still falls short.
-
-## Both routes: install Blender first
-Install Blender (and MPFB) straight away, without asking, as "Blender route" below says: the portable zip from blender.org needs no admin rights. On the AI route it builds the real 3D model.
-
-## AI route (free models that run on this laptop)
-Nothing is sent to an online service, and no account is made. Downloads are large (often tens of GB): check free disk space and say the size as you go.
-- **ComfyUI**, from its makers' own site or release page.
-- **Pictures:** a model whose licence allows use in YouTube videos, such as FLUX.2 klein 4B or FLUX.1 schnell, and Qwen-Image-Edit to keep the same face in new pictures. Read the licence on the model's own page first; skip any marked non-commercial. Take files from the maker's or ComfyUI's own pages only.
-- **Video:** Wan 2.2 TI2V 5B, image to video. Make one 5-second clip, `test.mp4`, from the approved look, and say how long it took.
-- **Character:** make an original one from the brief and the owner's images. Do not copy a character from another creator, film or channel. Make several, keep the best, then make `front.png`, `side.png`, `face.png` and `expressions.png` from that one so the face and clothes stay the same. Check eyes, hands and teeth in each.
-- **model.glb:** a real 3D character, not a flat stand-in. Build it in Blender as step 4 under Design says, matching the approved look as closely as you can; the four pictures and the clip still come from the AI models. Say in `note.txt` how close the 3D model is.
-- Keep the chosen pictures, the prompts, the seeds and the workflow files in the design folder, so later scenes show the same person.
-Then continue at step 5 under Design (the clip), and send.
-
-## Blender route
-The owner wants cinema-style 3D characters, using free software only. Install these two, and any other free tool the work needs (see Rules).
-- **Blender** 4.2 LTS or newer, from blender.org only. The portable zip needs no admin rights. Prefer it.
-- **MPFB** (MakeHuman for Blender), a free add-on, from extensions.blender.org only, with the free MakeHuman asset packs (skin, eyes, hair, clothes) from its makers.
-If either is blocked, report the exact message and use another free tool that is not blocked. Note the graphics chip and memory: they decide how long a picture takes.
+6. Warm rim light from behind, soft deep shadows, a rich background.
+7. Five fingers on each hand, matching eyes, clean teeth, no broken mesh when it moves.
+8. The same person in every picture.
+Say in `note.txt` which points still fall short.
 
 ## Design
-1. `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`).
-2. Read the brief and look at every image. For a new version, change what `changes` asks and keep the rest.
-3. Say how far you are, as "Show the owner how far you are" says.
-4. Build the character in Blender, driving it with your own Python scripts (keep them in the folder). Start from an MPFB body and shape it into the brief's style: for a soft cartoon, larger eyes, a smaller nose and chin, smooth skin with soft light inside it, thick grouped hair, cloth with a visible weave, warm key light and a soft rim light. Render a picture, look at it, fix what is weak, and repeat until it holds up in a close-up. Then put these in the folder:
-   - `model.glb` (glTF binary, at most 16 MB, textures inside): standing, feet at 0, facing +Z, with a skeleton, and mouth and eye shapes that can move (talk, wide, happy, sad, surprise, blink).
-   - `front.png`, `side.png`, `face.png`, `expressions.png` (each at most 2 MB, 3:4 portrait), rendered in Blender from that model, not from another picture.
-   - `note.txt`: two or three lines: what you built it with, what can move, what is weak.
-   Look at your own pictures before sending: hands, joints, eyes, hair and clothes from every side.
-5. Make the test clip before sending. Blender route: keep `character.blend` in the folder (videos are rendered from it) and render 10 seconds of the character talking and moving in a simple scene, `test.mp4`, 3840x2160 (1920x1080 if one frame takes over a minute). Both routes: save the copy the owner will watch as `clip.mp4` in the folder, H.264, 1920x1080 or smaller, at most 32 MB (FFmpeg from the kit does this). Put in `note.txt` how long one second of video took.
-6. `node --use-system-ca cartoon/farm.js design send design/<folder>` sends the pictures, the model, the clip and the note.
-7. Go back to step 1.
+1. `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`). For a new version change what `changes` asks and keep the rest.
+2. Say how far you are, as "Show the owner how far you are" says.
+3. **References:** front, back, side, three-quarter, face close-up, clothes details, and neutral, happy, angry, sad and surprised faces. These stay the source of truth.
+4. **Model:** build from them; then check proportions, fingers, eyes, mouth, clothes passing through the body, normals, topology, UVs, scale and origin, and repair before rigging.
+5. **Materials:** skin, hair, eyes, teeth, tongue and each piece of clothing, with fixed colour values.
+6. **Rig:** Rigify: spine, neck, head, arms, hands, fingers, legs, feet with foot roll; weight-paint shoulders, elbows, hips and knees.
+7. **Face:** shape keys for blink, brows, smile, frown, jaw, the mouth shapes for speech, happy, sad and surprise.
+8. **Check the rig:** extreme poses, walk, run, hand gestures and faces. Fix before going on.
+9. **Movement library** in `02_animation`, made once and reused: idle and breathing, weight shift, walk, run, jump and land, talk with hands and head, look, turn, react, sit and stand, then story actions. Check foot contact and sliding, balance, hips against shoulders, timing, anticipation and follow-through.
+10. **One small place** in `03_places` with a few props, lights for morning, sunset, night and drama, and cameras: wide, medium, close-up, tracking, low angle, over the shoulder, reaction.
+11. **Five-second test:** the character walking towards the camera, 120 frames at 24 a second, 1280x720, Eevee. Render a cheap preview first. Check the face, walk, feet, shadows, camera and flicker. Save it as `clip.mp4` (H.264, at most 32 MB) and write the render time and memory used in `note.txt`.
+12. Put in `design/<folder>`: `front.png`, `side.png`, `face.png`, `expressions.png` (at most 2 MB each, 3:4 portrait, rendered in Blender from the model), `model.glb` (at most 16 MB, textures inside, feet at 0, facing +Z, with the skeleton and face shapes), `clip.mp4` and `note.txt` (what was built, what moves, what is weak).
+13. `node --use-system-ca cartoon/farm.js design send design/<folder>`, then go back to step 1.
 
-The owner approves or asks for changes on the screen; you cannot approve your own work. Videos do not load these models by themselves yet.
+The owner approves or asks for changes on the screen, after watching the test; you cannot approve your own work. The `.blend` master stays on this laptop: videos are rendered from it.
 
 ## Use an approved character
 `node --use-system-ca cartoon/farm.js design get <name>` writes its pictures and `model.glb` to `characters/<folder>`.
