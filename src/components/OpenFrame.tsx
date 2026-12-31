@@ -23,7 +23,7 @@ export default function OpenFrame({ title, embed, children }: { title: string; e
       {embed ? null : (
         <header className={styles.bar}>
           <a href={BLOG_SITE}>
-            <span aria-hidden="true">₹</span>Rupee Basics
+            <span aria-hidden="true">₹</span>Rupee Kanakku
           </a>
         </header>
       )}

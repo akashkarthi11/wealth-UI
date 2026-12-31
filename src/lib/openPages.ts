@@ -18,7 +18,7 @@ export type OpenPageKey = keyof typeof OPEN_PAGES;
 export function openMetadata(key: OpenPageKey): Metadata {
   const { title, description } = OPEN_PAGES[key];
   const url = `${BLOG_SITE}/p/${key}.html`;
-  return { title: `${title} | Rupee Basics`, description, alternates: { canonical: url }, openGraph: { title, description, url }, appleWebApp: { title: "Rupee Basics" } };
+  return { title: `${title} | Rupee Kanakku`, description, alternates: { canonical: url }, openGraph: { title, description, url }, appleWebApp: { title: "Rupee Kanakku" } };
 }
 
 // Tells Google that the tool is a web app with a price of 0. No rating is claimed: there is none.

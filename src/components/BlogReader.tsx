@@ -51,7 +51,7 @@ const blogRoot = (url: string): string => url.replace(/^http:/, "https:").replac
 // One post, read inside the app: the menu stays, and links to other posts of the same blog open here too.
 export default function BlogReader({ slug }: { slug: string }) {
   const router = useRouter();
-  // A post of another channel's blog is asked for with its channel; Rupee Basics' posts need none.
+  // A post of another channel's blog is asked for with its channel; Rupee Kanakku' posts need none.
   const channelId = useSearchParams().get("channel") ?? "";
   const { data: post, loading, error, reload } = useApi<BlogPost>(ENDPOINTS.blog.post, channelId ? { slug, channelId } : { slug });
   const { data: all } = useApi<BlogPost[]>(ENDPOINTS.blog.view, {});

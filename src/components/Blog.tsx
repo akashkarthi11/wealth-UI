@@ -29,7 +29,7 @@ interface PublicTool {
   name: string;
 }
 
-// A post of the public Rupee Basics blog. A post of another channel's blog carries its channel in its address here.
+// A post of the public Rupee Kanakku blog. A post of another channel's blog carries its channel in its address here.
 const atHome = (post: BlogPost): boolean => post.url.startsWith(BLOG_SITE);
 export const postHref = (post: BlogPost): string => `${ROUTES.blog}/${post.slug}${atHome(post) || !post.channelId ? "" : `?channel=${post.channelId}`}`;
 
@@ -124,7 +124,7 @@ function Tool({ tool }: { tool: PublicTool }) {
   );
 }
 
-// The blogs inside the app, one channel at a time. Rupee Basics has the cards, topics and tools of its public blog; another channel's blog is a list of its posts.
+// The blogs inside the app, one channel at a time. Rupee Kanakku has the cards, topics and tools of its public blog; another channel's blog is a list of its posts.
 export default function Blog() {
   const { data, loading, error, reload } = useApi<BlogPost[]>(ENDPOINTS.blog.view, {});
   const publicTools = usePublicTools();
@@ -138,17 +138,17 @@ export default function Blog() {
   if (data.length === 0) {
     return (
       <Stack>
-        <PageHead title="Rupee Basics" sub={ABOUT} />
+        <PageHead title="Rupee Kanakku" sub={ABOUT} />
         <StateMessage kind="empty" text="No posts yet. A post appears here once it is scheduled." />
       </Stack>
     );
   }
 
   // One entry per channel that has posts, in the server's order: the oldest channel first.
-  const channels = [...new Map(data.map((post) => [post.channelId ?? "", post.channelTitle || "Rupee Basics"]))];
+  const channels = [...new Map(data.map((post) => [post.channelId ?? "", post.channelTitle || "Rupee Kanakku"]))];
   const wantedChannel = asked.get("channel") ?? "";
   const channelId = channels.some(([id]) => id === wantedChannel) ? wantedChannel : channels[0][0];
-  const title = channels.find(([id]) => id === channelId)?.[1] ?? "Rupee Basics";
+  const title = channels.find(([id]) => id === channelId)?.[1] ?? "Rupee Kanakku";
   const mine = data.filter((post) => (post.channelId ?? "") === channelId);
   const switcher = channels.length > 1 ? (
     <nav className={styles.row} aria-label="Channels">
@@ -164,7 +164,7 @@ export default function Blog() {
         <PageHead title={title} sub="The posts of this channel's blog, as the app has them." />
         <div className={styles.menu}>{switcher}</div>
         <Panel title={title} hint="newest first"><PostRows posts={mine} label={`Posts of ${title}`} /></Panel>
-        <p className={kit.note}>A post opens inside the app. The Wealth tools stay with Rupee Basics.</p>
+        <p className={kit.note}>A post opens inside the app. The Wealth tools stay with Rupee Kanakku.</p>
       </Stack>
     );
   }
