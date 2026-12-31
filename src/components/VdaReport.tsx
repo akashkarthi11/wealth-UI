@@ -373,7 +373,7 @@ export default function VdaReport({ embed = false }: { embed?: boolean }) {
           </span>
         </div>
         <p className={styles.paper}>
-          Schedule VDA, financial year {year} (1 April to 31 March). Head: {head}. Made with the free tool on rupeebasics.blogspot.com.
+          Schedule VDA, financial year {year} (1 April to 31 March). Head: {head}. Made with the free tool on rupeekanakku-in.blogspot.com.
         </p>
         {report.rows.length === 0 ? (
           <p className={styles.sub}>

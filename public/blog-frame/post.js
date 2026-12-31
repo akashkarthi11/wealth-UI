@@ -69,6 +69,6 @@
   tell();
   document.addEventListener('click', function (event) {
     var link = event.target.closest('a');
-    if (link && /^https?:\/\/rupeebasics\.blogspot\.com\//.test(link.href)) { event.preventDefault(); parent.postMessage({ blogOpen: link.href.replace(/^http:/, 'https:') }, '*'); }
+    if (link && /^https?:\/\/(?:rupeekanakku-in|rupeebasics)\.blogspot\.com\//.test(link.href)) { event.preventDefault(); parent.postMessage({ blogOpen: link.href.replace(/^http:/, 'https:') }, '*'); }
   });
 })();

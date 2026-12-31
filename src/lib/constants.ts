@@ -225,7 +225,7 @@ export const BFF_PATHS = {
 // The public page's own routes (no sign-in); they call the BFF from the server with the link's secret in the body.
 export const LEND_VIEW_API = { paid: "/api/lend-view/paid", remark: "/api/lend-view/remark" } as const;
 // The public blog. Its pages may read /api/open/blog-menu, and the public pages link back to it.
-export const BLOG_SITE = "https://rupeebasics.blogspot.com";
+export const BLOG_SITE = "https://rupeekanakku-in.blogspot.com";
 // Public pages that have their own page on the blog (menu key = the page's name there, finance-videos/blog-pages): the menu opens that one, which shows ours inside it.
 export const BLOG_PAGES: readonly string[] = ["bank-rates", "vda-report"];
 export const BFF_ACTUATOR_HEALTH = "/actuator/health";

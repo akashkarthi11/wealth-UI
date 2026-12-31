@@ -7,7 +7,7 @@ const nextConfig = {
   // A public page may be shown inside the blog, and nowhere else. It is the same for everyone, so Vercel keeps a ready copy: new every 2 minutes, made in the background.
   async headers() {
     return [
-      { source: "/open/:path*", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=120, stale-while-revalidate=86400" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://rupeebasics.blogspot.com" }] },
+      { source: "/open/:path*", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=120, stale-while-revalidate=86400" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://rupeekanakku-in.blogspot.com" }] },
       // The blog's script: kept 5 minutes in the visitor's browser, then renewed in the background.
       { source: "/blog-theme/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=300, stale-while-revalidate=86400" }] },
     ];
