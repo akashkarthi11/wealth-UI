@@ -61,7 +61,21 @@ async function post(name, data) {
 }
 const must = async (name, data) => { const r = await call(name, data); if (!r.ok) throw new Error(`${name}: ${r.note || r.code}`); return r.data || {}; };
 
-const firstLine = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).split('\n').map(l => l.trim()).filter(Boolean)[0] || ''; } catch { return ''; } };
+const lines = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).split('\n').map(l => l.trim()).filter(Boolean); } catch { return []; } };
+const firstLine = (cmd, args) => lines(cmd, args)[0] || '';
+// Every graphics card (an NVIDIA one with its memory and driver), the processor and the RAM. Read once.
+let hardware;
+function machine() {
+  if (hardware) return hardware;
+  const nvidia = lines('nvidia-smi', ['--query-gpu=name,memory.total,driver_version', '--format=csv,noheader,nounits']).map(l => l.split(',').map(p => p.trim()))
+    .filter(p => p.length === 3 && Number(p[1]) > 0).map(p => `${p[0]} ${Math.round(Number(p[1]) / 1024)} GB (driver ${p[2]})`);
+  const named = process.platform === 'win32' ? lines('powershell', ['-NoProfile', '-Command', '(Get-CimInstance Win32_VideoController).Name']) : [];
+  const cards = [...nvidia, ...named.filter(n => !nvidia.length || !/nvidia/i.test(n))];
+  const missing = nvidia.length ? '' : named.some(n => /nvidia/i.test(n)) ? ' (nvidia-smi did not answer)' : ' (no NVIDIA card found)';
+  const cpu = String(os.cpus()[0]?.model || '').replace(/\((R|TM)\)/gi, '').replace(/\bCPU\b|@.*$/g, '').replace(/\s+/g, ' ').trim();
+  hardware = { gpu: cards.length ? cards.join(' + ') + missing : '', about: [cpu && `${cpu}, ${os.cpus().length} threads`, `${Math.round(os.totalmem() / 2 ** 30)} GB RAM`].filter(Boolean).join(' · ') };
+  return hardware;
+}
 function health() {
   const own = path.join(root, 'bin', 'ffmpeg.exe');
   const ffmpeg = process.env.FFMPEG || (fs.existsSync(own) ? own : null) || (() => { try { return require('../node_modules/@ffmpeg-installer/ffmpeg').path; } catch { return 'ffmpeg'; } })();
@@ -70,10 +84,10 @@ function health() {
     try { chrome = chrome || fs.readdirSync(folder).find(n => /^\d+\./.test(n)) || ''; } catch {}
   }
   if (!chrome && process.platform !== 'win32') chrome = firstLine('google-chrome', ['--version']);
-  const gpu = process.platform === 'win32' ? firstLine('powershell', ['-NoProfile', '-Command', '(Get-CimInstance Win32_VideoController | Select-Object -First 1).Name']) : '';
+  const { gpu, about } = machine();
   let freeGb = '';
   try { const disk = fs.statfsSync(root); freeGb = String(Math.floor(disk.bavail * disk.bsize / 1e9)); } catch {}
-  return { node: process.versions.node, chrome, ffmpeg: (/version (\S+)/.exec(firstLine(ffmpeg, ['-version'])) || [])[1] || 'missing', gpu, freeGb, os: `${os.type()} ${os.release()}` };
+  return { node: process.versions.node, chrome, ffmpeg: (/version (\S+)/.exec(firstLine(ffmpeg, ['-version'])) || [])[1] || 'missing', gpu, freeGb, os: `${os.type()} ${os.release()} · ${about}` };
 }
 
 function run(args, env, watch) {

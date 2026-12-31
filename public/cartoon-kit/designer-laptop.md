@@ -36,7 +36,7 @@ Set up the laptop as `second-laptop.md` steps 1 to 5 say (same key). The owner t
 The owner's plan is a reusable 3D studio in Blender: anime-inspired, the same character in every shot, natural movement, cinematic places, episodes of 60 to 90 seconds. You write Blender Python scripts, Blender runs them, FFmpeg joins the result. Free tools only.
 
 ## Check the laptop first
-Before anything large, record the processor, graphics card and its memory (`nvidia-smi`), driver, RAM and free disk in `studio/00_project/hardware.txt`, and say the card in the progress line. On 16 GB RAM or a small card use Eevee and low previews. Too little disk: say how much is needed and stop.
+Before anything large, record the processor, graphics card and its memory (`nvidia-smi`), driver, RAM and free disk in `studio/00_project/hardware.txt`, and say the card in the progress line. Then run `node --use-system-ca cartoon/farm.js health`: it sends every graphics card, the processor and the RAM to the owner's Render laptops screen. On 16 GB RAM or a small card use Eevee and low previews. Too little disk: say how much is needed and stop.
 
 ## Software
 - **Blender** 4.2 LTS or newer, from blender.org only (the portable zip needs no admin rights). Use its own Python for `bpy` scripts. **Rigify** is built in; turn it on.
@@ -95,7 +95,7 @@ Do not send until every line passes; compare, and redo what fails.
 Say in `note.txt` which points still fall short.
 
 ## Design
-1. `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`). For a new version change what `changes` asks and keep the rest.
+1. Download the kit again (`node --use-system-ca get.mjs` in `render-helper`), so this laptop has the newest tools. Then `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`). For a new version change what `changes` asks and keep the rest.
 2. Say how far you are, as "Show the owner how far you are" says.
 3. **References:** front, back, side, three-quarter, face close-up, clothes details, and neutral, happy, angry, sad and surprised faces. These stay the source of truth.
 4. **Model:** for a person, the head as "Head from the face picture" says and the body from MPFB, or from the owner's model if there is one; then check proportions, fingers, eyes, mouth, clothes passing through the body, normals, topology, UVs, scale and origin, and repair before rigging.
