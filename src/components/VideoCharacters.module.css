@@ -75,6 +75,18 @@
   border-radius: var(--radius-2);
 }
 
+.views figure p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 0;
+}
+
+.views input[type="file"] {
+  display: none;
+}
+
 .clip {
   width: 100%;
   max-width: 640px;
@@ -191,4 +203,10 @@ textarea.text {
   .motions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* An empty image place in the edit form, which sits on the same grey. */
+.more .views figure > span {
+  background: transparent;
+  border-style: dashed;
 }

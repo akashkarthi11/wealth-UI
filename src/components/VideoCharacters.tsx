@@ -1,11 +1,11 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { apiPost } from "@/lib/api";
 import { ENDPOINTS } from "@/lib/constants";
 import { formatDay } from "@/lib/format";
-import type { CharacterAnswer, CharacterForm, CharacterVersion, RenderView, VideoChannel, VideoChannelsView, VideoCharacter } from "@/lib/types";
+import type { CharacterAnswer, CharacterField, CharacterForm, CharacterVersion, RenderView, VideoChannel, VideoChannelsView, VideoCharacter } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import Button from "./Button";
@@ -41,6 +41,12 @@ const FIELDS = [
   ["personality", "Personality", "Curious, cheerful, a little impatient"], ["line", "Favourite line", "Wait, show me the number!"],
   ["family", "Friends or family among your characters", "Kumar's daughter"], ["voice", "Voice", "Young, bright, medium speed"],
 ] as const;
+const TEXTS: CharacterField[] = ["kind", "age", "looks", "speaks", "style", "never", ...FIELDS.map(([name]) => name)];
+const SLOTS = [1, 2, 3];
+const WORDS: Record<CharacterField, string> = {
+  kind: "kind", age: "age", looks: "looks", speaks: "language", style: "style", never: "never do", clothes: "clothes", colours: "main colours", carries: "what it carries", role: "role",
+  power: "power", famousFor: "famous for", personality: "personality", line: "favourite line", family: "friends or family", voice: "voice",
+};
 const CAN = ["Read the character details and images you sent", "Say it has started, and how far it is", "Send back the character file, pictures and a note"];
 const CANNOT = ["See banks, investments or money data", "Approve its own work", "Upload a video, unless you tick a channel for it", "Send programs that run on your other laptops"];
 
@@ -101,7 +107,7 @@ function Clip({ id, version, form, name }: { id: string; version: number; form: 
 }
 
 // One picture, fetched on its own so the list stays small.
-function Picture({ id, version, kind, label, at }: { id: string; version: number; kind: string; label: string; at: string }) {
+function usePicture(id: string, version: number, kind: string, at: string): string {
   const [src, setSrc] = useState("");
   useEffect(() => {
     let live = true;
@@ -113,6 +119,11 @@ function Picture({ id, version, kind, label, at }: { id: string; version: number
       live = false;
     };
   }, [id, version, kind, at]);
+  return src;
+}
+
+function Picture({ id, version, kind, label, at }: { id: string; version: number; kind: string; label: string; at: string }) {
+  const src = usePicture(id, version, kind, at);
   return (
     <figure>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -160,9 +171,124 @@ function NewForm({ one, busy, act, onClose }: { one: VideoCharacter; busy: boole
   );
 }
 
-function CharacterRow({ one, channels, busy, act, onChange }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean>; onChange: () => Promise<void> }) {
+// A reference image the owner gave earlier.
+function Kept({ id, n }: { id: string; n: number }) {
+  const src = usePicture(id, 0, `ref${n}`, "");
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img src={src} alt={`Image ${n}`} /> : <span aria-hidden="true" />;
+}
+
+// What the owner did with one of the three reference images, kept until Save.
+type Slot = { now: "keep" } | { now: "gone" } | { now: "new"; bytes: string };
+
+// Editing a character: its images and words. A built one changes only when a new version is asked for.
+function EditCharacter({ one, latest, onDone, onClose }: { one: VideoCharacter; latest: CharacterVersion; onDone: (note: string) => void; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [slots, setSlots] = useState<Slot[]>(() => SLOTS.map(() => ({ now: "keep" })));
+  const pickers = useRef<(HTMLInputElement | null)[]>([]);
+  const built = latest.state === "check" || latest.state === "approved";
+  const had = (index: number): boolean => one.refs?.includes(`ref${index + 1}`) ?? false;
+  const shows = (index: number): boolean => slots[index].now === "new" || (slots[index].now === "keep" && had(index));
+  const fresh = slots.some((slot) => slot.now === "new");
+  const put = (index: number, slot: Slot) => setSlots((all) => all.map((old, at) => (at === index ? slot : old)));
+  const options = (list: string[], mine?: string): string[] => (mine && !list.includes(mine) ? [mine, ...list] : list);
+
+  async function pick(index: number, file?: File) {
+    if (!file) return;
+    try {
+      put(index, { now: "new", bytes: await smaller(file) });
+      setNote("");
+    } catch {
+      setNote("That image could not be read. Use a JPEG or PNG.");
+    }
+  }
+
+  async function save(form: HTMLFormElement, build: boolean) {
+    if (busy) return;
+    const sent = new FormData(form);
+    const text = (name: string): string => String(sent.get(name) ?? "").trim();
+    const details = Object.fromEntries(TEXTS.map((name) => [name, text(name)]));
+    if (!text("name") || !details.age) return setNote("Give a name and the age it looks.");
+    if (!details.looks && !SLOTS.some((_, index) => shows(index))) return setNote("Say how it looks, or keep a reference image.");
+    if (fresh && !sent.get("confirmed")) return setNote("Tick that you have the right to use the new images.");
+    const changed = [
+      ...(text("name") !== one.name ? ["name"] : []),
+      ...TEXTS.filter((name) => details[name] !== (one.details[name] ?? "")).map((name) => WORDS[name]),
+      ...(slots.some((slot, index) => slot.now === "new" || (slot.now === "gone" && had(index))) ? ["reference images"] : []),
+    ];
+    if (!changed.length) return setNote("Nothing was changed.");
+    setBusy(true);
+    setNote("");
+    const stop = (text: string) => {
+      setBusy(false);
+      setNote(text);
+    };
+    const saved = await call("edit", { id: one.id, name: text("name"), details });
+    if (!saved.ok || !saved.data?.ok) return stop((saved.ok ? saved.data?.note : saved.error) || "It was not saved. Try again.");
+    for (const [index, slot] of slots.entries()) {
+      if (slot.now !== "new") continue;
+      const done = await call("ref", { id: one.id, n: index + 1, bytes: slot.bytes });
+      if (!done.ok || !done.data?.ok) return stop(`The words are saved, but image ${index + 1} did not arrive. Press Save again.`);
+    }
+    for (const [index, slot] of slots.entries()) {
+      if (slot.now !== "gone" || !had(index)) continue;
+      const done = await call("unref", { id: one.id, n: index + 1 });
+      if (!done.ok || !done.data?.ok) return stop((done.ok ? done.data?.note : done.error) || `Image ${index + 1} was not removed. Press Save again.`);
+    }
+    if (!build) return onDone(built ? `Saved. Version ${latest.version} stays as it is until you ask for a new one.` : "Saved. The designer laptop will use it when it starts.");
+    const asked = await call("changes", { id: one.id, text: `The owner edited this character. Changed: ${changed.join(", ")}. Build it again from the details and reference images as they are now.` });
+    onDone((asked.ok ? asked.data?.note : asked.error) || "Saved.");
+  }
+
+  return (
+    <form className={styles.more} onSubmit={(event) => { event.preventDefault(); void save(event.currentTarget, built); }} noValidate>
+      <p className={kit.note}>{built ? `Videos keep using the approved version until you approve a new one.` : "Not built yet: the designer laptop will use what you save here."}</p>
+      <span className={kit.label}>Reference images (up to 3; a drawing is fine)</span>
+      <div className={styles.views}>
+        {SLOTS.map((n, index) => {
+          const slot = slots[index];
+          return (
+            <figure key={n}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {slot.now === "new" ? <img src={`data:image/jpeg;base64,${slot.bytes}`} alt={`New image ${n}`} /> : shows(index) ? <Kept id={one.id} n={n} /> : <span aria-hidden="true" />}
+              <figcaption>{slot.now === "new" ? `Image ${n}, new` : slot.now === "gone" && had(index) ? `Image ${n}, will be removed` : `Image ${n}`}</figcaption>
+              <p>
+                <input ref={(node) => { pickers.current[index] = node; }} type="file" accept="image/png,image/jpeg,image/webp" aria-label={`Choose image ${n}`} onChange={(event) => { void pick(index, event.target.files?.[0]); event.target.value = ""; }} />
+                <Button small onClick={() => pickers.current[index]?.click()} disabled={busy}>{shows(index) ? "Change" : "Add"}</Button>
+                {shows(index) ? <Button small look="quiet" onClick={() => put(index, { now: "gone" })} disabled={busy}>Remove</Button> : null}
+                {slot.now === "gone" && had(index) ? <Button small look="quiet" onClick={() => put(index, { now: "keep" })} disabled={busy}>Put back</Button> : null}
+              </p>
+            </figure>
+          );
+        })}
+      </div>
+      {fresh ? <label className={styles.tick}><input type="checkbox" name="confirmed" /> I have the right to use the new images. They do not show a film or TV character or a real person.</label> : null}
+      <div className={styles.form}>
+        <label className={shared.field}><span className={kit.label}>Name *</span><input className={kit.input} name="name" maxLength={40} defaultValue={one.name} /></label>
+        <label className={shared.field}><span className={kit.label}>Kind *</span><select className={kit.input} name="kind" defaultValue={one.details.kind}>{options(KINDS, one.details.kind).map((kind) => <option key={kind}>{kind}</option>)}</select></label>
+        <label className={shared.field}><span className={kit.label}>Age it looks *</span><input className={kit.input} name="age" maxLength={40} defaultValue={one.details.age} /></label>
+        <label className={`${shared.field} ${styles.wide}`}><span className={kit.label}>How it looks * (needed if there is no image)</span><textarea className={`${kit.input} ${styles.text}`} name="looks" maxLength={400} defaultValue={one.details.looks} /></label>
+        {FIELDS.map(([name, label]) => (
+          <label key={name} className={shared.field}><span className={kit.label}>{label}</span><input className={kit.input} name={name} maxLength={400} defaultValue={one.details[name]} /></label>
+        ))}
+        <label className={shared.field}><span className={kit.label}>Speaks</span><select className={kit.input} name="speaks" defaultValue={one.details.speaks}>{options(SPEAKS, one.details.speaks).map((speaks) => <option key={speaks}>{speaks}</option>)}</select></label>
+        <label className={`${shared.field} ${styles.wide}`}><span className={kit.label}>Style</span><input className={kit.input} name="style" maxLength={400} list={`styles-${one.id}`} defaultValue={one.details.style} /><datalist id={`styles-${one.id}`}>{STYLES.map((style) => <option key={style} value={style} />)}</datalist></label>
+        <label className={`${shared.field} ${styles.wide}`}><span className={kit.label}>Never do</span><textarea className={`${kit.input} ${styles.text}`} name="never" maxLength={400} defaultValue={one.details.never} /></label>
+      </div>
+      <p className={ai.row}>
+        <Button small look="primary" type="submit" disabled={busy}>{busy ? "Saving…" : built ? `Save and build version ${latest.version + 1}` : "Save"}</Button>
+        {built ? <Button small onClick={(event) => { const form = event.currentTarget.form; if (form) void save(form, false); }} disabled={busy}>Save only</Button> : null}
+        <Button small look="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
+        <span className={kit.note} role="status">{note}</span>
+      </p>
+    </form>
+  );
+}
+
+function CharacterRow({ one, channels, busy, act, onChange, say }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean>; onChange: () => Promise<void>; say: (note: string) => void }) {
   const [changes, setChanges] = useState("");
-  const [open, setOpen] = useState<"" | "improve" | "delete">("");
+  const [open, setOpen] = useState<"" | "improve" | "delete" | "edit">("");
   const [picked, setPicked] = useState(0);
   const [adding, setAdding] = useState(false);
   const [where, setWhere] = useState("");
@@ -195,6 +321,7 @@ function CharacterRow({ one, channels, busy, act, onChange }: { one: VideoCharac
           {latest.state === "new" ? <Button small look="primary" onClick={() => void act("send", { id: one.id })} disabled={busy}>Send to design</Button> : null}
           {latest.state === "designing" ? <Button small look="quiet" onClick={() => void act("takeback", { id: one.id })} disabled={busy}>Take back</Button> : null}
           {latest.state === "approved" && open !== "improve" ? <Button small onClick={() => setOpen("improve")} disabled={busy}>Improve</Button> : null}
+          {open !== "edit" ? <Button small onClick={() => setOpen("edit")} disabled={busy}>Edit</Button> : null}
           {open === "delete" ? (
             <>
               <Button small look="danger" onClick={() => void act("delete", { id: one.id })} disabled={busy}>Yes, delete it</Button>
@@ -215,6 +342,13 @@ function CharacterRow({ one, channels, busy, act, onChange }: { one: VideoCharac
         </div>
       ) : null}
       {open === "delete" ? <p className={kit.note}>The character, every version, its pictures and its file are deleted for good.</p> : null}
+      {open === "edit" && latest.state === "designing" ? (
+        <p className={ai.row}>
+          <span className={kit.note}>{latest.laptop || "A laptop"} is working on this character. Press Take back first, or wait until it is finished, then edit.</span>
+          <Button small look="quiet" onClick={() => setOpen("")}>Close</Button>
+        </p>
+      ) : null}
+      {open === "edit" && latest.state !== "designing" ? <EditCharacter one={one} latest={latest} onClose={() => setOpen("")} onDone={(text) => { setOpen(""); say(text); void onChange(); }} /> : null}
       <div className={kit.pills} role="group" aria-label={`Forms of ${one.name}`}>
         {forms.length ? names.map((name, index) => <button key={name} type="button" className={kit.pill} aria-pressed={index === tab} onClick={() => setPicked(index)}>{name}</button>) : null}
         {forms.length < FORMS_MAX && latest.state !== "designing" && !adding ? <button type="button" className={kit.pill} onClick={() => setAdding(true)} disabled={busy}>+ Add form</button> : null}
@@ -384,7 +518,7 @@ export default function VideoCharacters() {
       {adding ? <NewCharacter laptops={laptops.filter((one) => jobs.get(one.id)?.design)} onClose={() => setAdding(false)} onDone={(text) => { setAdding(false); setNote(text); void reload(); }} /> : null}
       <Panel title="Your characters" hint={characters.length ? `${characters.length}` : undefined}>
         {characters.length === 0 ? <p className={kit.note}>No character yet.</p> : (
-          <ul className={styles.list}>{characters.map((one) => <CharacterRow key={one.id} one={one} channels={channelView.data?.channels ?? []} busy={busy} act={act} onChange={reload} />)}</ul>
+          <ul className={styles.list}>{characters.map((one) => <CharacterRow key={one.id} one={one} channels={channelView.data?.channels ?? []} busy={busy} act={act} onChange={reload} say={setNote} />)}</ul>
         )}
         <p className={`${kit.note} ${ai.status}`} role="status">{note || error}</p>
       </Panel>
