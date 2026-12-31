@@ -38,6 +38,16 @@ The owner's plan is a reusable 3D studio in Blender: anime-inspired, the same ch
 ## Check the laptop first
 Before anything large, record the processor, graphics card and its memory (`nvidia-smi`), driver, RAM and free disk in `studio/00_project/hardware.txt`, and say the card in the progress line. Then run `node --use-system-ca cartoon/farm.js health`: it sends every graphics card, the processor and the RAM to the owner's Render laptops screen. On 16 GB RAM or a small card use Eevee and low previews. Too little disk: say how much is needed and stop.
 
+## Use both graphics cards, each for its job
+Many laptops have two cards: a weak built-in one (Intel or AMD) and an NVIDIA one. Left alone, Windows often starts Blender on the weak one, and the work is slow and looks worse.
+- **NVIDIA card:** all heavy work. Blender (viewport, Eevee and Cycles), TripoSG and any image model (`cuda`).
+- **Built-in card:** the screen and everything else, so the NVIDIA card's memory stays free for the work. It cannot add speed to a render.
+- **Processor:** in Cycles tick it beside the NVIDIA card (device type OptiX, or CUDA), so both render together.
+- **Set it:** give `blender.exe`, and the Python that runs TripoSG, Windows' graphics preference "High performance" (Settings > System > Display > Graphics, or the same per-user setting by script). It needs no admin rights. If it is refused, say so and carry on.
+- **Check, do not assume:** in Blender, started the way you render, print `gpu.platform.renderer_get()`: it must name the NVIDIA card. During a render `nvidia-smi` must list Blender. If it does not, fix it before rendering anything that is sent.
+- **No NVIDIA card:** use Eevee with low samples on the card there is, sculpt the head by hand, and say so in the progress line and `note.txt`.
+- Write which card did which work in `hardware.txt` and `note.txt`.
+
 ## Software
 - **Blender** 4.2 LTS or newer, from blender.org only (the portable zip needs no admin rights). Use its own Python for `bpy` scripts. **Rigify** is built in; turn it on.
 - **FFmpeg** from the kit, to make and join videos. No DaVinci Resolve is needed.
