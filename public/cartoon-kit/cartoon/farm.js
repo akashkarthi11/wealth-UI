@@ -8,6 +8,7 @@
 //   node --use-system-ca cartoon/farm.js design progress <folder> <percent> <minutes left> "step"
 //   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
 //   node --use-system-ca cartoon/farm.js video progress <percent> <minutes left> "step"   shown on the Render laptops screen
+//   node --use-system-ca cartoon/farm.js design models <folder>     the ready 3D models the owner added, into the design folder
 //   node --use-system-ca cartoon/farm.js design motions              the movement files the owner added, into studio/02_animation/mixamo
 //   node --use-system-ca cartoon/farm.js design list                 the approved characters and the channels that use each
 //   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character: its pictures and model
@@ -250,6 +251,7 @@ async function designNext() {
     if (!EXTENSION[one.mime] || !/^(ref[1-3]|(f[23]-)?(front|side|face|expressions|model))$/.test(one.kind)) continue;
     await fetchFile(job.id, one.version, one.kind, one.size, path.join(folder, (one.version ? 'previous-' : '') + one.kind + '.' + EXTENSION[one.mime]));
   }
+  await ownerModels(job, folder);
   say('character to design: ' + folder);
   console.log(fs.readFileSync(path.join(folder, 'brief.json'), 'utf8'));
 }
@@ -306,6 +308,25 @@ function progressLine(from) {
   return (percent + '% · about ' + time + ' left at ' + at + ' · ' + String(process.argv[from + 2] || '')).slice(0, 200);
 }
 
+// The owner's ready models: owner-model.glb or .fbx, f2-owner-model and so on. Data only: opened by Blender, never run.
+async function ownerModels(job, folder) {
+  for (const one of job.models || []) {
+    const form = Math.trunc(one.form);
+    const name = (form > 1 ? 'f' + form + '-' : '') + 'owner-model.' + (/\.fbx$/i.test(one.name) ? 'fbx' : 'glb');
+    const handle = fs.openSync(path.join(folder, name), 'w');
+    try {
+      for (let offset = 0; offset < one.size; ) {
+        const got = await must('design-model', { id: job.id, version: job.version, form, offset });
+        const bytes = Buffer.from(got.bytes, 'base64');
+        if (!bytes.length) throw new Error(name + ' stopped arriving');
+        fs.writeSync(handle, bytes, 0, bytes.length, offset);
+        offset += bytes.length;
+      }
+    } finally { fs.closeSync(handle); }
+    say('the owner\'s model: ' + name);
+  }
+}
+
 // The owner's movement files, into the studio. Data only: they are opened by Blender, never run.
 async function designMotions() {
   const { motions } = await must('design-motions');
@@ -337,13 +358,19 @@ async function design() {
   if (target === 'get') return designGet(rest);
   if (target === 'list') return designList();
   if (target === 'motions') return designMotions();
+  if (rest && target === 'models') {
+    const at = path.resolve(root, rest), { id, version } = brief(at);
+    const reply = await must('design-next');
+    if (reply.id !== id || reply.version !== version) throw new Error('this laptop now holds another design');
+    return ownerModels(reply, at);
+  }
   const folder = path.resolve(rest || '');
   if (rest && target === 'send') return designSend(folder);
   if (rest && target === 'progress') {
     const { id, version } = brief(folder);
     return void await must('design-progress', { id, version, text: progressLine(5) });
   }
-  throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name> | motions');
+  throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name> | motions | models <folder>');
 }
 
 const commands = { setup, render, design, video, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };

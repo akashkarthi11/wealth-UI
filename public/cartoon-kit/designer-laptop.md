@@ -46,13 +46,21 @@ Before anything large, record the processor, graphics card and its memory (`nvid
 - **Textures and skies:** Poly Haven or ambientCG (CC0). Paint textures in Blender; Krita or GIMP if needed.
 - **Optional, NVIDIA card with 8 GB or more:** a free image model in ComfyUI (for example FLUX.2 klein 4B or FLUX.1 schnell) for reference views and textures, and a free image-to-3D model for a starting mesh. Read each licence first; skip any that does not allow use in YouTube videos.
 - **Mixamo (optional):** only the files the owner added, see "Mixamo movements" below.
-- Not allowed, although the plan names them: Meshy, ElevenLabs, Substance Painter. They need an account or payment.
+- Not allowed for you to use, although the plan names them: Meshy, ElevenLabs, Substance Painter. They need an account or payment. A model the owner made with any tool and added to the character is fine, see "A model the owner added".
 
 ## Folders
 Keep everything under `studio/`: `00_project` (hardware, versions, render settings, known issues, licences), `01_characters/<name>` (references, textures, working files, `masters`), `02_animation`, `03_places`, `04_props`, `05_audio`, `06_episodes/EP001` (story, storyboard, shots, previews, final), `07_scripts`.
 - Versioned masters: `<name>_v001.blend`, `<name>_v002.blend`. Never overwrite an approved master; work on a copy.
 - Keep a second copy of `masters` and `07_scripts` in another folder, on another drive if the laptop has one.
 - Scripts are tried on a copy before they touch a master.
+
+## A model the owner added
+The owner may add a ready 3D model to a character. `design next` puts it in the design folder as `owner-model.glb` or `owner-model.fbx` (`f2-owner-model` for the second form). Before you start the model step, run `node --use-system-ca cartoon/farm.js design models design/<folder>` once more, in case it was added later.
+- Start from it instead of building the face and body from nothing. Compare it with the references and the brief, then fix what differs: face, hair, skin, clothes, hands, proportions.
+- Make it ready to move: clean the mesh, lower the polygon count, separate or rebuild hands and mouth where needed, rig with Rigify, add the face shapes. The `model.glb` you send stays at most 16 MB.
+- A form without its own model is made from the normal form's.
+- If it shows a film or TV character or a real person, do not use it; say so.
+- Note in `note.txt` that the owner's model was used and what you changed.
 
 ## Mixamo movements (optional)
 The owner has a Mixamo account and adds the downloaded movements on the Characters screen. At the start, and before each new video, run

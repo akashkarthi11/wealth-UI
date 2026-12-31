@@ -17,6 +17,7 @@ import Stack from "./Stack";
 import StateMessage from "./StateMessage";
 import ai from "./VideoAi.module.css";
 import { VideoParts } from "./VideoChannelBar";
+import VideoModel from "./VideoModel";
 import VideoMotions from "./VideoMotions";
 import shared from "./VideoChannels.module.css";
 import styles from "./VideoCharacters.module.css";
@@ -159,7 +160,7 @@ function NewForm({ one, busy, act, onClose }: { one: VideoCharacter; busy: boole
   );
 }
 
-function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean> }) {
+function CharacterRow({ one, channels, busy, act, onChange }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean>; onChange: () => Promise<void> }) {
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete">("");
   const [picked, setPicked] = useState(0);
@@ -225,6 +226,7 @@ function CharacterRow({ one, channels, busy, act }: { one: VideoCharacter; chann
           {tab === forms.length && latest.state !== "designing" ? <Button small look="quiet" onClick={() => void act("remove-form", { id: one.id }).then((done) => { if (done) setPicked(0); })} disabled={busy}>Remove this form</Button> : null}
         </div>
       ) : null}
+      <VideoModel one={one} form={tab + 1} call={call} onChange={onChange} />
       {shown ? (
         <div className={styles.views}>
           {PICTURES.filter(([kind]) => shown.files.includes(prefix + kind)).map(([kind, label]) => (
@@ -382,7 +384,7 @@ export default function VideoCharacters() {
       {adding ? <NewCharacter laptops={laptops.filter((one) => jobs.get(one.id)?.design)} onClose={() => setAdding(false)} onDone={(text) => { setAdding(false); setNote(text); void reload(); }} /> : null}
       <Panel title="Your characters" hint={characters.length ? `${characters.length}` : undefined}>
         {characters.length === 0 ? <p className={kit.note}>No character yet.</p> : (
-          <ul className={styles.list}>{characters.map((one) => <CharacterRow key={one.id} one={one} channels={channelView.data?.channels ?? []} busy={busy} act={act} />)}</ul>
+          <ul className={styles.list}>{characters.map((one) => <CharacterRow key={one.id} one={one} channels={channelView.data?.channels ?? []} busy={busy} act={act} onChange={reload} />)}</ul>
         )}
         <p className={`${kit.note} ${ai.status}`} role="status">{note || error}</p>
       </Panel>

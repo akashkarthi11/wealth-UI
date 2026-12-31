@@ -175,6 +175,7 @@ textarea.text {
 
 .drop {
   display: grid;
+  justify-items: center;
   gap: 8px;
   padding: 18px;
   text-align: center;

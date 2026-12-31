@@ -21,7 +21,7 @@ A character may have more than one form (`details.forms` in `character.json`; pi
 ## Order of work
 1. `start`, then `guides` for the channel. The restrictions come first. Then `ideas`: take the first in `toMake`.
 2. `node --use-system-ca cartoon/farm.js design list`. Use only characters whose `channels` holds this channel's id. If there is none, stop and report that. Do not make the video with another character.
-3. `design get <name>` for each. Their approved pictures are how they must look in every scene.
+3. `design get <name>` for each. Their approved pictures are how they must look in every scene. If `character.json` has `credits`, put each of those lines, word for word, in the video description.
 4. Claim the idea (the upload calls in `start` say how).
 5. Write the scenes and the words as the creator, cartoon and SEO guides say, and test the draft as the viewer test guide says, before any voice. Tamil and English only.
 6. Voice: a free voice that runs on this laptop and allows use in YouTube videos (for Tamil, for example AI4Bharat Indic Parler-TTS; read its licence first). No paid or account-based voice service.

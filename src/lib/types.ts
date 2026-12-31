@@ -2646,7 +2646,7 @@ export interface AiKeyCall {
 export interface CharacterVersion { version: number; state: string; changes: string; note: string; progress: string; laptop: string; at: string; files: string[] }
 // A form beside the normal one, such as "Power": when videos use it and what is different. Its files are f2-front, f3-model and so on.
 export interface CharacterForm { name: string; when: string; look: string }
-export interface VideoCharacter { id: string; name: string; details: { kind?: string; age?: string; power?: string; colours?: string; forms?: CharacterForm[] }; versions: CharacterVersion[]; channels?: string[]; refs?: string[] }
+export interface VideoCharacter { id: string; name: string; details: { kind?: string; age?: string; power?: string; colours?: string; forms?: CharacterForm[] }; versions: CharacterVersion[]; channels?: string[]; refs?: string[]; models?: { form: number; name: string; size: number; madeWith: string; credit: string; at: string }[] }
 export interface CharacterAnswer { ok: boolean; note?: string | null; data?: { characters?: VideoCharacter[]; laptops?: { id: string; render: boolean; design: boolean }[]; motions?: { id: string; name: string; size: number }[]; id?: string; mime?: string; bytes?: string; size?: number } }
 
 export interface RenderDone { title: string; part: number; parts: number; state: string; bytes: number; at: string }
