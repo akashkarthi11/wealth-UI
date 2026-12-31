@@ -44,7 +44,8 @@ Before anything large, record the processor, graphics card and its memory (`nvid
 - **MPFB** (MakeHuman for Blender) from extensions.blender.org, with the free MakeHuman asset packs, as a starting body.
 - **Lip-sync:** Rhubarb Lip Sync from its maker's release page, or your own script from the voice's timing.
 - **Textures and skies:** Poly Haven or ambientCG (CC0). Paint textures in Blender; Krita or GIMP if needed.
-- **Optional, NVIDIA card with 8 GB or more:** a free image model in ComfyUI (for example FLUX.2 klein 4B or FLUX.1 schnell) for reference views and textures, and a free image-to-3D model for a starting mesh. Read each licence first; skip any that does not allow use in YouTube videos.
+- **TripoSG** (image to 3D shape), on an NVIDIA card with 8 GB or more, for the head: see "Head from the face picture".
+- **Optional, same card:** a free image model in ComfyUI (for example FLUX.2 klein 4B or FLUX.1 schnell) for reference views and textures. Read each licence first; skip any that does not allow use in YouTube videos.
 - **Mixamo (optional):** only the files the owner added, see "Mixamo movements" below.
 - Not allowed for you to use, although the plan names them: Meshy, ElevenLabs, Substance Painter. They need an account or payment. A model the owner made with any tool and added to the character is fine, see "A model the owner added".
 
@@ -54,11 +55,22 @@ Keep everything under `studio/`: `00_project` (hardware, versions, render settin
 - Keep a second copy of `masters` and `07_scripts` in another folder, on another drive if the laptop has one.
 - Scripts are tried on a copy before they touch a master.
 
+## Head from the face picture
+A face made from a full-body picture comes out broken (holes for eyes, a smeared mouth). So the head of a person is always made on its own, from a close-up.
+- **Picture:** the owner's clearest face image: facing front, eyes open, even light. If none is a close-up, crop the face from the largest image, or make a front-facing face reference with the free image model. Cut out head and shoulders on a plain background.
+- **Shape:** run it through TripoSG, from github.com/VAST-AI-Research/TripoSG (its weights download by themselves). Read its LICENSE file first. Its bundled background remover (RMBG) has its own terms, for non-commercial use when last checked: do not use it. Give TripoSG a picture whose background you already removed with a tool that allows YouTube use (for example rembg with a u2net model). Close other programs that use the graphics card. Try several seeds and keep the best: tries cost nothing. It gives the shape only, no colour.
+- **If TripoSG does not fit the card, is blocked or its licence does not allow YouTube videos:** use another free image-to-3D model whose licence does (for example TripoSR), or sculpt the MPFB head to match the picture. Never wait; say which way in `note.txt`.
+- **In Blender:** rebuild the head's surface so the eyelids, lips and jaw can move; make the eyeballs, teeth and tongue separate objects; make the hair its own object in locks, never part of the skull. Paint the skin by projecting the face picture, then even out the light and shadow that came with it.
+- **Body:** an MPFB body sized as the brief says, dressed as the references show. Join the head at the neck and match the skin tone.
+- **Check:** render the head from the picture's angle and put the two side by side. Redo it until it reads as the same person, in the brief's style.
+An animal, robot or creature is built the way that suits it; this section is for people.
+
 ## A model the owner added
 The owner may add a ready 3D model to a character. `design next` puts it in the design folder as `owner-model.glb` or `owner-model.fbx` (`f2-owner-model` for the second form). Before you start the model step, run `node --use-system-ca cartoon/farm.js design models design/<folder>` once more, in case it was added later.
 - Start from it instead of building the face and body from nothing. Compare it with the references and the brief, then fix what differs: face, hair, skin, clothes, hands, proportions.
 - Make it ready to move: clean the mesh, lower the polygon count, separate or rebuild hands and mouth where needed, rig with Rigify, add the face shapes. The `model.glb` you send stays at most 16 MB.
 - A form without its own model is made from the normal form's.
+- Its face is usually poor (few triangles, dark holes for eyes). Then keep the owner's model for proportions, clothes and colours, and still make the head as "Head from the face picture" says.
 - If it shows a film or TV character or a real person, do not use it; say so.
 - Note in `note.txt` that the owner's model was used and what you changed.
 
@@ -86,7 +98,7 @@ Say in `note.txt` which points still fall short.
 1. `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`). For a new version change what `changes` asks and keep the rest.
 2. Say how far you are, as "Show the owner how far you are" says.
 3. **References:** front, back, side, three-quarter, face close-up, clothes details, and neutral, happy, angry, sad and surprised faces. These stay the source of truth.
-4. **Model:** build from them; then check proportions, fingers, eyes, mouth, clothes passing through the body, normals, topology, UVs, scale and origin, and repair before rigging.
+4. **Model:** for a person, the head as "Head from the face picture" says and the body from MPFB, or from the owner's model if there is one; then check proportions, fingers, eyes, mouth, clothes passing through the body, normals, topology, UVs, scale and origin, and repair before rigging.
 5. **Materials:** skin, hair, eyes, teeth, tongue and each piece of clothing, with fixed colour values.
 6. **Rig:** Rigify: spine, neck, head, arms, hands, fingers, legs, feet with foot roll; weight-paint shoulders, elbows, hips and knees.
 7. **Face:** shape keys for blink, brows, smile, frown, jaw, the mouth shapes for speech, happy, sad and surprise.
