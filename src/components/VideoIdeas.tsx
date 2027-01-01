@@ -22,6 +22,7 @@ import Stack from "./Stack";
 import StateMessage from "./StateMessage";
 import { ChannelSwitch, FocusCountry, VIDEO_CHANNELS_ROUTE, VideoParts, dayWords, useChosenChannel } from "./VideoChannelBar";
 import styles from "./VideoIdeas.module.css";
+import { MakeChoices, type MakeChoice, type MakeDevice, type MakeVideo, WAY_TEXT, makeDevices, useMaking } from "./VideoMaking";
 import VideoPlan, { type Slots, USUAL_SLOTS, dayOf, freeDays, planState, planText, weekday } from "./VideoPlan";
 
 const POLL_MS = 4000;
@@ -148,6 +149,12 @@ interface IdeaProps {
   onToggle: () => void;
   onDecide: (id: string, decision: Decision) => void;
   onPlan: (id: string, day: string) => Promise<Outcome>;
+  // How and where a planned video is made; absent while the server is older than this screen.
+  making?: MakeVideo;
+  devices: MakeDevice[];
+  makeBusy: boolean;
+  makeNote: string;
+  onMake: (id: string, choice: MakeChoice) => Promise<boolean>;
 }
 
 function stateOf(idea: VideoIdea): string {
@@ -187,7 +194,7 @@ function DayPicker({ idea, today, free, busy, onPlan, onClose }: { idea: VideoId
 }
 
 // One idea as a row: its title, demand and day, with the main buttons beside it. Opened, it shows what it will say and the evidence.
-function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan }: IdeaProps) {
+function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan, making, devices, makeBusy, makeNote, onMake }: IdeaProps) {
   const [moving, setMoving] = useState(false);
   const own = idea.origin === "manual";
   const trend = idea.trend ?? null;
@@ -203,6 +210,7 @@ function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan }: Ide
             {own ? <Chip>Your idea</Chip> : trend ? <Chip tone={LEVEL_TONE[trend.level]}>{LEVEL_TEXT[trend.level] ?? trend.level} {trend.videoData ? "demand" : "news heat"}</Chip> : null}
             <span className={styles.when} data-state={idea.status === "approved" || idea.status === "uploaded" ? planState(idea, today) : undefined}>{stateOf(idea)}{idea.status === "approved" && planState(idea, today) === "urgent" ? ", not scheduled" : ""}</span>
             <span>{FORMAT_TEXT[idea.format] ?? idea.format}</span>
+            {making && idea.status === "approved" ? <span>{WAY_TEXT[making.makeAs]} · {makeDevices(making, devices)}</span> : null}
             {trend?.videoData && trend.topVideoUrl ? <span>{views(trend.topVideoViews)} on the top video</span> : null}
           </span>
         </button>
@@ -221,6 +229,12 @@ function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan }: Ide
       {open ? (
         <div className={styles.more} id={details}>
           {moving && idea.status === "approved" ? <DayPicker idea={idea} today={today} free={free} busy={busy} onPlan={onPlan} onClose={() => setMoving(false)} /> : null}
+          {making && idea.status === "approved" ? (
+            <div className={styles.proof}>
+              <h3>How and where it is made</h3>
+              <MakeChoices key={JSON.stringify([making.makeAs, making.filmOn, making.filmAt, making.joinIn, making.aiMark, making.devicesGone])} video={making} devices={devices} busy={makeBusy} note={makeNote} onSave={(choice) => onMake(idea.id, choice)} />
+            </div>
+          ) : null}
           {idea.angle ? <p className={styles.angle}>{idea.angle}</p> : null}
           {idea.whyNow ? <p className={styles.why}><b>Why now</b> {idea.whyNow}</p> : null}
           {trend ? <Trend trend={trend} /> : null}
@@ -324,6 +338,9 @@ export default function VideoIdeas() {
   const [note, setNote] = useState("");
   const [tab, setTab] = useState<Tab>("proposed");
   const [openId, setOpenId] = useState("");
+  const making = useMaking();
+  const made = new Map((making.view?.videos ?? []).map((one) => [one.id, one]));
+  const devices = making.view?.devices ?? [];
   const running = data?.running === true;
   const failed = data?.lastRunStatus === "failed";
 
@@ -446,7 +463,7 @@ export default function VideoIdeas() {
 
       <ChannelReports reports={data.reports ?? []} />
 
-      <VideoPlan ideas={data.ideas} today={data.today} onOpen={openIdea} slots={slots} />
+      <VideoPlan ideas={data.ideas} today={data.today} onOpen={openIdea} slots={slots} making={made} />
 
       <div className={kit.pills} role="group" aria-label="Which ideas to show">
         {tabs.map((one) => (
@@ -462,7 +479,8 @@ export default function VideoIdeas() {
             {shown.ideas.map((idea) => (
               <Idea key={`${idea.id}:${idea.status}`} idea={idea} today={data.today} busy={busy} open={openId === idea.id}
                 free={idea.status === "approved" ? freeDays(data.ideas, data.today, idea.format, FREE_DAYS_SHOWN, slots) : []}
-                onToggle={() => setOpenId((now) => (now === idea.id ? "" : idea.id))} onDecide={decide} onPlan={plan} />
+                onToggle={() => setOpenId((now) => (now === idea.id ? "" : idea.id))} onDecide={decide} onPlan={plan}
+                making={made.get(idea.id)} devices={devices} makeBusy={making.busy} makeNote={openId === idea.id ? making.note : ""} onMake={(id, choice) => making.run("make-save", { ideaId: id, ...choice })} />
             ))}
           </ul>
         )}

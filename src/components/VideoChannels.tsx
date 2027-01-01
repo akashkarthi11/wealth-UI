@@ -18,6 +18,7 @@ import Stack from "./Stack";
 import StateMessage from "./StateMessage";
 import { COUNTRY_TEXT, CountryPills, LANGUAGE_TEXT, VideoParts, countriesOf, dayAndTime, dayWords, useChosenChannel } from "./VideoChannelBar";
 import { BlogPanel, BlogSteps, SeoRules, blogLine, seoLine, type BlogPage } from "./VideoChannelBlog";
+import { ChannelAiVideo } from "./VideoMaking";
 import styles from "./VideoChannels.module.css";
 import { weekday } from "./VideoPlan";
 
@@ -318,7 +319,7 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onR
           <p className={`${kit.note} ${styles.after}`}>An approved idea gets the next free day of its kind. One video a day for a channel.</p>
         </Panel>
 
-        <Panel title="Cartoon">
+        <Panel title="How videos are made">
           <div className={`${styles.form} ${styles.one}`}>
             <div className={styles.field}>
               <span className={kit.label}>Videos are animated cartoons</span>
@@ -329,6 +330,7 @@ function ChannelForm({ channel, busy, problem, signinNote, onSave, onSignin, onR
               </span>
               <small>When on, the AI also reads the Cartoon guide: what to install on its computer and how to make the animation.</small>
             </div>
+            {draft.id ? <ChannelAiVideo channelId={draft.id} /> : null}
           </div>
         </Panel>
 

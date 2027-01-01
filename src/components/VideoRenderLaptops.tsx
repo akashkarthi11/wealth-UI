@@ -18,6 +18,7 @@ import StateMessage from "./StateMessage";
 import ticks from "./VideoCharacters.module.css";
 import styles from "./VideoAi.module.css";
 import { VideoParts } from "./VideoChannelBar";
+import { VideosWaiting, useMaking } from "./VideoMaking";
 import VideoRenderCloud from "./VideoRenderCloud";
 import shared from "./VideoChannels.module.css";
 
@@ -129,6 +130,7 @@ function LaptopRow({ laptop, jobs, busy, onJobs, onCut, onRemove }: { laptop: Re
 // Render laptops: the named laptops that help render videos, their health and what each did.
 export default function VideoRenderLaptops() {
   const { data, loading, error, reload } = useApi<RenderView>(ENDPOINTS.videoIdeas.renderLaptops);
+  const making = useMaking(true);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [made, setMade] = useState<{ name: string; key: string; jobs: Jobs; videos: Videos | null } | null>(null);
@@ -243,6 +245,7 @@ export default function VideoRenderLaptops() {
         <Button look="primary" onClick={() => { setNote(""); setMade(null); setAdding(true); }} disabled={busy}>New laptop</Button>
       </PageHead>
       <VideoParts on="render-laptops" />
+      <VideosWaiting making={making} />
       {adding ? (
         <Panel title="New laptop">
           <form onSubmit={(event) => void create(event)} noValidate>

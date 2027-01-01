@@ -3,8 +3,9 @@
 //   node --use-system-ca cartoon/farm.js health            tells the app this laptop is ready
 //   node --use-system-ca cartoon/farm.js work [--once]     a helper: waits for parts and renders them
 //   node --use-system-ca cartoon/farm.js work --until-idle 10               stops by itself after 10 minutes with no part (online graphics)
-//   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4]
+//   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4] [--idea <id>]
 //                                                          the main laptop: starts a video, helps, collects, joins
+//                                                          --idea ties it to the planned video: its ticked laptops, start time and joining are followed
 //   node --use-system-ca cartoon/farm.js design next [--wait]        a designer laptop: takes the next character, writes design/<folder>
 //   node --use-system-ca cartoon/farm.js design progress <folder> <percent> <minutes left> "step"
 //   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
@@ -23,6 +24,7 @@ const CHUNK = 2 * 1024 * 1024;
 const FOLDER = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
 const [command, target] = process.argv.slice(2);
 const flag = (name, other) => { const i = process.argv.indexOf('--' + name); return i < 0 ? other : +process.argv[i + 1]; };
+const word = name => { const i = process.argv.indexOf('--' + name); return i < 0 ? '' : String(process.argv[i + 1] || ''); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const say = text => console.log(new Date().toLocaleTimeString('en-IN', { hour12: false }) + '  ' + text);
 const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -155,16 +157,57 @@ async function work(once) {
   }
 }
 
+// Sends one file to the server in pieces.
+async function sendFile(chunkCall, doneCall, about, file) {
+  const size = fs.statSync(file).size, handle = fs.openSync(file, 'r'), piece = Buffer.alloc(CHUNK);
+  try {
+    for (let offset = 0; offset < size; ) {
+      const read = fs.readSync(handle, piece, 0, CHUNK, offset);
+      await must(chunkCall, { ...about, offset, bytes: piece.subarray(0, read).toString('base64') });
+      offset += read;
+    }
+  } finally { fs.closeSync(handle); }
+  await must(doneCall, { ...about, sha256: sha256(file) });
+}
+
+// Fetches one file from the server in pieces; the size it had.
+async function fetchInto(fetchCall, about, file) {
+  const handle = fs.openSync(file, 'w');
+  let size = 1, offset = 0;
+  try {
+    for (; offset < size; ) {
+      const got = await must(fetchCall, { ...about, offset });
+      const bytes = Buffer.from(got.bytes, 'base64');
+      if (!bytes.length) throw new Error(path.basename(file) + ' stopped arriving');
+      fs.writeSync(handle, bytes, 0, bytes.length, offset);
+      offset += bytes.length; size = got.size;
+    }
+  } finally { fs.closeSync(handle); }
+  return size;
+}
+
 async function render() {
   const folder = path.resolve(target || ''), name = path.relative(root, folder).split(path.sep).join('/');
   const scene = path.join(folder, 'scene.html');
-  if (!target || !FOLDER.test(name) || !fs.existsSync(scene)) throw new Error('usage: farm.js render <folder like realistic/drive>');
-  const parts = flag('parts', 4), width = process.argv.includes('--4k') ? 3840 : 1920, blur = flag('blur', 4), started = Date.now();
+  if (!target || !FOLDER.test(name) || !fs.existsSync(scene)) throw new Error('usage: farm.js render <folder like realistic/drive> [--idea <id of the planned video>]');
+  const parts = flag('parts', 4), width = process.argv.includes('--4k') ? 3840 : 1920, blur = flag('blur', 4), started = Date.now(), ideaId = word('idea');
+  if (ideaId && !/^[0-9a-f-]{36}$/i.test(ideaId)) throw new Error('--idea takes the id of the planned video, as the ideas call gives it');
   await must('health', health());
-  const { jobId } = await must('job-start', { title: name, scene: fs.readFileSync(scene, 'utf8'), parts, width, blur });
-  say(`video started: ${parts} parts. Helpers running "farm.js work" take parts by themselves.`);
+  const { jobId, joinIn } = await must('job-start', { title: name, scene: fs.readFileSync(scene, 'utf8'), parts, width, blur, ...(ideaId ? { ideaId } : {}) });
   const out = path.join(folder, 'out'), mine = new Map();
   fs.mkdirSync(out, { recursive: true });
+  // Both steps are safe to repeat: the parts are deleted only after a good join.
+  const again = (args, env) => run(args, env).catch(e => { say(`${args[1]} failed (${e.message}); trying once more`); return run(args, env); });
+  let inApp = joinIn === 'app', soundMade = false;
+  say(`video started: ${parts} parts. ${ideaId ? 'The laptops ticked for it take parts from its start time.' : 'Helpers running "farm.js work" take parts by themselves.'}`);
+  if (inApp) {
+    // The app joins the parts, so it needs the sound before the last part arrives.
+    await again([folder, '--sound'], { RENDER_W: '' });
+    soundMade = true;
+    const own = path.join(folder, 'audio.wav'), sound = fs.existsSync(own) ? own : path.join(out, 'sfx.wav');
+    await sendFile('sound-chunk', 'sound-done', { jobId }, sound);
+    say('the sound is with the app; it joins the parts when the last one arrives');
+  }
   let job;
   for (;;) {
     const next = await must('claim');
@@ -173,36 +216,36 @@ async function render() {
       if (made) { fs.copyFileSync(made, partFile(folder, next.part)); mine.set(next.part, sha256(made)); }
       continue;
     }
-    job = (await must('job')).job;
-    if (!job || job.id !== jobId) throw new Error('the video was replaced by a newer one');
+    job = (await must('job', { jobId })).job;
+    const status = job && job.id === jobId ? job.status || 'open' : 'cancelled';
+    if (status === 'joined') break;
+    if (status !== 'open') throw new Error('the video was replaced by a newer one');
     const open = job.list.filter(one => one.state !== 'sent');
-    if (!open.length) break;
-    say('waiting for ' + open.map(one => `part ${one.part} (${one.laptop || 'no laptop yet'})`).join(', '));
+    if (!open.length) {
+      if (!inApp) break;
+      if (job.joinNote) { say(job.joinNote); inApp = false; break; }
+      say('all parts are with the app; waiting for it to join them');
+    } else say('waiting for ' + open.map(one => `part ${one.part} (${one.laptop || 'no laptop yet'})`).join(', '));
     await must('health', health());
     await wait(IDLE);
+  }
+  const video = path.join(out, 'video.mp4');
+  if (job.status === 'joined') {
+    const size = await fetchInto('fetch-video', { jobId }, video);
+    if (fs.statSync(video).size !== size) throw new Error('the joined video did not arrive whole; run the command again');
+    return say(`video ready in ${Math.round((Date.now() - started) / 1000)} s, joined in the app: ${video}`);
   }
   for (const one of job.list) {
     const file = partFile(folder, one.part);
     if (mine.get(one.part) === one.sha256) continue;
-    const handle = fs.openSync(file, 'w');
-    try {
-      for (let offset = 0, size = 1; offset < size; ) {
-        const got = await must('fetch', { jobId, part: one.part, offset });
-        const bytes = Buffer.from(got.bytes, 'base64');
-        if (!bytes.length) throw new Error(`part ${one.part} stopped arriving`);
-        fs.writeSync(handle, bytes, 0, bytes.length, offset);
-        offset += bytes.length; size = got.size;
-      }
-    } finally { fs.closeSync(handle); }
+    await fetchInto('fetch', { jobId, part: one.part }, file);
     if (sha256(file) !== one.sha256) throw new Error(`part ${one.part} did not arrive whole; run the command again`);
     say(`part ${one.part}: received from ${one.laptop}`);
   }
-  // Both steps are safe to repeat: the parts are deleted only after a good join.
-  const again = (args, env) => run(args, env).catch(e => { say(`${args[1]} failed (${e.message}); trying once more`); return run(args, env); });
-  await again([folder, '--sound'], { RENDER_W: '' });
+  if (!soundMade) await again([folder, '--sound'], { RENDER_W: '' });
   await again([folder, '--join', String(parts)], { RENDER_OUT: '' });
   await must('job-done');
-  say(`video ready in ${Math.round((Date.now() - started) / 1000)} s: ${path.join(out, 'video.mp4')}`);
+  say(`video ready in ${Math.round((Date.now() - started) / 1000)} s: ${video}`);
 }
 
 async function setup() {

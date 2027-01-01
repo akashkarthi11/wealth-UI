@@ -2,6 +2,8 @@
 
 import type { VideoIdea } from "@/lib/types";
 
+import { type MakeVideo, WAY_TEXT } from "./VideoMaking";
+
 import Panel from "./Panel";
 import styles from "./VideoPlan.module.css";
 
@@ -58,7 +60,9 @@ export function freeDays(ideas: VideoIdea[], today: string, format: VideoIdea["f
 }
 
 // The next two weeks: the video of each day and whether it is scheduled, and the upload days still free. A phone shows only those days, side by side.
-export default function VideoPlan({ ideas, today, onOpen, slots = USUAL_SLOTS }: { ideas: VideoIdea[]; today: string; onOpen: (idea: VideoIdea) => void; slots?: Slots }) {
+export default function VideoPlan({ ideas, today, onOpen, slots = USUAL_SLOTS, making }: { ideas: VideoIdea[]; today: string; onOpen: (idea: VideoIdea) => void; slots?: Slots; making?: Map<string, MakeVideo> }) {
+  // The set times filming may start, for planned videos of this channel not yet on YouTube.
+  const starts = ideas.map((idea) => ({ idea, at: idea.status === "approved" ? making?.get(idea.id)?.filmAt ?? null : null })).filter((one) => one.at);
   const planned = ideas.filter((idea) => dayOf(idea) && ["approved", "built", "uploaded"].includes(idea.status));
   const days = Array.from({ length: DAYS_SHOWN }, (_, n) => plus(today, n));
   const inView = planned.filter((idea) => days.includes(dayOf(idea) ?? ""));
@@ -72,17 +76,20 @@ export default function VideoPlan({ ideas, today, onOpen, slots = USUAL_SLOTS }:
           const all = planned.filter((one) => dayOf(one) === day).sort((a, b) => rank(a, today) - rank(b, today) || (a.publishAt ?? "").localeCompare(b.publishAt ?? ""));
           const idea = all[0];
           const free = !idea && n > 0 ? (isSlot(day, "long", slots) ? "Long" : isSlot(day, "short", slots) ? "Short" : "") : "";
-          const state = idea ? planState(idea, today) : free ? (n === 1 ? "urgent" : "free") : "rest";
+          const filming = starts.filter((one) => one.at?.slice(0, 10) === day);
+          const state = idea ? planState(idea, today) : free ? (n === 1 ? "urgent" : "free") : filming.length ? "film" : "rest";
+          const way = idea && idea.status === "approved" ? making?.get(idea.id)?.makeAs : undefined;
           return (
             <li key={day} data-state={state}>
               <small>{n === 0 ? "Today" : weekday(day)} <b>{at(day).getUTCDate()}</b></small>
               {idea ? (
                 <button type="button" onClick={() => onOpen(idea)}>
                   <span>{idea.title}</span>
-                  <em>{all.length > 1 ? `${all.length} videos this day` : KIND[idea.format] ?? idea.format}<strong>{planText(idea)}</strong></em>
+                  <em>{all.length > 1 ? `${all.length} videos this day` : `${KIND[idea.format] ?? idea.format}${way ? ` · ${WAY_TEXT[way]}` : ""}`}<strong>{planText(idea)}</strong></em>
                 </button>
               ) : null}
               {free ? <span className={styles.free}><strong>{n === 1 ? "No video yet" : "Free"}</strong><em>{free}</em></span> : null}
+              {filming.map((one) => <span key={one.idea.id} className={styles.film}>Filming starts {one.at?.slice(11, 16)}: {one.idea.title}</span>)}
             </li>
           );
         })}

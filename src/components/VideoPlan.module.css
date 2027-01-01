@@ -117,6 +117,14 @@
   font-weight: 400;
 }
 
+/* The time filming of a planned video may start, on its own day. */
+.film {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1099px) {
   .strip li[data-state="rest"] {
     display: none;

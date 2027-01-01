@@ -24,3 +24,7 @@ It waits, takes a part of the owner's video, films it and sends it back. It stop
 Set up the same way, with its own key. Then, for a video folder such as `realistic/drive`:
 `node --use-system-ca cartoon/farm.js render realistic/drive --parts 4 --4k --blur 4`
 It films parts itself while the helpers take others, collects them, adds the sound and writes `realistic/drive/out/video.mp4`. If a helper stops or is removed, its part goes to another laptop (after 10 minutes of silence, or at once when cut or removed). Only `scene.html` is sent: anything it imports must be in the kit.
+
+### A planned video with the owner's choices
+Add `--idea <id>` (the id of the planned video, from the `ideas` call): `node --use-system-ca cartoon/farm.js render realistic/drive --idea <id>`
+The owner may have ticked which laptops film that video and set a time filming may start. Parts then go only to those laptops and only from that time; if this laptop is not ticked it films none and waits for the others. When the owner chose "Join the parts: in the app", this laptop sends the sound, the app joins the parts, and the finished video is fetched into `out/video.mp4`. If the app cannot join, this laptop joins the parts as before.
