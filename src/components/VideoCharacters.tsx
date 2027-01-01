@@ -190,6 +190,7 @@ function percentOf(version: CharacterVersion): number | null {
 const TRIAL_SHOTS = ["The face", "The body", "The hard one: a full turn"];
 // A Kaggle account's device name starts with this; its trial is one shot made by three models.
 const KAGGLE_NAME = "Kaggle · ";
+interface KaggleNow { account: string; state: string; note: string }
 
 // "14 min to make · 5 s · 121 pictures · 7.6 GB of the card", from what the laptop measured. Only what it sent is said.
 function measured(clip: CharacterTrialClip | undefined): string {
@@ -204,9 +205,29 @@ function measured(clip: CharacterTrialClip | undefined): string {
 }
 
 // Three AI clips of the character from the owner's own images, for the owner to judge: made on the designer laptop, or on Kaggle with one clip a model.
-function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolean; act: Act; onKaggle: (id: string, fresh: boolean) => Promise<void> }) {
+function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolean; act: Act; onKaggle: (id: string, fresh: boolean) => Promise<string> }) {
   const [again, setAgain] = useState(false);
   const [sending, setSending] = useState(false);
+  // What Kaggle answered to the button, and what its accounts say now.
+  const [said, setSaid] = useState("");
+  const [clouds, setClouds] = useState<KaggleNow[]>([]);
+  const idle = !one.trial || one.trial.state === "waiting";
+  useEffect(() => {
+    if (!idle) return;
+    let on = true;
+    const read = () => void apiPost<{ data?: { clouds?: KaggleNow[] } }>(ENDPOINTS.videoIdeas.renderCloud, { call: "view", data: {} }).then((result) => { if (on && result.ok) setClouds(result.data?.data?.clouds ?? []); });
+    read();
+    const timer = setInterval(read, REFRESH_MS);
+    return () => { on = false; clearInterval(timer); };
+  }, [idle, said]);
+  const kaggleNow = (
+    <>
+      {said ? <p className={`${kit.note} ${ai.status}`} role="status">{said}</p> : null}
+      {clouds.filter((cloud) => cloud.state === "starting" || cloud.state === "working" || cloud.note).map((cloud) => (
+        <p key={cloud.account} className={styles.said}><span>Kaggle account {cloud.account}</span>{cloud.state === "starting" ? "Starting. Kaggle takes some minutes to give a machine; if it does not start in 20 minutes, the reason shows here." : cloud.state === "working" ? "Working." : cloud.note}</p>
+      ))}
+    </>
+  );
   const trial = one.trial;
   const forAi = (one.refs ?? []).filter((kind) => !one.refsNoAi?.includes(kind)).length;
   const start = (label: string, primary = false) => (
@@ -215,7 +236,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
   const remove = (label: string) => <Button small look="quiet" onClick={() => void act("untrial", { id: one.id })} disabled={busy}>{label}</Button>;
   // fresh: the trial is asked for first; else the waiting one is given to Kaggle.
   const kaggle = (label: string, fresh: boolean) => (
-    <Button small onClick={() => { setSending(true); void onKaggle(one.id, fresh).finally(() => { setSending(false); setAgain(false); }); }} disabled={busy || sending || !forAi}>{sending ? "Asking Kaggle…" : label}</Button>
+    <Button small onClick={() => { setSending(true); setSaid(""); void onKaggle(one.id, fresh).then(setSaid).finally(() => { setSending(false); setAgain(false); }); }} disabled={busy || sending || !forAi}>{sending ? "Asking Kaggle…" : label}</Button>
   );
   const onCloud = (trial?.laptop ?? "").startsWith(KAGGLE_NAME);
   if (!trial) {
@@ -228,6 +249,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
           {forAi ? null : <span className={kit.note}>Add a reference image and tick it for AI video first.</span>}
         </p>
         <p className={kit.note}>On Kaggle, one of your Kaggle accounts makes the same short shot three times, once with each free model: LTX-Video (fast), Wan 2.1 light and Wan 2.2 5B. The first ticked image goes to that Kaggle account for it.</p>
+        {kaggleNow}
       </div>
     );
   }
@@ -236,6 +258,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
       <div className={styles.more}>
         <p className={ai.row}><Chip tone="warn" dot>Waiting for a device</Chip>{kaggle("Make them on Kaggle", false)}{remove("Take back")}</p>
         <p className={kit.note}>It starts when the designer laptop next looks for work: the laptop must be on, with its Claude Code following the designer guide. Or give it to Kaggle: a Kaggle account from Render laptops starts and makes one clip with each of three free models.</p>
+        {kaggleNow}
       </div>
     );
   }
@@ -444,10 +467,12 @@ function EditCharacter({ one, latest, onDone, onClose }: { one: VideoCharacter; 
 function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: Act; onChange: () => Promise<void>; say: (note: string) => void }) {
   // Gives the AI trial to Kaggle: asks for the trial first when there is none, then starts a Kaggle account for it.
   const onKaggle = async (id: string, fresh: boolean) => {
-    if (fresh && !(await act("trial", { id }))) return;
+    if (fresh && !(await act("trial", { id }))) return "";
     const result = await apiPost<{ ok: boolean; note?: string | null }>(ENDPOINTS.videoIdeas.renderCloud, { call: "trial", data: {} });
-    say((result.ok ? result.data?.note : result.error) || "Kaggle could not be asked. Try again.");
+    const answer = (result.ok ? result.data?.note : result.error) || "Kaggle could not be asked. Try again.";
+    say(answer);
     await onChange();
+    return answer;
   };
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete" | "edit">("");
