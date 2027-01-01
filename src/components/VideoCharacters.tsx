@@ -190,6 +190,7 @@ function percentOf(version: CharacterVersion): number | null {
 const TRIAL_SHOTS = ["The face", "The body", "The hard one: a full turn"];
 // A Kaggle account's device name starts with this; its trial is one shot made by three models.
 const KAGGLE_NAME = "Kaggle · ";
+const AGNES_NAME = "Agnes AI";
 interface KaggleNow { account: string; state: string; note: string }
 
 // "14 min to make · 5 s · 121 pictures · 7.6 GB of the card", from what the laptop measured. Only what it sent is said.
@@ -205,7 +206,7 @@ function measured(clip: CharacterTrialClip | undefined): string {
 }
 
 // Three AI clips of the character from the owner's own images, for the owner to judge: made on the designer laptop, or on Kaggle with one clip a model.
-function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolean; act: Act; onKaggle: (id: string, fresh: boolean) => Promise<string> }) {
+function Trial({ one, busy, act, onKaggle, onAgnes }: { one: VideoCharacter; busy: boolean; act: Act; onKaggle: (id: string, fresh: boolean) => Promise<string>; onAgnes: (id: string, fresh: boolean) => Promise<string> }) {
   const [again, setAgain] = useState(false);
   const [sending, setSending] = useState(false);
   // What Kaggle answered to the button, and what its accounts say now.
@@ -238,7 +239,13 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
   const kaggle = (label: string, fresh: boolean) => (
     <Button small onClick={() => { setSending(true); setSaid(""); void onKaggle(one.id, fresh).then(setSaid).finally(() => { setSending(false); setAgain(false); }); }} disabled={busy || sending || !forAi}>{sending ? "Asking Kaggle…" : label}</Button>
   );
+  const agnes = (label: string, fresh: boolean) => (
+    <Button small onClick={() => { setSending(true); setSaid(""); void onAgnes(one.id, fresh).then(setSaid).finally(() => { setSending(false); setAgain(false); }); }} disabled={busy || sending || !forAi}>{sending ? "Asking…" : label}</Button>
+  );
   const onCloud = (trial?.laptop ?? "").startsWith(KAGGLE_NAME);
+  // Made by the Agnes AI service: one clip, no laptop.
+  const byAgnes = trial?.result?.software === AGNES_NAME || (!trial?.laptop && (trial?.progress ?? "").startsWith(AGNES_NAME)) || (!trial?.laptop && (trial?.note ?? "").includes(AGNES_NAME));
+  const maker = onCloud ? "Kaggle" : byAgnes ? AGNES_NAME : "the laptop";
   if (!trial) {
     return (
       <div className={styles.more}>
@@ -246,9 +253,10 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
         <p className={ai.row}>
           {start("Make 3 AI trial clips", true)}
           {kaggle("Make them on Kaggle", true)}
+          {agnes("Make one with Agnes AI", true)}
           {forAi ? null : <span className={kit.note}>Add a reference image and tick it for AI video first.</span>}
         </p>
-        <p className={kit.note}>On Kaggle, one of your Kaggle accounts makes the same short shot three times, once with each free model: LTX-Video (fast), Wan 2.1 light and Wan 2.2 5B. The first ticked image goes to that Kaggle account for it.</p>
+        <p className={kit.note}>On Kaggle, one of your Kaggle accounts makes the same short shot three times, once with each free model: LTX-Video (fast), Wan 2.1 light and Wan 2.2 5B. The first ticked image goes to that Kaggle account for it. With Agnes AI, that outside service makes one clip in some minutes; the first ticked image is sent to it.</p>
         {kaggleNow}
       </div>
     );
@@ -256,7 +264,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
   if (trial.state === "waiting") {
     return (
       <div className={styles.more}>
-        <p className={ai.row}><Chip tone="warn" dot>Waiting for a device</Chip>{kaggle("Make them on Kaggle", false)}{remove("Take back")}</p>
+        <p className={ai.row}><Chip tone="warn" dot>Waiting for a device</Chip>{kaggle("Make them on Kaggle", false)}{agnes("Make one with Agnes AI", false)}{remove("Take back")}</p>
         <p className={kit.note}>It starts when the designer laptop next looks for work: the laptop must be on, with its Claude Code following the designer guide. Or give it to Kaggle: a Kaggle account from Render laptops starts and makes one clip with each of three free models.</p>
         {kaggleNow}
       </div>
@@ -267,7 +275,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
     return (
       <div className={styles.more}>
         <p className={ai.row}><Chip>Making the clips</Chip>{remove("Take back")}</p>
-        <p className={kit.note} role="status">{trial.laptop || "A laptop"} is making them{trial.progress ? `: ${trial.progress}` : "."}</p>
+        <p className={kit.note} role="status">{byAgnes ? trial.progress || "Agnes AI is making the clip." : `${trial.laptop || "A laptop"} is making them${trial.progress ? `: ${trial.progress}` : "."}`}</p>
         {found ? <progress className={styles.bar} value={Math.min(Number(found[1]), 100)} max={100} aria-label={`AI trial of ${one.name}: ${found[1]}% done`} /> : null}
       </div>
     );
@@ -281,8 +289,8 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
   return (
     <>
       <p className={ai.row}>
-        {trial.state === "done" ? <Chip tone="pos">{trial.clips.length} of 3 clips ready</Chip> : <Chip tone="warn" dot>The trial did not work</Chip>}
-        <span className={kit.note}>{[trial.laptop ? `Made on ${trial.laptop}` : "", formatDay(trial.at.slice(0, 10))].filter(Boolean).join(" · ")}</span>
+        {trial.state === "done" ? <Chip tone="pos">{byAgnes ? "1 clip ready" : `${trial.clips.length} of 3 clips ready`}</Chip> : <Chip tone="warn" dot>The trial did not work</Chip>}
+        <span className={kit.note}>{[trial.laptop ? `Made on ${trial.laptop}` : byAgnes ? "Made by Agnes AI" : "", formatDay(trial.at.slice(0, 10))].filter(Boolean).join(" · ")}</span>
       </p>
       {trial.clips.length ? (
         <div className={styles.formCols}>
@@ -300,7 +308,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
           })}
         </div>
       ) : null}
-      {trial.note ? <p className={styles.said}><span>{onCloud ? "Note from Kaggle" : "Note from the laptop"}</span>{trial.note}</p> : null}
+      {trial.note ? <p className={styles.said}><span>Note from {maker}</span>{trial.note}</p> : null}
       {facts.length ? <div className={styles.facts}><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div> : null}
       {trial.state === "done" ? <p className={kit.note}>You judge the clips: is it {one.name} all the way through, and is the time for one clip acceptable? The rest of AI video is built only if you say yes.</p> : null}
       <p className={ai.row}>
@@ -308,6 +316,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
           <>
             {start("Yes, make them again")}
             {kaggle("Yes, on Kaggle", true)}
+            {agnes("Yes, with Agnes AI", true)}
             <Button small look="quiet" onClick={() => setAgain(false)} disabled={busy}>Keep these</Button>
             <span className={kit.note}>The clips here are deleted and three new ones are made.</span>
           </>
@@ -474,6 +483,15 @@ function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: Vide
     await onChange();
     return answer;
   };
+  // Gives the AI trial to Agnes AI: asks for the trial first when there is none.
+  const onAgnes = async (id: string, fresh: boolean) => {
+    if (fresh && !(await act("trial", { id }))) return "";
+    const result = await call("trial-agnes", { id });
+    const answer = (result.ok ? result.data?.note : result.error) || "Agnes AI could not be asked. Try again.";
+    say(answer);
+    await onChange();
+    return answer;
+  };
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete" | "edit">("");
   const [picked, setPicked] = useState(0);
@@ -625,7 +643,7 @@ function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: Vide
         ) : null}
       </div>
       <h3 className={styles.sub}>AI video trial</h3>
-      <Trial key={one.id} one={one} busy={busy} act={act} onKaggle={onKaggle} />
+      <Trial key={one.id} one={one} busy={busy} act={act} onKaggle={onKaggle} onAgnes={onAgnes} />
       <h3 className={styles.sub}>Versions</h3>
       <ol className={styles.line}>
         {one.versions.map((version) => (
