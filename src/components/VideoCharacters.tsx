@@ -224,7 +224,7 @@ function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolea
     <>
       {said ? <p className={`${kit.note} ${ai.status}`} role="status">{said}</p> : null}
       {clouds.filter((cloud) => cloud.state === "starting" || cloud.state === "working" || cloud.note).map((cloud) => (
-        <p key={cloud.account} className={styles.said}><span>Kaggle account {cloud.account}</span>{cloud.state === "starting" ? "Starting. Kaggle takes some minutes to give a machine; if it does not start in 20 minutes, the reason shows here." : cloud.state === "working" ? "Working." : cloud.note}</p>
+        <p key={cloud.account} className={styles.said}><span>Kaggle account {cloud.account}</span>{cloud.state === "starting" ? cloud.note || "Starting. Kaggle takes some minutes to give a machine." : cloud.state === "working" ? "Working." : cloud.note}</p>
       ))}
     </>
   );
