@@ -20,6 +20,7 @@ import styles from "./VideoAi.module.css";
 import { VideoParts } from "./VideoChannelBar";
 import { VideosWaiting, useMaking } from "./VideoMaking";
 import VideoRenderCloud from "./VideoRenderCloud";
+import VideoRenderModal from "./VideoRenderModal";
 import shared from "./VideoChannels.module.css";
 
 const NAME_MAX = 40;
@@ -289,6 +290,7 @@ export default function VideoRenderLaptops() {
         <p className={`${kit.note} ${styles.status}`} role="status">{note}</p>
       </Panel>
       <VideoRenderCloud onChange={reload} />
+      <VideoRenderModal onChange={reload} />
       {job ? (
         <Panel title="Current video" hint={`${job.list.filter((part) => part.state === "sent").length} of ${job.parts} parts sent`}>
           <p className={kit.note}>{job.title} · {job.width === 3840 ? "4K" : "1080p"}</p>
