@@ -5,7 +5,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { apiPost } from "@/lib/api";
 import { ENDPOINTS } from "@/lib/constants";
 import { formatDay } from "@/lib/format";
-import type { CharacterAnswer, CharacterField, CharacterForm, CharacterVersion, RenderView, VideoChannel, VideoChannelsView, VideoCharacter } from "@/lib/types";
+import type { CharacterAnswer, CharacterField, CharacterForm, CharacterTrialClip, CharacterVersion, RenderView, VideoChannel, VideoChannelsView, VideoCharacter } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 import Button from "./Button";
@@ -85,8 +85,8 @@ function powerForm(details: { power?: string; colours?: string }): CharacterForm
   return { name: "Power", when: "The character's power is in use", look: `Same face as the normal form.${colours} ${details.power ?? ""}`.trim().slice(0, 400) };
 }
 
-// The test clip arrives in pieces, only when the owner asks to watch it.
-function Clip({ id, version, form, name }: { id: string; version: number; form: number; name: string }) {
+// A clip arrives in pieces, only when the owner asks to watch it. ask = the call that gives a piece of it.
+function Clip({ ask, data, label, button = "Watch test clip" }: { ask: string; data: Record<string, unknown>; label: string; button?: string }) {
   const [src, setSrc] = useState("");
   const [state, setState] = useState("");
   useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
@@ -95,7 +95,7 @@ function Clip({ id, version, form, name }: { id: string; version: number; form: 
     setState("Getting the clip…");
     const pieces: BlobPart[] = [];
     for (let offset = 0, size = 1; offset < size; ) {
-      const result = await call("clip", { id, version, form, offset });
+      const result = await call(ask, { ...data, offset });
       const piece = result.ok && result.data?.ok ? result.data.data : undefined;
       if (!piece?.bytes || !piece.size) return setState("The clip did not arrive. Try again.");
       const bytes = Uint8Array.from(atob(piece.bytes), (letter) => letter.charCodeAt(0));
@@ -108,10 +108,10 @@ function Clip({ id, version, form, name }: { id: string; version: number; form: 
     setSrc(URL.createObjectURL(new Blob(pieces, { type: "video/mp4" })));
   }
 
-  if (src) return <video className={styles.clip} src={src} controls autoPlay playsInline aria-label={`Test clip of ${name}`} />;
+  if (src) return <video className={styles.clip} src={src} controls autoPlay playsInline aria-label={label} />;
   return (
     <p className={ai.row}>
-      <Button small onClick={() => void load()} disabled={state.startsWith("Getting")}>Watch test clip</Button>
+      <Button small onClick={() => void load()} disabled={state.startsWith("Getting")}>{button}</Button>
       <span className={kit.note} role="status">{state}</span>
     </p>
   );
@@ -185,6 +185,107 @@ function line(version: CharacterVersion): string {
 function percentOf(version: CharacterVersion): number | null {
   const found = version.state === "designing" ? /^(\d{1,3})%/.exec(version.progress ?? "") : null;
   return found ? Math.min(Number(found[1]), 100) : null;
+}
+
+const TRIAL_SHOTS = ["The face", "The body", "The hard one: a full turn"];
+
+// "14 min to make · 5 s · 121 pictures · 7.6 GB of the card", from what the laptop measured. Only what it sent is said.
+function measured(clip: CharacterTrialClip | undefined): string {
+  if (!clip) return "";
+  const amount = (value: number | undefined) => (typeof value === "number" ? String(Math.round(value * 10) / 10) : "");
+  return [
+    amount(clip.minutes) ? `${amount(clip.minutes)} min to make` : "",
+    amount(clip.seconds) ? `${amount(clip.seconds)} s long` : "",
+    amount(clip.pictures) ? `${amount(clip.pictures)} pictures${amount(clip.picturesASecond) ? ` at ${amount(clip.picturesASecond)} a second` : ""}` : "",
+    amount(clip.peakMemoryGb) ? `${amount(clip.peakMemoryGb)} GB of the card` : "",
+  ].filter(Boolean).join(" · ");
+}
+
+// Three AI clips of the character from the owner's own images, made on the designer laptop, for the owner to judge.
+function Trial({ one, busy, act }: { one: VideoCharacter; busy: boolean; act: Act }) {
+  const [again, setAgain] = useState(false);
+  const trial = one.trial;
+  const forAi = (one.refs ?? []).filter((kind) => !one.refsNoAi?.includes(kind)).length;
+  const start = (label: string, primary = false) => (
+    <Button small look={primary ? "primary" : undefined} onClick={() => void act("trial", { id: one.id }).then(() => setAgain(false))} disabled={busy || !forAi}>{label}</Button>
+  );
+  const remove = (label: string) => <Button small look="quiet" onClick={() => void act("untrial", { id: one.id })} disabled={busy}>{label}</Button>;
+  if (!trial) {
+    return (
+      <div className={styles.more}>
+        <p className={kit.note}>Three short AI clips of {one.name}, drawn from the images ticked for AI video and made on your designer laptop with a free model. They show whether the face stays the same and how many minutes one clip takes. Nothing more of AI video is built until you like them.</p>
+        <p className={ai.row}>
+          {start("Make 3 AI trial clips", true)}
+          {forAi ? null : <span className={kit.note}>Add a reference image and tick it for AI video first.</span>}
+        </p>
+      </div>
+    );
+  }
+  if (trial.state === "waiting") {
+    return (
+      <div className={styles.more}>
+        <p className={ai.row}><Chip tone="warn" dot>Waiting for the designer laptop</Chip>{remove("Take back")}</p>
+        <p className={kit.note}>It starts when the designer laptop next looks for work. The laptop must be on, with its Claude Code following the designer guide.</p>
+      </div>
+    );
+  }
+  if (trial.state === "making") {
+    const found = /^(\d{1,3})%/.exec(trial.progress);
+    return (
+      <div className={styles.more}>
+        <p className={ai.row}><Chip>Making the clips</Chip>{remove("Take back")}</p>
+        <p className={kit.note} role="status">{trial.laptop || "A laptop"} is making them{trial.progress ? `: ${trial.progress}` : "."}</p>
+        {found ? <progress className={styles.bar} value={Math.min(Number(found[1]), 100)} max={100} aria-label={`AI trial of ${one.name}: ${found[1]}% done`} /> : null}
+      </div>
+    );
+  }
+  const result = trial.result ?? {};
+  const facts = [
+    ["Model", result.model], ["Made with", result.software], ["Graphics card", [result.card, result.memory].filter(Boolean).join(", ")], ["Laptop memory", result.ram], ["Clip size", result.size],
+    ["Install took", typeof result.installMinutes === "number" ? `${Math.round(result.installMinutes)} min` : ""], ["Space on disk", typeof result.diskGb === "number" ? `${Math.round(result.diskGb)} GB` : ""],
+    ["Fewer pictures", result.fewerPictures],
+  ].filter(([, value]) => value);
+  return (
+    <>
+      <p className={ai.row}>
+        {trial.state === "done" ? <Chip tone="pos">{trial.clips.length} of 3 clips ready</Chip> : <Chip tone="warn" dot>The trial did not work</Chip>}
+        <span className={kit.note}>{[trial.laptop ? `Made on ${trial.laptop}` : "", formatDay(trial.at.slice(0, 10))].filter(Boolean).join(" · ")}</span>
+      </p>
+      {trial.clips.length ? (
+        <div className={styles.formCols}>
+          {trial.clips.map((n) => {
+            const about = result.clips?.find((clip) => clip.n === n);
+            return (
+              <section key={`${n}-${trial.at}`} className={styles.formCol} aria-label={`Trial clip ${n}`}>
+                <div className={styles.formHead}><h4>Clip {n}: {TRIAL_SHOTS[n - 1] ?? ""}</h4></div>
+                {about?.shot ? <p className={kit.note}>{about.shot}</p> : null}
+                <Clip ask="trial-clip" data={{ id: one.id, n }} label={`AI trial clip ${n} of ${one.name}`} button={`Watch clip ${n}`} />
+                {measured(about) ? <p className={styles.said}><span>Measured</span>{measured(about)}</p> : null}
+                {about?.weak ? <p className={styles.said}><span>What the laptop saw wrong</span>{about.weak}</p> : null}
+              </section>
+            );
+          })}
+        </div>
+      ) : null}
+      {trial.note ? <p className={styles.said}><span>Note from the laptop</span>{trial.note}</p> : null}
+      {facts.length ? <div className={styles.facts}><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div> : null}
+      {trial.state === "done" ? <p className={kit.note}>You judge the clips: is it {one.name} all the way through, and is the time for one clip acceptable? The rest of AI video is built only if you say yes.</p> : null}
+      <p className={ai.row}>
+        {again ? (
+          <>
+            {start("Yes, make them again")}
+            <Button small look="quiet" onClick={() => setAgain(false)} disabled={busy}>Keep these</Button>
+            <span className={kit.note}>The clips here are deleted and three new ones are made.</span>
+          </>
+        ) : (
+          <>
+            <Button small onClick={() => setAgain(true)} disabled={busy || !forAi}>{trial.state === "done" ? "Make again" : "Try again"}</Button>
+            {remove("Remove the trial")}
+          </>
+        )}
+      </p>
+    </>
+  );
 }
 
 // Adding a form: filled in already, from the character's own images and words.
@@ -468,7 +569,7 @@ function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: Vide
                   {close.map(([kind, label]) => <Picture key={`${of.version}-${prefixOf(index)}${kind}`} id={one.id} version={of.version} kind={prefixOf(index) + kind} label={labelOf(label, of)} at={of.at} />)}
                 </div>
               ) : null}
-              {of?.files.includes(`${prefixOf(index)}clip`) ? <Clip key={`${of.version}-${prefixOf(index)}${of.at}`} id={one.id} version={of.version} form={index + 1} name={one.name} /> : null}
+              {of?.files.includes(`${prefixOf(index)}clip`) ? <Clip key={`${of.version}-${prefixOf(index)}${of.at}`} ask="clip" data={{ id: one.id, version: of.version, form: index + 1 }} label={`Test clip of ${one.name}`} /> : null}
               <VideoModel one={one} form={index + 1} call={call} onChange={onChange} />
               {form && index === forms.length && latest.state !== "designing" ? (
                 <p className={ai.row}><Button small look="quiet" onClick={() => void act("remove-form", { id: one.id }).then((done) => { if (done) setPicked(0); })} disabled={busy}>Remove this form</Button></p>
@@ -480,6 +581,8 @@ function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: Vide
           <button type="button" className={styles.addForm} onClick={() => setAdding(true)} disabled={busy}>+ Add a form<small>Made from the same face and details</small></button>
         ) : null}
       </div>
+      <h3 className={styles.sub}>AI video trial</h3>
+      <Trial key={one.id} one={one} busy={busy} act={act} />
       <h3 className={styles.sub}>Versions</h3>
       <ol className={styles.line}>
         {one.versions.map((version) => (

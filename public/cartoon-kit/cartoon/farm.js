@@ -15,6 +15,9 @@
 //   node --use-system-ca cartoon/farm.js design motions              the movement files the owner added, into studio/02_animation/mixamo
 //   node --use-system-ca cartoon/farm.js design list                 the approved characters and the channels that use each
 //   node --use-system-ca cartoon/farm.js design get <name>           fetches an approved character: its pictures and model
+//   node --use-system-ca cartoon/farm.js trial next [--wait]         a designer laptop: takes the next AI video trial, writes trial/<folder> (ai-trial.md)
+//   node --use-system-ca cartoon/farm.js trial progress <folder> <percent> <minutes left> "step"
+//   node --use-system-ca cartoon/farm.js trial send <folder>         sends clip-1.mp4 to clip-3.mp4, result.json and note.txt back
 // Only scene.html is sent; what it imports must already be in the kit on every laptop. A helper never runs sound.js.
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
@@ -323,7 +326,7 @@ async function designNext() {
 }
 
 function brief(folder) {
-  try { return JSON.parse(fs.readFileSync(path.join(folder, 'brief.json'), 'utf8')); } catch { throw new Error('no brief.json in ' + folder + '; run: farm.js design next'); }
+  try { return JSON.parse(fs.readFileSync(path.join(folder, 'brief.json'), 'utf8')); } catch { throw new Error('no brief.json in ' + folder + '; run: farm.js design next (or trial next)'); }
 }
 
 async function designSend(folder) {
@@ -413,6 +416,57 @@ async function designMotions() {
   say((motions || []).length + ' movement files in ' + folder);
 }
 
+// An AI video trial: three short clips of a character from the owner's reference images, for the owner to judge.
+const TRIAL_CLIP_MAX = 16 * 1024 * 1024;
+async function trialNext() {
+  let job;
+  for (let last = 0; ; ) {
+    if (Date.now() - last > 60000) { await must('health', health()); last = Date.now(); }
+    const reply = await call('design-trial-next');
+    if (!reply.ok) throw new Error(reply.note || reply.code);
+    job = reply.data;
+    if (job?.id) break;
+    if (!process.argv.includes('--wait')) return say(reply.note || 'no AI trial is waiting');
+    await wait(IDLE);
+  }
+  const folder = path.join(root, 'trial', slug(job.name, job.id));
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'brief.json'), JSON.stringify({ id: job.id, name: job.name, details: job.details }, null, 2));
+  for (const one of job.files || []) {
+    if (!EXTENSION[one.mime] || !/^ref[1-3]$/.test(one.kind)) continue;
+    await fetchFile(job.id, 0, one.kind, one.size, path.join(folder, one.kind + '.' + EXTENSION[one.mime]));
+  }
+  say('AI trial to make: ' + folder);
+  console.log(fs.readFileSync(path.join(folder, 'brief.json'), 'utf8'));
+}
+
+async function trialSend(folder) {
+  const { id } = brief(folder);
+  const clips = [1, 2, 3].map(n => [n, path.join(folder, 'clip-' + n + '.mp4')]).filter(one => fs.existsSync(one[1]));
+  const note = path.join(folder, 'note.txt'), words = fs.existsSync(note) ? fs.readFileSync(note, 'utf8').trim().slice(0, 1000) : '';
+  if (!clips.length && !words) throw new Error('nothing to send from ' + folder + ': no clip-1.mp4 to clip-3.mp4, and no note.txt that says why');
+  // Every clip is checked before the first one is sent.
+  for (const [, file] of clips) if (fs.statSync(file).size > TRIAL_CLIP_MAX) throw new Error(path.basename(file) + ' is larger than 16 MB; save it smaller (same pictures, more compression)');
+  for (const [n, file] of clips) {
+    const bytes = fs.readFileSync(file);
+    for (let offset = 0; offset < bytes.length; offset += CHUNK) await must('design-trial-chunk', { id, n, offset, bytes: bytes.subarray(offset, offset + CHUNK).toString('base64') });
+    say('sent ' + path.basename(file));
+  }
+  let result = {};
+  try { result = JSON.parse(fs.readFileSync(path.join(folder, 'result.json'), 'utf8')); } catch { say('no readable result.json: the clips go without the measured numbers'); }
+  await must('design-trial-done', { id, note: words, result });
+  say(clips.length ? 'sent back; the owner can watch the clips now' : 'sent back as failed, with the note');
+}
+
+async function trial() {
+  const rest = process.argv[4];
+  if (target === 'next') return trialNext();
+  const folder = path.resolve(rest || '');
+  if (rest && target === 'send') return trialSend(folder);
+  if (rest && target === 'progress') return void await must('design-trial-progress', { id: brief(folder).id, text: progressLine(5) });
+  throw new Error('usage: farm.js trial next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder>');
+}
+
 async function video() {
   if (target !== 'progress') throw new Error('usage: farm.js video progress <percent> <minutes left> "step" | video progress clear');
   await must('video-progress', { text: process.argv[4] === 'clear' ? '' : progressLine(4) });
@@ -439,5 +493,5 @@ async function design() {
   throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name> | motions | models <folder>');
 }
 
-const commands = { setup, render, design, video, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
-(commands[command] || (async () => { throw new Error('commands: setup, health, work, render, design, video'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });
+const commands = { setup, render, design, trial, video, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
+(commands[command] || (async () => { throw new Error('commands: setup, health, work, render, design, trial, video'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });

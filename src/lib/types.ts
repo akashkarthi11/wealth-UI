@@ -2647,7 +2647,13 @@ export interface CharacterVersion { version: number; state: string; changes: str
 // A form beside the normal one, such as "Power": when videos use it and what is different. Its files are f2-front, f3-model and so on.
 export interface CharacterForm { name: string; when: string; look: string }
 export type CharacterField = "kind" | "age" | "looks" | "clothes" | "colours" | "carries" | "role" | "power" | "famousFor" | "personality" | "line" | "family" | "speaks" | "voice" | "style" | "never";
-export interface VideoCharacter { id: string; name: string; details: Partial<Record<CharacterField, string>> & { forms?: CharacterForm[] }; versions: CharacterVersion[]; channels?: string[]; refs?: string[]; refsNoAi?: string[]; models?: { form: number; name: string; size: number; madeWith: string; credit: string; at: string }[] }
+export interface VideoCharacter { id: string; name: string; details: Partial<Record<CharacterField, string>> & { forms?: CharacterForm[] }; versions: CharacterVersion[]; channels?: string[]; refs?: string[]; refsNoAi?: string[]; models?: { form: number; name: string; size: number; madeWith: string; credit: string; at: string }[]; trial?: CharacterTrial | null }
+// Three AI clips of a character, made on a designer laptop from the owner's images. clips = the numbers that arrived; result = what the laptop measured.
+export interface CharacterTrialClip { n?: number; shot?: string; seconds?: number; pictures?: number; picturesASecond?: number; minutes?: number; peakMemoryGb?: number; weak?: string }
+export interface CharacterTrial {
+  state: string; progress: string; note: string; laptop: string; at: string; clips: number[];
+  result?: { model?: string; software?: string; card?: string; memory?: string; ram?: string; size?: string; installMinutes?: number; diskGb?: number; fewerPictures?: string; clips?: CharacterTrialClip[] };
+}
 export interface CharacterAnswer { ok: boolean; note?: string | null; data?: { characters?: VideoCharacter[]; laptops?: { id: string; render: boolean; design: boolean }[]; motions?: { id: string; name: string; size: number }[]; id?: string; mime?: string; bytes?: string; size?: number } }
 
 export interface RenderDone { title: string; part: number; parts: number; state: string; bytes: number; at: string }

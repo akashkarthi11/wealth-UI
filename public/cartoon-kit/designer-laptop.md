@@ -104,6 +104,10 @@ Do not send until every line passes; compare, and redo what fails.
 8. The same person in every picture.
 Say in `note.txt` which points still fall short.
 
+## AI video trial
+The owner can ask for three AI clips of a character from its reference images (the button "Make 3 AI trial clips" on the character's sheet).
+Before step 1 of Design, and each time you come back to it, run `node --use-system-ca cartoon/farm.js trial next`. If it writes a `trial/<folder>`, follow `ai-trial.md` first, then come back here. "No AI trial is waiting" means carry on.
+
 ## Design
 1. Download the kit again (`node --use-system-ca get.mjs` in `render-helper`), so this laptop has the newest tools. Then `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`). For a new version change what `changes` asks and keep the rest.
 2. Say how far you are, as "Show the owner how far you are" says.
