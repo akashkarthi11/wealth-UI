@@ -108,6 +108,9 @@ Say in `note.txt` which points still fall short.
 The owner can ask for three AI clips of a character from its reference images (the button "Make 3 AI trial clips" on the character's sheet).
 Before step 1 of Design, and each time you come back to it, run `node --use-system-ca cartoon/farm.js trial next`. If it writes a `trial/<folder>`, follow `ai-trial.md` first, then come back here. "No AI trial is waiting" means carry on.
 
+## AI video shots
+When the owner started an AI video in the app (Videos waiting > Shots > "Start the AI video"), this laptop makes its shots. Follow `ai-video.md`: the one-time workflow, then leave `node --use-system-ca cartoon/farm.js shots work` running in the background beside the Design work.
+
 ## Design
 1. Download the kit again (`node --use-system-ca get.mjs` in `render-helper`), so this laptop has the newest tools. Then `node --use-system-ca cartoon/farm.js design next --wait` (run it in the background). It writes `design/<folder>` with `brief.json`, the owner's images (`ref1.jpg` ...) and, for a new version, the version before (`previous-...`). For a new version change what `changes` asks and keep the rest.
 2. Say how far you are, as "Show the owner how far you are" says.

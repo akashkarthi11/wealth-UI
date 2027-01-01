@@ -18,9 +18,10 @@
 //   node --use-system-ca cartoon/farm.js trial next [--wait]         a designer laptop: takes the next AI video trial, writes trial/<folder> (ai-trial.md)
 //   node --use-system-ca cartoon/farm.js trial progress <folder> <percent> <minutes left> "step"
 //   node --use-system-ca cartoon/farm.js trial send <folder>         sends clip-1.mp4 to clip-3.mp4, result.json and note.txt back
+//   node --use-system-ca cartoon/farm.js shots work [--once]         an AI video: takes the shots one by one, makes each clip (ai-video.md) and sends it
 // Only scene.html is sent; what it imports must already be in the kit on every laptop. A helper never runs sound.js.
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
-const { spawn, execFileSync } = require('child_process');
+const { spawn, spawnSync, execFileSync } = require('child_process');
 
 const root = path.join(__dirname, '..'), renderer = path.join(__dirname, 'render.js');
 const home = process.env.FARM_HOME || path.join(os.homedir(), '.finance-videos'), keyFile = path.join(home, 'render-key.json');
@@ -467,6 +468,101 @@ async function trial() {
   throw new Error('usage: farm.js trial next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder>');
 }
 
+// The program that makes one shot's clip: the kit's own ComfyUI driver, or the command in ~/.finance-videos/ai-shot.json.
+function shotMaker() {
+  try {
+    const own = JSON.parse(fs.readFileSync(path.join(home, 'ai-shot.json'), 'utf8')).command;
+    if (Array.isArray(own) && own.length && own.every(one => typeof one === 'string')) return own;
+  } catch { /* no file: the kit's own driver */ }
+  return [process.execPath, path.join(__dirname, 'ai-shot.mjs')];
+}
+function ffmpegPath() {
+  const own = path.join(root, 'bin', 'ffmpeg.exe');
+  return process.env.FFMPEG || (fs.existsSync(own) ? own : null) || (() => { try { return require('../node_modules/@ffmpeg-installer/ffmpeg').path; } catch { return 'ffmpeg'; } })();
+}
+const SHOT_RATES = [2, 12, 24, 30, 60];
+
+// Makes one shot: the brief and the reference images go into shots/<job>/shot-<n>, the maker writes raw.mp4 there, and the clip is sent in the size, rate and length the app asked for.
+async function makeShot(job) {
+  const whole = x => Number.isInteger(x) && x > 0;
+  if (!/^[0-9a-f-]{36}$/i.test(job.jobId) || !whole(job.part) || !whole(job.seconds) || job.seconds > 10 || !SHOT_RATES.includes(job.fps) || !whole(job.width) || !whole(job.height) || job.width > 1920 || job.height > 1920)
+    throw new Error('the shot from the server is not one this program makes');
+  const folder = path.join(root, 'shots', job.jobId, 'shot-' + job.part);
+  fs.rmSync(folder, { recursive: true, force: true });
+  fs.mkdirSync(folder, { recursive: true });
+  const characters = [];
+  for (const [index, one] of (job.characters || []).entries()) {
+    const images = [];
+    for (const file of one.files || []) {
+      if (!EXTENSION[file.mime] || !/^ref[1-3]$/.test(file.kind)) continue;
+      const name = 'c' + (index + 1) + '-' + file.kind + '.' + EXTENSION[file.mime];
+      await fetchFile(one.id, 0, file.kind, file.size, path.join(folder, name));
+      images.push(name);
+    }
+    characters.push({ name: one.name, details: one.details, images });
+  }
+  fs.writeFileSync(path.join(folder, 'shot.json'), JSON.stringify({ title: job.title, shot: job.part, shots: job.parts, seconds: job.seconds, fps: job.fps, width: job.width, height: job.height,
+    action: job.action, say: job.say, form: job.form, characters }, null, 2));
+  say('shot ' + job.part + ' of ' + job.parts + ': ' + String(job.action).slice(0, 80));
+  const [program, ...args] = shotMaker(), about = { jobId: job.jobId, part: job.part };
+  let lost = false, cut = null, child, last = '';
+  const beat = async () => {
+    try {
+      let text = '';
+      try { text = fs.readFileSync(path.join(folder, 'progress.txt'), 'utf8').trim().slice(0, 200); } catch { /* the maker wrote none */ }
+      const reply = await call('shot-progress', { ...about, text: text || 'making the clip' });
+      if (!reply.ok) { lost = true; child.kill(); }
+    } catch (e) {
+      if (e.stop) { cut = e; lost = true; child.kill(); } else say('the server is not answering: ' + e.message);
+    }
+  };
+  const timer = setInterval(beat, +process.env.FARM_BEAT_MS || 60000);
+  let code;
+  try {
+    code = await new Promise(resolve => {
+      child = spawn(program, [...args, folder], { stdio: ['ignore', 'inherit', 'pipe'] });
+      child.stderr.on('data', data => { process.stderr.write(data); last = (last + data).slice(-600); });
+      child.on('error', e => { last = e.message; resolve(1); });
+      child.on('close', resolve);
+    });
+  } finally { clearInterval(timer); }
+  if (cut) throw cut;
+  if (lost) { say('this shot is no longer ours; stopped'); return; }
+  const raw = path.join(folder, 'raw.mp4'), clip = path.join(folder, 'clip.mp4');
+  let why = code ? 'The shot maker stopped: ' + (last.trim().split('\n').pop() || 'no reason given') : !fs.existsSync(raw) || !fs.statSync(raw).size ? 'The shot maker wrote no raw.mp4.' : '';
+  if (!why) {
+    // Every clip gets the same size, rate, length and coding, so the app can join them without making them again.
+    const made = spawnSync(ffmpegPath(), ['-y', '-loglevel', 'error', '-i', raw, '-vf', 'scale=' + job.width + ':' + job.height + ':force_original_aspect_ratio=increase,crop=' + job.width + ':' + job.height
+      + ',setsar=1,fps=' + job.fps + ',tpad=stop_mode=clone:stop_duration=' + job.seconds, '-t', String(job.seconds), '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+      '-profile:v', 'high', '-level', '4.0', '-video_track_timescale', '90000', '-movflags', '+faststart', clip], { encoding: 'utf8' });
+    if (made.status !== 0 || !fs.existsSync(clip) || !fs.statSync(clip).size) why = 'The clip could not be brought to size: ' + String(made.stderr || made.error?.message || '').trim().split('\n').pop();
+  }
+  if (why) {
+    say('shot ' + job.part + ' failed: ' + why);
+    await must('shot-fail', { ...about, note: why.slice(0, 300) });
+    return;
+  }
+  await sendFile('chunk', 'part-done', about, clip);
+  say('shot ' + job.part + ': sent');
+}
+
+async function shots() {
+  if (target !== 'work') throw new Error('usage: farm.js shots work [--once]');
+  const once = process.argv.includes('--once');
+  say('waiting for AI shots; stop with Ctrl+C');
+  for (let last = 0; ; ) {
+    if (Date.now() - last > 60000) { await must('health', health()); last = Date.now(); }
+    const reply = await call('shot-next');
+    if (!reply.ok) throw new Error(reply.note || reply.code);
+    if (reply.data?.part) {
+      await makeShot(reply.data);
+      last = 0;
+    } else if (once) return say(reply.note || 'no shot is waiting');
+    if (once) return;
+    if (!reply.data?.part) await wait(IDLE);
+  }
+}
+
 async function video() {
   if (target !== 'progress') throw new Error('usage: farm.js video progress <percent> <minutes left> "step" | video progress clear');
   await must('video-progress', { text: process.argv[4] === 'clear' ? '' : progressLine(4) });
@@ -493,5 +589,5 @@ async function design() {
   throw new Error('usage: farm.js design next [--wait] | progress <folder> <percent> <minutes left> "step" | send <folder> | list | get <name> | motions | models <folder>');
 }
 
-const commands = { setup, render, design, trial, video, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
-(commands[command] || (async () => { throw new Error('commands: setup, health, work, render, design, trial, video'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });
+const commands = { setup, render, design, trial, shots, video, work: () => work(process.argv.includes('--once')), health: async () => { const h = health(); say((await call('health', h)).note); console.log(h); } };
+(commands[command] || (async () => { throw new Error('commands: setup, health, work, render, design, trial, shots, video'); }))().catch(e => { console.error(e.message); process.exitCode = 1; });

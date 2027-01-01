@@ -12,25 +12,29 @@ import kit from "./Kit.module.css";
 import Panel from "./Panel";
 import ticks from "./VideoCharacters.module.css";
 import own from "./VideoMaking.module.css";
+import { Publish, Shots, type MakeUpload } from "./VideoShots";
 
 const REFRESH_MS = 20000;
 const MB = 1024 * 1024;
 
 export type MakeWay = "cartoon" | "ai_video" | "explainer";
-export type MakeState = "waiting" | "writing" | "late" | "starts" | "filming" | "device_off" | "sound" | "joining" | "join_failed" | "collecting" | "joined" | "uploading";
+export type MakeState = "waiting" | "writing" | "late" | "starts" | "filming" | "device_off" | "sound" | "joining" | "join_failed" | "collecting" | "joined" | "uploading" | "shot_failed";
 // cloud: an online graphics (Kaggle) account; starts: the app can start it when parts wait; card: the graphics card a laptop reported.
 export interface MakeDevice { id: string; name: string; online: boolean; cloud?: boolean; starts?: boolean; card?: string }
 // A character of the video's channel. on: it is in this video. built: it has a 3D model. aiRefs: reference images ticked for AI video.
 export interface MakePerson { id: string; name: string; on: boolean; inTitle: boolean; inStory: number; built: boolean; aiRefs: number }
 export interface MakeChannel { id: string; title: string; cartoon: boolean; aiVideo: boolean }
 interface MakeShare { laptop: string; state: string; parts: number }
-interface MakeJob { id: string; parts: number; sent: number; filming: number; shares: MakeShare[]; videoBytes: number; joinedAt: string | null; canWatch: boolean }
+// kind ai: each part is one shot of an AI video. failed: shots that failed three times. note: why the join failed, or why the video has no voice.
+interface MakeJob { id: string; parts: number; sent: number; filming: number; shares: MakeShare[]; videoBytes: number; joinedAt: string | null; canWatch: boolean; kind?: "cartoon" | "ai"; failed?: number; note?: string }
 export interface MakeVideo {
   id: string; channelId: string; channel: string; title: string; format: string; plannedOn: string | null; ways: MakeWay[]; makeAs: MakeWay; filmOn: string[]; devicesGone: number;
   deviceOff: boolean; filmAt: string | null; joinIn: "app" | "maker"; aiMark: boolean; aiMarkFixed: boolean; state: MakeState; job?: MakeJob;
   fps?: number; characters?: MakePerson[]; charactersBy?: "you" | "name";
   // The wanted total length in seconds; 0 = as long as the story needs.
   lengthSeconds?: number;
+  // An AI video's shots written so far and their seconds together; the upload as the app knows it.
+  shots?: number; shotSeconds?: number; voice?: boolean; upload?: MakeUpload;
 }
 interface MakeData { channels?: MakeChannel[]; devices?: MakeDevice[]; videos?: MakeVideo[]; watchMax?: number }
 interface MakeAnswer { ok: boolean; note?: string | null; data?: MakeData & { bytes?: string; size?: number } }
@@ -185,7 +189,7 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
             <select className={kit.input} name="fps" value={rate} disabled={busy} onChange={(event) => setFps(Number(event.target.value))}>
               {rates.map((one) => <option key={one} value={one}>{RATE_WORD[one] ?? one}{one === usual ? " (usual)" : ""}</option>)}
             </select>
-            <small>{ai ? "Kept for the AI video maker, which is not built yet." : rate === 2 ? "A quick draft to check the story. It films about 30 times faster and has no motion blur. Not for YouTube." : rate === 60 ? "The smoothest, and the slowest to film." : `Films about ${Math.round(60 / rate)} times faster than 60.`}{!ai && rate !== 60 ? " A laptop with an older kit films only at 60: get the kit again on it first." : ""}</small>
+            <small>{ai ? "The app asks the laptop for this many pictures in each second of a shot. 2 is a fast draft with coarse movement." : rate === 2 ? "A quick draft to check the story. It films about 30 times faster and has no motion blur. Not for YouTube." : rate === 60 ? "The smoothest, and the slowest to film." : `Films about ${Math.round(60 / rate)} times faster than 60.`}{!ai && rate !== 60 ? " A laptop with an older kit films only at 60: get the kit again on it first." : ""}</small>
           </label>
         ) : null}
         {longest > 0 ? (
@@ -294,6 +298,7 @@ const STATE: Record<MakeState, { word: string; tone?: ChipTone }> = {
   collecting: { word: "Filmed" },
   joined: { word: "Joined here", tone: "pos" },
   uploading: { word: "Uploading" },
+  shot_failed: { word: "A shot failed", tone: "neg" },
 };
 
 // The characters of a video for the one-line summary; empty when it has none.
@@ -315,6 +320,16 @@ function shareLine(job: MakeJob): string {
 function stateLine(video: MakeVideo, devices: MakeDevice[]): string {
   const job = video.job;
   const names = devices.filter((one) => video.filmOn.includes(one.id)).map((one) => one.name).join(", ");
+  if (job?.kind === "ai") {
+    switch (video.state) {
+      case "filming": return `${job.sent} of ${job.parts} shots are made. ${job.filming ? shareLine(job).replace(/filmed (\d+) parts?/g, "made $1").replace("Filming now", "Making now") : "No laptop is making a shot now: start the shot maker on a laptop (ai-video.md)."}`;
+      case "shot_failed": return `${job.failed} ${job.failed === 1 ? "shot" : "shots"} failed three times. Open Shots to see why and send ${job.failed === 1 ? "it" : "them"} out again.`;
+      case "joining": return "All clips are here. The app is joining them.";
+      case "join_failed": return job.note || "The app could not join the clips.";
+      case "joined": return `${job.parts} clips joined in the app${job.joinedAt ? ` at ${job.joinedAt.slice(11, 16)}` : ""}. ${Math.max(1, Math.round(job.videoBytes / MB))} MB. ${job.note || ""}`;
+      default: break;
+    }
+  }
   switch (video.state) {
     case "writing": return "The maker laptop has taken it and is writing it.";
     case "late": return `Filming was set for ${makeWhen(video.filmAt)}, but the maker laptop has not sent the scenes yet. Filming starts by itself when they arrive.`;
@@ -325,8 +340,8 @@ function stateLine(video: MakeVideo, devices: MakeDevice[]): string {
     case "joining": return "All parts are here. The app is joining them with the sound.";
     case "join_failed": return "The app could not join the parts. The maker laptop joins them instead.";
     case "collecting": return "All parts are filmed. The maker laptop collects and joins them.";
-    case "joined": return job ? `${partsOf(job.parts)} joined in the app${job.joinedAt ? ` at ${job.joinedAt.slice(11, 16)}` : ""}. ${Math.max(1, Math.round(job.videoBytes / MB))} MB. The maker laptop sends it to YouTube.` : "";
-    case "uploading": return "It is going to YouTube.";
+    case "joined": return job ? `${partsOf(job.parts)} joined in the app${job.joinedAt ? ` at ${job.joinedAt.slice(11, 16)}` : ""}. ${Math.max(1, Math.round(job.videoBytes / MB))} MB. Upload it from here, or let the maker laptop send it.` : "";
+    case "uploading": return video.upload?.note || "It is going to YouTube.";
     default: return video.filmAt ? `Nothing has started. Filming may start ${makeWhen(video.filmAt)}.` : "Nothing has started yet.";
   }
 }
@@ -396,7 +411,10 @@ function Watch({ video }: { video: MakeVideo }) {
 // Render laptops: every planned video that is not on YouTube yet, where it stands, and its devices, start time and joining.
 export function VideosWaiting({ making }: { making: Making }) {
   const [openId, setOpenId] = useState("");
+  const [panel, setPanel] = useState<"choices" | "shots" | "publish">("choices");
   const { view, missing, busy, note, run } = making;
+  const refresh = useCallback(() => void run("make-view", {}), [run]);
+  const open = (id: string, which: "choices" | "shots" | "publish") => { setPanel(which); setOpenId(id); };
   if (missing || !view) return null;
   const videos = view.videos ?? [];
   const devices = view.devices ?? [];
@@ -422,12 +440,16 @@ export function VideosWaiting({ making }: { making: Making }) {
             {video.state === "joined" ? <Watch video={video} /> : null}
             {openId === video.id ? (
               <div className={own.box}>
-                <MakeChoices video={video} devices={devices} busy={busy} note={note} onSave={(choice) => run("make-save", { ideaId: video.id, ...choice })} onClose={() => setOpenId("")} />
+                {panel === "shots" ? <Shots video={video} onChanged={refresh} onClose={() => setOpenId("")} />
+                  : panel === "publish" ? <Publish video={video} upload={video.upload} onChanged={refresh} onClose={() => setOpenId("")} />
+                  : <MakeChoices video={video} devices={devices} busy={busy} note={note} onSave={(choice) => run("make-save", { ideaId: video.id, ...choice })} onClose={() => setOpenId("")} />}
               </div>
             ) : (
               <p className={own.row}>
                 <span className={own.sum}>Film on: {makeDevices(video, devices)} · Start: {video.filmAt ? makeWhen(video.filmAt) : "when written"} · Join: {video.joinIn === "app" ? "in the app" : "on the maker laptop"}{video.fps ? ` · ${video.fps} pictures a second` : ""}{video.lengthSeconds ? ` · ${lengthText(video.lengthSeconds)} long` : ""}{video.aiMark ? " · AI mark" : ""}{castLine(video)}</span>
-                <Button onClick={() => setOpenId(video.id)} disabled={busy}>Change</Button>
+                {video.makeAs === "ai_video" ? <Button look={!job && video.state !== "uploading" ? "primary" : undefined} onClick={() => open(video.id, "shots")} disabled={busy}>{video.shots ? `Shots (${video.shots})` : "Shots"}</Button> : null}
+                {(video.state === "joined" && !["claimed", "checked"].includes(video.upload?.state ?? "")) || (video.state === "uploading" && video.upload?.by === "The app") ? <Button look={video.state === "joined" ? "primary" : undefined} onClick={() => open(video.id, "publish")} disabled={busy}>{video.state === "uploading" ? "Upload" : "Upload to YouTube"}</Button> : null}
+                <Button onClick={() => open(video.id, "choices")} disabled={busy}>Change</Button>
               </p>
             )}
           </div>
