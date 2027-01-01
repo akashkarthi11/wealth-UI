@@ -188,6 +188,8 @@ function percentOf(version: CharacterVersion): number | null {
 }
 
 const TRIAL_SHOTS = ["The face", "The body", "The hard one: a full turn"];
+// A Kaggle account's device name starts with this; its trial is one shot made by three models.
+const KAGGLE_NAME = "Kaggle · ";
 
 // "14 min to make · 5 s · 121 pictures · 7.6 GB of the card", from what the laptop measured. Only what it sent is said.
 function measured(clip: CharacterTrialClip | undefined): string {
@@ -201,31 +203,39 @@ function measured(clip: CharacterTrialClip | undefined): string {
   ].filter(Boolean).join(" · ");
 }
 
-// Three AI clips of the character from the owner's own images, made on the designer laptop, for the owner to judge.
-function Trial({ one, busy, act }: { one: VideoCharacter; busy: boolean; act: Act }) {
+// Three AI clips of the character from the owner's own images, for the owner to judge: made on the designer laptop, or on Kaggle with one clip a model.
+function Trial({ one, busy, act, onKaggle }: { one: VideoCharacter; busy: boolean; act: Act; onKaggle: (id: string, fresh: boolean) => Promise<void> }) {
   const [again, setAgain] = useState(false);
+  const [sending, setSending] = useState(false);
   const trial = one.trial;
   const forAi = (one.refs ?? []).filter((kind) => !one.refsNoAi?.includes(kind)).length;
   const start = (label: string, primary = false) => (
     <Button small look={primary ? "primary" : undefined} onClick={() => void act("trial", { id: one.id }).then(() => setAgain(false))} disabled={busy || !forAi}>{label}</Button>
   );
   const remove = (label: string) => <Button small look="quiet" onClick={() => void act("untrial", { id: one.id })} disabled={busy}>{label}</Button>;
+  // fresh: the trial is asked for first; else the waiting one is given to Kaggle.
+  const kaggle = (label: string, fresh: boolean) => (
+    <Button small onClick={() => { setSending(true); void onKaggle(one.id, fresh).finally(() => { setSending(false); setAgain(false); }); }} disabled={busy || sending || !forAi}>{sending ? "Asking Kaggle…" : label}</Button>
+  );
+  const onCloud = (trial?.laptop ?? "").startsWith(KAGGLE_NAME);
   if (!trial) {
     return (
       <div className={styles.more}>
         <p className={kit.note}>Three short AI clips of {one.name}, drawn from the images ticked for AI video and made on your designer laptop with a free model. They show whether the face stays the same and how many minutes one clip takes. Nothing more of AI video is built until you like them.</p>
         <p className={ai.row}>
           {start("Make 3 AI trial clips", true)}
+          {kaggle("Make them on Kaggle", true)}
           {forAi ? null : <span className={kit.note}>Add a reference image and tick it for AI video first.</span>}
         </p>
+        <p className={kit.note}>On Kaggle, one of your Kaggle accounts makes the same short shot three times, once with each free model: LTX-Video (fast), Wan 2.1 light and Wan 2.2 5B. The first ticked image goes to that Kaggle account for it.</p>
       </div>
     );
   }
   if (trial.state === "waiting") {
     return (
       <div className={styles.more}>
-        <p className={ai.row}><Chip tone="warn" dot>Waiting for the designer laptop</Chip>{remove("Take back")}</p>
-        <p className={kit.note}>It starts when the designer laptop next looks for work. The laptop must be on, with its Claude Code following the designer guide.</p>
+        <p className={ai.row}><Chip tone="warn" dot>Waiting for a device</Chip>{kaggle("Make them on Kaggle", false)}{remove("Take back")}</p>
+        <p className={kit.note}>It starts when the designer laptop next looks for work: the laptop must be on, with its Claude Code following the designer guide. Or give it to Kaggle: a Kaggle account from Render laptops starts and makes one clip with each of three free models.</p>
       </div>
     );
   }
@@ -241,7 +251,7 @@ function Trial({ one, busy, act }: { one: VideoCharacter; busy: boolean; act: Ac
   }
   const result = trial.result ?? {};
   const facts = [
-    ["Model", result.model], ["Made with", result.software], ["Graphics card", [result.card, result.memory].filter(Boolean).join(", ")], ["Laptop memory", result.ram], ["Clip size", result.size],
+    ["Model", result.model], ["Made with", result.software], ["Graphics card", [result.card, result.memory].filter(Boolean).join(", ")], [onCloud ? "Kaggle memory" : "Laptop memory", result.ram], ["Clip size", result.size],
     ["Install took", typeof result.installMinutes === "number" ? `${Math.round(result.installMinutes)} min` : ""], ["Space on disk", typeof result.diskGb === "number" ? `${Math.round(result.diskGb)} GB` : ""],
     ["Fewer pictures", result.fewerPictures],
   ].filter(([, value]) => value);
@@ -257,23 +267,24 @@ function Trial({ one, busy, act }: { one: VideoCharacter; busy: boolean; act: Ac
             const about = result.clips?.find((clip) => clip.n === n);
             return (
               <section key={`${n}-${trial.at}`} className={styles.formCol} aria-label={`Trial clip ${n}`}>
-                <div className={styles.formHead}><h4>Clip {n}: {TRIAL_SHOTS[n - 1] ?? ""}</h4></div>
+                <div className={styles.formHead}><h4>{onCloud ? `Clip ${n}` : `Clip ${n}: ${TRIAL_SHOTS[n - 1] ?? ""}`}</h4></div>
                 {about?.shot ? <p className={kit.note}>{about.shot}</p> : null}
                 <Clip ask="trial-clip" data={{ id: one.id, n }} label={`AI trial clip ${n} of ${one.name}`} button={`Watch clip ${n}`} />
                 {measured(about) ? <p className={styles.said}><span>Measured</span>{measured(about)}</p> : null}
-                {about?.weak ? <p className={styles.said}><span>What the laptop saw wrong</span>{about.weak}</p> : null}
+                {about?.weak ? <p className={styles.said}><span>{onCloud ? "About this clip" : "What the laptop saw wrong"}</span>{about.weak}</p> : null}
               </section>
             );
           })}
         </div>
       ) : null}
-      {trial.note ? <p className={styles.said}><span>Note from the laptop</span>{trial.note}</p> : null}
+      {trial.note ? <p className={styles.said}><span>{onCloud ? "Note from Kaggle" : "Note from the laptop"}</span>{trial.note}</p> : null}
       {facts.length ? <div className={styles.facts}><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div> : null}
       {trial.state === "done" ? <p className={kit.note}>You judge the clips: is it {one.name} all the way through, and is the time for one clip acceptable? The rest of AI video is built only if you say yes.</p> : null}
       <p className={ai.row}>
         {again ? (
           <>
             {start("Yes, make them again")}
+            {kaggle("Yes, on Kaggle", true)}
             <Button small look="quiet" onClick={() => setAgain(false)} disabled={busy}>Keep these</Button>
             <span className={kit.note}>The clips here are deleted and three new ones are made.</span>
           </>
@@ -431,6 +442,13 @@ function EditCharacter({ one, latest, onDone, onClose }: { one: VideoCharacter; 
 
 // One character as a full sheet: whole-body pictures, the facts, every form side by side, then its versions.
 function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: Act; onChange: () => Promise<void>; say: (note: string) => void }) {
+  // Gives the AI trial to Kaggle: asks for the trial first when there is none, then starts a Kaggle account for it.
+  const onKaggle = async (id: string, fresh: boolean) => {
+    if (fresh && !(await act("trial", { id }))) return;
+    const result = await apiPost<{ ok: boolean; note?: string | null }>(ENDPOINTS.videoIdeas.renderCloud, { call: "trial", data: {} });
+    say((result.ok ? result.data?.note : result.error) || "Kaggle could not be asked. Try again.");
+    await onChange();
+  };
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete" | "edit">("");
   const [picked, setPicked] = useState(0);
@@ -582,7 +600,7 @@ function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: Vide
         ) : null}
       </div>
       <h3 className={styles.sub}>AI video trial</h3>
-      <Trial key={one.id} one={one} busy={busy} act={act} />
+      <Trial key={one.id} one={one} busy={busy} act={act} onKaggle={onKaggle} />
       <h3 className={styles.sub}>Versions</h3>
       <ol className={styles.line}>
         {one.versions.map((version) => (
