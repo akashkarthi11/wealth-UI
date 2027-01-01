@@ -18,20 +18,44 @@ const MB = 1024 * 1024;
 
 export type MakeWay = "cartoon" | "ai_video" | "explainer";
 export type MakeState = "waiting" | "writing" | "late" | "starts" | "filming" | "device_off" | "sound" | "joining" | "join_failed" | "collecting" | "joined" | "uploading";
-export interface MakeDevice { id: string; name: string; online: boolean }
+// cloud: an online graphics (Kaggle) account; starts: the app can start it when parts wait; card: the graphics card a laptop reported.
+export interface MakeDevice { id: string; name: string; online: boolean; cloud?: boolean; starts?: boolean; card?: string }
+// A character of the video's channel. on: it is in this video. built: it has a 3D model. aiRefs: reference images ticked for AI video.
+export interface MakePerson { id: string; name: string; on: boolean; inTitle: boolean; inStory: number; built: boolean; aiRefs: number }
 export interface MakeChannel { id: string; title: string; cartoon: boolean; aiVideo: boolean }
 interface MakeShare { laptop: string; state: string; parts: number }
 interface MakeJob { id: string; parts: number; sent: number; filming: number; shares: MakeShare[]; videoBytes: number; joinedAt: string | null; canWatch: boolean }
 export interface MakeVideo {
   id: string; channelId: string; channel: string; title: string; format: string; plannedOn: string | null; ways: MakeWay[]; makeAs: MakeWay; filmOn: string[]; devicesGone: number;
   deviceOff: boolean; filmAt: string | null; joinIn: "app" | "maker"; aiMark: boolean; aiMarkFixed: boolean; state: MakeState; job?: MakeJob;
+  fps?: number; characters?: MakePerson[]; charactersBy?: "you" | "name";
 }
 interface MakeData { channels?: MakeChannel[]; devices?: MakeDevice[]; videos?: MakeVideo[]; watchMax?: number }
 interface MakeAnswer { ok: boolean; note?: string | null; data?: MakeData & { bytes?: string; size?: number } }
-export interface MakeChoice { makeAs: string; filmOn: string[]; filmAt: string; joinIn: "app" | "maker"; aiMark: boolean }
+// fps 0 = the usual rate. characters and charactersByName are sent only when the owner changed them.
+export interface MakeChoice { makeAs: string; filmOn: string[]; filmAt: string; joinIn: "app" | "maker"; aiMark: boolean; fps?: number; characters?: string[]; charactersByName?: boolean }
 
 export const WAY_TEXT: Record<MakeWay, string> = { cartoon: "Cartoon", ai_video: "AI video", explainer: "Explainer" };
 const FORMAT_TEXT: Record<string, string> = { long: "Long", short: "Short" };
+// Pictures a second each way of making allows, and its usual one. The server refuses any other.
+const RATES: Partial<Record<MakeWay, number[]>> = { cartoon: [2, 12, 24, 30, 60], ai_video: [24, 30, 60] };
+const RATE_USUAL: Partial<Record<MakeWay, number>> = { cartoon: 60, ai_video: 24 };
+const RATE_WORD: Record<number, string> = { 2: "2 · quick draft", 12: "12", 24: "24 · film look", 30: "30", 60: "60 · smoothest" };
+
+// Where a character's name stands: "in the title, 3 times in the story", or "not named".
+function named(person: MakePerson): string {
+  const story = person.inStory > 0 ? `${person.inStory} ${person.inStory === 1 ? "time" : "times"} in the story` : "";
+  return [person.inTitle ? "in the title" : "", story].filter(Boolean).join(", ") || "not named";
+}
+
+// Why a device cannot film this minute, in brackets; empty when it is on.
+function deviceNote(device: MakeDevice): string {
+  if (device.online) return "";
+  if (!device.cloud) return " (off now)";
+  return device.starts ? " (starts when needed)" : " (cannot start now)";
+}
+
+const list = (names: string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "");
 
 // "Mon, 4 Jan, 22:00" from an India time written as 2027-01-04T22:00.
 export const makeWhen = (at: string | null): string => (at ? `${formatDay(at.slice(0, 10))}, ${at.slice(11, 16)}` : "");
@@ -93,11 +117,33 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
   const [filmAt, setFilmAt] = useState(video.filmAt ?? "");
   const [joinIn, setJoinIn] = useState(video.joinIn);
   const [aiMark, setAiMark] = useState(video.aiMark);
+  const people = video.characters ?? [];
+  const ticked = people.filter((one) => one.on).map((one) => one.id);
+  const [cast, setCast] = useState<string[]>(ticked);
+  const [byName, setByName] = useState(video.charactersBy !== "you");
+  const [fps, setFps] = useState(video.fps ?? 0);
   const ai = makeAs === "ai_video";
+  // An older server sends no rate: the choice is hidden then.
+  const rates = video.fps === undefined ? [] : RATES[makeAs] ?? [];
+  const usual = RATE_USUAL[makeAs] ?? 0;
+  const rate = rates.includes(fps) ? fps : usual;
   const mark = ai || aiMark;
   const start = timed ? filmAt : "";
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
-  const changed = makeAs !== video.makeAs || !same(filmOn, video.filmOn) || start !== (video.filmAt ?? "") || joinIn !== video.joinIn || mark !== video.aiMark || video.devicesGone > 0;
+  const castChanged = byName !== (video.charactersBy !== "you") || (!byName && !same(cast, ticked));
+  const changed = makeAs !== video.makeAs || !same(filmOn, video.filmOn) || start !== (video.filmAt ?? "") || joinIn !== video.joinIn || mark !== video.aiMark || video.devicesGone > 0
+    || (rates.length > 0 && rate !== video.fps) || castChanged;
+  const lacking = people.filter((one) => cast.includes(one.id) && (ai ? one.aiRefs === 0 : !one.built)).map((one) => one.name);
+  const weak = ai ? devices.filter((one) => filmOn.includes(one.id) && !one.cloud && one.card !== undefined && !/nvidia/i.test(one.card)).map((one) => one.name) : [];
+  const clouds = devices.some((one) => one.cloud && filmOn.includes(one.id));
+
+  function save() {
+    const choice: MakeChoice = { makeAs: video.ways.length > 1 ? makeAs : "", filmOn, filmAt: start, joinIn, aiMark: mark };
+    if (rates.length > 0) choice.fps = rate === usual ? 0 : rate;
+    if (castChanged && byName) choice.charactersByName = true;
+    else if (castChanged) choice.characters = cast;
+    void onSave(choice).then((ok) => { if (ok && onClose) onClose(); });
+  }
   const id = `make-${video.id}`;
 
   return (
@@ -112,6 +158,15 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
           ) : <b>{WAY_TEXT[video.makeAs]}</b>}
           <small>{video.ways.length > 1 ? "This channel makes both." : video.ways.length === 1 ? "The only way this channel has on." : "The channel has Cartoon and AI video off."}</small>
         </label>
+        {rates.length > 0 ? (
+          <label className={own.f}>
+            <span className={kit.label}>Pictures a second</span>
+            <select className={kit.input} name="fps" value={rate} disabled={busy} onChange={(event) => setFps(Number(event.target.value))}>
+              {rates.map((one) => <option key={one} value={one}>{RATE_WORD[one] ?? one}{one === usual ? " (usual)" : ""}</option>)}
+            </select>
+            <small>{ai ? "Kept for the AI video maker, which is not built yet." : rate === 2 ? "A quick draft to check the story. It films about 30 times faster and has no motion blur. Not for YouTube." : rate === 60 ? "The smoothest, and the slowest to film." : `Films about ${Math.round(60 / rate)} times faster than 60.`}{!ai && rate !== 60 ? " A laptop with an older kit films only at 60: get the kit again on it first." : ""}</small>
+          </label>
+        ) : null}
         <div className={own.f}>
           <label className={kit.label} htmlFor={`${id}-start`}>Start filming</label>
           <select className={kit.input} id={`${id}-start`} name="start" value={timed ? "timed" : "now"} disabled={busy} onChange={(event) => setTimed(event.target.value === "timed")}>
@@ -130,17 +185,42 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
           <small>{joinIn === "app" ? "The app joins the parts with the sound and shows the video on Render laptops." : "The maker laptop collects the parts and joins them, as before."}</small>
         </label>
       </div>
+      {video.characters && video.makeAs !== "explainer" ? (
+        <div className={own.f} role="group" aria-label="Characters">
+          <span className={kit.label}>Characters</span>
+          {people.length > 0 ? (
+            <span className={own.picks}>
+              {people.map((person) => (
+                <label key={person.id} className={ticks.tick}>
+                  <input type="checkbox" name="character" value={person.id} checked={cast.includes(person.id)} disabled={busy} onChange={(event) => { setByName(false); setCast((now) => (event.target.checked ? [...now, person.id] : now.filter((one) => one !== person.id))); }} />
+                  <span>{person.name} <small>{named(person)}</small></span>
+                </label>
+              ))}
+            </span>
+          ) : null}
+          <small>
+            {people.length === 0 ? "No character is used on this channel yet. On Characters, tick this channel under Used on." : byName ? "Found by name in the title and the story. Tick or untick to set them yourself." : "Set by you. A name added to the story later does not change them."}
+            {lacking.length > 0 ? (ai ? ` ${list(lacking)} ${lacking.length > 1 ? "have" : "has"} no reference image ticked for AI video. Add or tick one on Characters.` : ` ${list(lacking)} ${lacking.length > 1 ? "have" : "has"} no 3D model yet. A cartoon can use ${lacking.length > 1 ? "them" : "it"} after the model is built on Characters.`) : ""}
+          </small>
+          {byName || people.length === 0 ? null : <p className={own.row}><Button small disabled={busy} onClick={() => { setByName(true); setCast(people.filter((one) => one.inTitle || one.inStory > 0).map((one) => one.id)); }}>Find by name again</Button></p>}
+        </div>
+      ) : null}
       <div className={own.f} role="group" aria-label="Film on">
         <span className={kit.label}>Film on</span>
         <span className={own.picks}>
           <label className={ticks.tick}><input type="checkbox" name="any" checked={filmOn.length === 0} disabled={busy} onChange={() => setFilmOn([])} /> Any free device</label>
           {devices.map((device) => (
             <label key={device.id} className={ticks.tick}>
-              <input type="checkbox" name="device" value={device.id} checked={filmOn.includes(device.id)} disabled={busy} onChange={(event) => setFilmOn((now) => (event.target.checked ? [...now, device.id] : now.filter((one) => one !== device.id)))} /> {device.name}{device.online ? "" : " (off now)"}
+              <input type="checkbox" name="device" value={device.id} checked={filmOn.includes(device.id)} disabled={busy} onChange={(event) => setFilmOn((now) => (event.target.checked ? [...now, device.id] : now.filter((one) => one !== device.id)))} /> {device.name}{deviceNote(device)}
             </label>
           ))}
         </span>
-        <small>{devices.length === 0 ? "You have no render laptop yet. Add one on Render laptops." : "Tick one, two or more. Each films different parts of the video."}{video.devicesGone > 0 ? " A device ticked before was cut or removed: save again to drop it." : ""}</small>
+        <small>
+          {devices.length === 0 ? "You have no render laptop or Kaggle account yet. Add one on Render laptops." : "Tick one, two or more. Each films different parts of the video."}
+          {clouds ? " The app starts a ticked Kaggle account when a part has waited five minutes, and the account stops by itself." : ""}
+          {weak.length > 0 ? ` An AI video needs an NVIDIA graphics card, and ${list(weak)} ${weak.length > 1 ? "do" : "does"} not report one.` : ""}
+          {video.devicesGone > 0 ? " A device ticked before was cut or removed: save again to drop it." : ""}
+        </small>
       </div>
       <div className={own.f}>
         <span className={kit.label}>AI mark on YouTube</span>
@@ -152,7 +232,7 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
         <small>{ai ? "Always on for an AI video: YouTube is told it is AI-made." : "YouTube needs it only when AI-made content looks real. A cartoon does not need it."}</small>
       </div>
       <p className={own.row}>
-        <Button look="primary" disabled={busy || !changed || (timed && filmAt.length !== 16)} onClick={() => void onSave({ makeAs: video.ways.length > 1 ? makeAs : "", filmOn, filmAt: start, joinIn, aiMark: mark }).then((ok) => { if (ok && onClose) onClose(); })}>{busy ? "Saving…" : "Save choices"}</Button>
+        <Button look="primary" disabled={busy || !changed || (timed && filmAt.length !== 16)} onClick={save}>{busy ? "Saving…" : "Save choices"}</Button>
         {onClose ? <Button onClick={onClose} disabled={busy}>Cancel</Button> : null}
         <span className={kit.note} role="status">{note}</span>
       </p>
@@ -174,6 +254,12 @@ const STATE: Record<MakeState, { word: string; tone?: ChipTone }> = {
   joined: { word: "Joined here", tone: "pos" },
   uploading: { word: "Uploading" },
 };
+
+// The characters of a video for the one-line summary; empty when it has none.
+function castLine(video: MakeVideo): string {
+  const names = (video.characters ?? []).filter((one) => one.on).map((one) => one.name);
+  return names.length > 0 ? ` · Characters: ${names.join(", ")}` : "";
+}
 
 const partsOf = (count: number): string => `${count} ${count === 1 ? "part" : "parts"}`;
 
@@ -299,7 +385,7 @@ export function VideosWaiting({ making }: { making: Making }) {
               </div>
             ) : (
               <p className={own.row}>
-                <span className={own.sum}>Film on: {makeDevices(video, devices)} · Start: {video.filmAt ? makeWhen(video.filmAt) : "when written"} · Join: {video.joinIn === "app" ? "in the app" : "on the maker laptop"}{video.aiMark ? " · AI mark" : ""}</span>
+                <span className={own.sum}>Film on: {makeDevices(video, devices)} · Start: {video.filmAt ? makeWhen(video.filmAt) : "when written"} · Join: {video.joinIn === "app" ? "in the app" : "on the maker laptop"}{video.fps ? ` · ${video.fps} pictures a second` : ""}{video.aiMark ? " · AI mark" : ""}{castLine(video)}</span>
                 <Button onClick={() => setOpenId(video.id)} disabled={busy}>Change</Button>
               </p>
             )}

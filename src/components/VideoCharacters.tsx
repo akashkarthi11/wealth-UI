@@ -411,6 +411,20 @@ function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: Vide
                 </dd>
               </div>
             ) : null}
+            {one.refsNoAi && one.refs?.length ? (
+              <div>
+                <dt>For AI video</dt>
+                <dd className={styles.ticks} role="group" aria-label={`Images of ${one.name} used for AI video`}>
+                  {one.refs.map((kind) => (
+                    <label key={kind} className={styles.tick}>
+                      <input type="checkbox" checked={!one.refsNoAi?.includes(kind)} disabled={busy} onChange={(event) => void act("ref-ai", { id: one.id, n: Number(kind.slice(3)), on: event.target.checked })} />
+                      <span className={styles.mini}><Kept id={one.id} n={Number(kind.slice(3))} /></span> Image {kind.slice(3)}
+                    </label>
+                  ))}
+                  <span className={kit.note}>An AI video draws {one.name} from the ticked images, not from the 3D model.</span>
+                </dd>
+              </div>
+            ) : null}
           </dl>
           {latest.changes ? <p className={styles.said}><span>You asked</span>{latest.changes}</p> : null}
           {latest.note ? <p className={styles.said}><span>Note from the laptop</span>{latest.note}</p> : null}

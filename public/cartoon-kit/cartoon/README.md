@@ -21,7 +21,7 @@ For a channel with **Cartoon** switched on in the Wealth app (Video ideas > chan
 2. The page sets `window.seek(seconds)` (draws one moment from the time alone), `window.seconds` and `window.ready`.
 3. Sound: put the finished voice and music in `audio.wav`, or write `sound.js` (see `example/sound.js`).
 4. Stills first: `node cartoon/render.js <folder> 1,4,9`. Look at every still.
-5. Film: `node cartoon/render.js <folder>`. The film is `<folder>/out/video.mp4`, 1920x1080, 60 pictures a second.
+5. Film: `node cartoon/render.js <folder>`. The film is `<folder>/out/video.mp4`, 1920x1080, 60 pictures a second. Add `--fps 24` for another rate: 2 (a quick draft without motion blur), 12, 24, 30 or 60.
 
 `render.js` refuses a scene that leaves out an effect. Do not edit it to get a video through.
 

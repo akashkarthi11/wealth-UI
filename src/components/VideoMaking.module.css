@@ -1,7 +1,7 @@
 /* How and where a planned video is made: the choices of one video and the list of videos waiting. */
 .set {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px 16px;
   margin: 0 0 12px;
 }

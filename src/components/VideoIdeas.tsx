@@ -232,7 +232,7 @@ function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan, makin
           {making && idea.status === "approved" ? (
             <div className={styles.proof}>
               <h3>How and where it is made</h3>
-              <MakeChoices key={JSON.stringify([making.makeAs, making.filmOn, making.filmAt, making.joinIn, making.aiMark, making.devicesGone])} video={making} devices={devices} busy={makeBusy} note={makeNote} onSave={(choice) => onMake(idea.id, choice)} />
+              <MakeChoices key={JSON.stringify([making.makeAs, making.filmOn, making.filmAt, making.joinIn, making.aiMark, making.devicesGone, making.fps, making.charactersBy, making.characters])} video={making} devices={devices} busy={makeBusy} note={makeNote} onSave={(choice) => onMake(idea.id, choice)} />
             </div>
           ) : null}
           {idea.angle ? <p className={styles.angle}>{idea.angle}</p> : null}

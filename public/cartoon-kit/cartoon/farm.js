@@ -3,9 +3,10 @@
 //   node --use-system-ca cartoon/farm.js health            tells the app this laptop is ready
 //   node --use-system-ca cartoon/farm.js work [--once]     a helper: waits for parts and renders them
 //   node --use-system-ca cartoon/farm.js work --until-idle 10               stops by itself after 10 minutes with no part (online graphics)
-//   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4] [--idea <id>]
+//   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4] [--fps 24] [--idea <id>]
 //                                                          the main laptop: starts a video, helps, collects, joins
-//                                                          --idea ties it to the planned video: its ticked laptops, start time and joining are followed
+//                                                          --idea ties it to the planned video: its ticked laptops, start time, joining and pictures a second are followed
+//                                                          --fps (2, 12, 24, 30 or 60) sets the pictures a second itself; without it and without --idea it is 60
 //   node --use-system-ca cartoon/farm.js design next [--wait]        a designer laptop: takes the next character, writes design/<folder>
 //   node --use-system-ca cartoon/farm.js design progress <folder> <percent> <minutes left> "step"
 //   node --use-system-ca cartoon/farm.js design send <folder>        sends the pictures, model.glb and note.txt back
@@ -30,6 +31,8 @@ const say = text => console.log(new Date().toLocaleTimeString('en-IN', { hour12:
 const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const partFile = (folder, part) => path.join(folder, 'out', `part-${part - 1}-video.mp4`);
 const IDLE = +process.env.FARM_IDLE_MS || 20000;
+// Pictures a second this program films; anything else from the server is filmed at 60.
+const RATES = [2, 12, 24, 30, 60], rateOf = fps => RATES.includes(fps) ? fps : 60;
 
 function saved() {
   try { return JSON.parse(fs.readFileSync(keyFile, 'utf8')); } catch { throw new Error('This laptop is not set up. Run: farm.js setup <site>, with the key in RENDER_KEY.'); }
@@ -107,7 +110,7 @@ async function renderPart(job) {
   const [top, name] = job.title.split('/'), folder = path.join(root, top, '_farm-' + name);
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'scene.html'), job.scene);
-  say(`part ${job.part} of ${job.parts}: rendering ${job.title} at ${job.width} wide`);
+  say(`part ${job.part} of ${job.parts}: rendering ${job.title} at ${job.width} wide, ${rateOf(job.fps)} pictures a second`);
   const file = partFile(folder, job.part);
   fs.rmSync(file, { force: true });
   let lost = false, cut = null, child, timer;
@@ -120,7 +123,7 @@ async function renderPart(job) {
     }
   };
   try {
-    await run([folder, '--part', `${job.part}/${job.parts}`, '--blur', String(Math.trunc(job.blur)), '--no-sound'], { RENDER_W: String(Math.trunc(job.width)), RENDER_LOCKED: '1', RENDER_PARTS: '', RENDER_SECONDS: '', RENDER_OUT: '' },
+    await run([folder, '--part', `${job.part}/${job.parts}`, '--blur', String(Math.trunc(job.blur)), '--fps', String(rateOf(job.fps)), '--no-sound'], { RENDER_W: String(Math.trunc(job.width)), RENDER_LOCKED: '1', RENDER_PARTS: '', RENDER_SECONDS: '', RENDER_OUT: '' },
       started => { child = started; timer = setInterval(beat, +process.env.FARM_BEAT_MS || 60000); });
   } catch (e) {
     if (!lost) throw e;
@@ -147,7 +150,7 @@ async function work(once) {
   say(idleMax ? `waiting for work; stops after ${idleMax / 60000} minutes with none` : 'waiting for work; stop with Ctrl+C');
   for (let last = 0, quiet = Date.now(); ; ) {
     if (Date.now() - last > 60000) { await must('health', health()); last = Date.now(); }
-    const job = await must('claim');
+    const job = await must('claim', { rates: true });
     if (job.part) {
       await renderPart(job);
       if (once) return;
@@ -190,16 +193,19 @@ async function render() {
   const folder = path.resolve(target || ''), name = path.relative(root, folder).split(path.sep).join('/');
   const scene = path.join(folder, 'scene.html');
   if (!target || !FOLDER.test(name) || !fs.existsSync(scene)) throw new Error('usage: farm.js render <folder like realistic/drive> [--idea <id of the planned video>]');
-  const parts = flag('parts', 4), width = process.argv.includes('--4k') ? 3840 : 1920, blur = flag('blur', 4), started = Date.now(), ideaId = word('idea');
+  const parts = flag('parts', 4), width = process.argv.includes('--4k') ? 3840 : 1920, blur = flag('blur', 4), fps = flag('fps', 0), started = Date.now(), ideaId = word('idea');
+  if (fps && !RATES.includes(fps)) throw new Error('--fps can be ' + RATES.join(', '));
   if (ideaId && !/^[0-9a-f-]{36}$/i.test(ideaId)) throw new Error('--idea takes the id of the planned video, as the ideas call gives it');
   await must('health', health());
-  const { jobId, joinIn } = await must('job-start', { title: name, scene: fs.readFileSync(scene, 'utf8'), parts, width, blur, ...(ideaId ? { ideaId } : {}) });
+  const { jobId, joinIn, fps: rate } = await must('job-start', { title: name, scene: fs.readFileSync(scene, 'utf8'), parts, width, blur, ...(fps ? { fps } : {}), ...(ideaId ? { ideaId } : {}) });
+  // An app that does not know the rate yet would film at 60 without saying so.
+  if (fps && rate !== fps) { await must('job-done').catch(() => {}); throw new Error('the app did not take --fps; it films at 60 only until it is updated'); }
   const out = path.join(folder, 'out'), mine = new Map();
   fs.mkdirSync(out, { recursive: true });
   // Both steps are safe to repeat: the parts are deleted only after a good join.
   const again = (args, env) => run(args, env).catch(e => { say(`${args[1]} failed (${e.message}); trying once more`); return run(args, env); });
   let inApp = joinIn === 'app', soundMade = false;
-  say(`video started: ${parts} parts. ${ideaId ? 'The laptops ticked for it take parts from its start time.' : 'Helpers running "farm.js work" take parts by themselves.'}`);
+  say(`video started: ${parts} parts, ${rateOf(rate)} pictures a second. ${ideaId ? 'The laptops ticked for it take parts from its start time.' : 'Helpers running "farm.js work" take parts by themselves.'}`);
   if (inApp) {
     // The app joins the parts, so it needs the sound before the last part arrives.
     await again([folder, '--sound'], { RENDER_W: '' });
@@ -210,7 +216,7 @@ async function render() {
   }
   let job;
   for (;;) {
-    const next = await must('claim');
+    const next = await must('claim', { rates: true });
     if (next.part) {
       const made = await renderPart(next);
       if (made) { fs.copyFileSync(made, partFile(folder, next.part)); mine.set(next.part, sha256(made)); }

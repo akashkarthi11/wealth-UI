@@ -6,6 +6,7 @@
 // Two computers: each films one half, the second file is copied into the first one's out folder, then they are joined:
 //   node cartoon/render.js <folder> --part 1/2 --4k --blur 4      (the other computer: --part 2/2)
 //   node cartoon/render.js <folder> --join 2
+// --fps 24 films 24 pictures a second; it can be 2 (a quick draft, no motion blur), 12, 24, 30 or 60 (the usual).
 // --sound writes out/sfx.wav only; --no-sound never runs sound.js. RENDER_LOCKED=1 (a scene sent by farm.js) keeps Chrome off the internet.
 // RENDER_CHROME_FLAGS adds Chrome flags (space between them), for a computer whose graphics card Chrome does not find by itself.
 // The folder holds scene.html, which sets window.seek(seconds), window.seconds and window.ready.
@@ -29,7 +30,10 @@ if (flag('part')) { const [i, n] = flag('part').split('/').map(Number); if (!(i 
 const JOIN = +flag('join') || 0;
 const SOUND_ONLY = process.argv.includes('--sound'), NO_SOUND = process.argv.includes('--no-sound'), LOCKED = process.env.RENDER_LOCKED === '1';
 const WIDTH = +process.env.RENDER_W || 1920;
-const FPS = 60, SUB = +flag('blur') || +process.env.CARTOON_SUB || 8, stills = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',').map(Number) : null;
+const RATES = [2, 12, 24, 30, 60], FPS = flag('fps') === null ? 60 : +flag('fps');
+if (!RATES.includes(FPS)) { console.error('--fps can be ' + RATES.join(', ')); process.exit(1); }
+// a draft at 2 pictures a second is not blurred; the blur never covers more time than it does at 24
+const SUB = FPS < 12 ? 1 : +flag('blur') || +process.env.CARTOON_SUB || 8, SHUTTER = 1 / (2 * Math.max(FPS, 24)), stills = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',').map(Number) : null;
 // a slice is "2/3": the third of three
 const PARTS = +process.env.RENDER_PARTS || 1, PART = process.env.RENDER_PART ? process.env.RENDER_PART.split('/').map(Number) : null, NAME = path.basename(process.env.RENDER_OUT || 'video.mp4');
 const partFile = i => path.join(out, `part-${i}-${NAME}`);
@@ -49,7 +53,7 @@ async function join(n) {
 // starts one renderer for each slice on this computer, then joins them
 async function together() {
   const started = Date.now();
-  await Promise.all(Array.from({ length: PARTS }, (_, i) => run(process.execPath, [__filename, folder, '--blur', String(SUB)], { stdio: 'inherit', env: { ...process.env, RENDER_PART: i + '/' + PARTS } })));
+  await Promise.all(Array.from({ length: PARTS }, (_, i) => run(process.execPath, [__filename, folder, '--blur', String(SUB), '--fps', String(FPS)], { stdio: 'inherit', env: { ...process.env, RENDER_PART: i + '/' + PARTS } })));
   await join(PARTS);
   console.log(`${PARTS} slices filmed and joined in ${Math.round((Date.now() - started) / 1000)} s`);
 }
@@ -94,9 +98,9 @@ async function together() {
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', ...(PART ? [] : ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart']), PART ? partFile(PART[0]) : path.join(out, NAME)], { stdio: ['pipe', 'ignore', 'inherit'] });
     const done = new Promise((r, j) => ff.on('close', c => c ? j(new Error('ffmpeg ' + c)) : r()));
     const started = Date.now();
-    // motion blur: each picture is the mean of 4 moments across half of its time
+    // motion blur: each picture is the mean of SUB moments across half of its time
     const total = Math.round(FPS * SECONDS), from = PART ? Math.floor(total * PART[0] / PART[1]) : 0, to = PART ? Math.floor(total * (PART[0] + 1) / PART[1]) : total;
-    for (let f = from; f < to; f++) for (let k = 0; k < SUB; k++) { { const picture = await shot(f / FPS + k / (SUB * 2 * FPS));
+    for (let f = from; f < to; f++) for (let k = 0; k < SUB; k++) { { const picture = await shot(f / FPS + k * SHUTTER / SUB);
       if (f === from && !k && SUB > 1) ff.stdin.write(picture);  // ffmpeg's tmix loses one picture at the start
       if (!ff.stdin.write(picture)) await new Promise(r => ff.stdin.once('drain', r)); } }
     ff.stdin.end(); await done;
