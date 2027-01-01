@@ -13,26 +13,29 @@ import Chip from "./Chip";
 import kit from "./Kit.module.css";
 import PageHead from "./PageHead";
 import Panel from "./Panel";
+import panel from "./Panel.module.css";
 import Stack from "./Stack";
 import StateMessage from "./StateMessage";
 import ai from "./VideoAi.module.css";
 import { VideoParts } from "./VideoChannelBar";
 import VideoModel from "./VideoModel";
-import VideoMotions from "./VideoMotions";
+import VideoMotions, { WANTED_MOTIONS } from "./VideoMotions";
 import shared from "./VideoChannels.module.css";
 import styles from "./VideoCharacters.module.css";
 
 const REFRESH_MS = 20000;
 const IMAGE_SIDE = 1600;
 const IMAGES_MAX = 3;
+const KEPT_PICTURES = 40;
 const KINDS = ["Girl", "Boy", "Woman", "Man", "Animal", "Robot", "Other creature"];
 const SPEAKS = ["Tamil and English", "Tamil", "English"];
 const STYLES = ["Soft cartoon", "Flat cartoon", "Anime", "Close to real"];
-const PICTURES = [["front", "Front"], ["side", "Side"], ["face", "Face"], ["expressions", "Expressions"]] as const;
+const WHOLE = [["front", "Front"], ["side", "Side"]] as const;
+const CLOSE = [["face", "Face"], ["expressions", "Expressions"]] as const;
 const FORMS_MAX = 2;
-const STATE: Record<string, { text: string; tone?: "warn" }> = {
+const STATE: Record<string, { text: string; tone?: "warn" | "pos" }> = {
   new: { text: "Not sent", tone: "warn" }, pending: { text: "Pending", tone: "warn" }, designing: { text: "Designing" },
-  check: { text: "Ready to check", tone: "warn" }, approved: { text: "Approved" }, replaced: { text: "Replaced" },
+  check: { text: "Ready to check", tone: "warn" }, approved: { text: "Approved", tone: "pos" }, replaced: { text: "Replaced" },
 };
 const FIELDS = [
   ["clothes", "Clothes", "Yellow kurta, blue jeans, red shoes"], ["colours", "Main colours", "Yellow, blue"],
@@ -47,8 +50,16 @@ const WORDS: Record<CharacterField, string> = {
   kind: "kind", age: "age", looks: "looks", speaks: "language", style: "style", never: "never do", clothes: "clothes", colours: "main colours", carries: "what it carries", role: "role",
   power: "power", famousFor: "famous for", personality: "personality", line: "favourite line", family: "friends or family", voice: "voice",
 };
+const STEPS = [
+  ["Who it is", "Only this step is needed. The fields marked * must be filled."],
+  ["Character", "All optional. The more you say, the closer the first version comes."],
+  ["Send", "Check and send. You can still change everything after the first version."],
+] as const;
 const CAN = ["Read the character details and images you sent", "Say it has started, and how far it is", "Send back the character file, pictures and a note"];
 const CANNOT = ["See banks, investments or money data", "Approve its own work", "Upload a video, unless you tick a channel for it", "Send programs that run on your other laptops"];
+
+type Act = (name: string, data: Record<string, unknown>) => Promise<boolean>;
+type Part = "sheet" | "new" | "studio";
 
 const call = (name: string, data: Record<string, unknown> = {}) => apiPost<CharacterAnswer>(ENDPOINTS.videoIdeas.characters, { call: name, data });
 
@@ -106,20 +117,36 @@ function Clip({ id, version, form, name }: { id: string; version: number; form: 
   );
 }
 
-// One picture, fetched on its own so the list stays small.
+// Pictures already fetched, so going from one character to another and back asks for nothing twice.
+const kept = new Map<string, string>();
+// How often a character's own images were changed here, so a changed one is fetched again.
+const turned = new Map<string, number>();
+
+function forget(id: string) {
+  turned.set(id, (turned.get(id) ?? 0) + 1);
+  for (const key of [...kept.keys()]) if (key.startsWith(`${id}/0/`)) kept.delete(key);
+}
+
+// One picture, fetched on its own so the list stays small. "" until it has arrived.
 function usePicture(id: string, version: number, kind: string, at: string): string {
-  const [src, setSrc] = useState("");
+  const key = `${id}/${version}/${kind}/${at}/${version ? 0 : turned.get(id) ?? 0}`;
+  const [got, setGot] = useState<{ key: string; src: string } | null>(null);
   useEffect(() => {
+    if (!kind || kept.has(key)) return;
     let live = true;
     void call("file", { id, version, kind }).then((result) => {
       const file = result.ok && result.data?.ok ? result.data.data : undefined;
-      if (live && file?.bytes) setSrc(`data:${file.mime};base64,${file.bytes}`);
+      if (!file?.bytes) return;
+      const src = `data:${file.mime};base64,${file.bytes}`;
+      if (kept.size >= KEPT_PICTURES) kept.delete(kept.keys().next().value ?? "");
+      kept.set(key, src);
+      if (live) setGot({ key, src });
     });
     return () => {
       live = false;
     };
-  }, [id, version, kind, at]);
-  return src;
+  }, [key, id, version, kind]);
+  return kept.get(key) ?? (got?.key === key ? got.src : "");
 }
 
 function Picture({ id, version, kind, label, at }: { id: string; version: number; kind: string; label: string; at: string }) {
@@ -130,6 +157,19 @@ function Picture({ id, version, kind, label, at }: { id: string; version: number
       {src ? <img src={src} alt={label} /> : <span aria-hidden="true" />}
       <figcaption>{label}</figcaption>
     </figure>
+  );
+}
+
+// The small round face in the row of characters: the built face, else the owner's first image, else the first letter.
+function Face({ one }: { one: VideoCharacter }) {
+  const built = [...one.versions].reverse().find((version) => version.files.includes("face"));
+  const kind = built ? "face" : one.refs?.[0] ?? "";
+  const src = usePicture(one.id, built?.version ?? 0, kind, built?.at ?? "");
+  return (
+    <span className={styles.thumb} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {kind && src ? <img src={src} alt="" /> : one.name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
@@ -148,7 +188,7 @@ function percentOf(version: CharacterVersion): number | null {
 }
 
 // Adding a form: filled in already, from the character's own images and words.
-function NewForm({ one, busy, act, onClose }: { one: VideoCharacter; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean>; onClose: () => void }) {
+function NewForm({ one, busy, act, onClose }: { one: VideoCharacter; busy: boolean; act: Act; onClose: () => void }) {
   const [form, setForm] = useState<CharacterForm>(() => (one.details.power && !one.details.forms?.length ? powerForm(one.details) : { name: "", when: "", look: "" }));
   const field = (name: keyof CharacterForm) => ({ value: form[name], onChange: (event: { target: { value: string } }) => setForm((now) => ({ ...now, [name]: event.target.value })) });
   const built = one.versions.some((version) => version.state === "check" || version.state === "approved");
@@ -229,11 +269,13 @@ function EditCharacter({ one, latest, onDone, onClose }: { one: VideoCharacter; 
     for (const [index, slot] of slots.entries()) {
       if (slot.now !== "new") continue;
       const done = await call("ref", { id: one.id, n: index + 1, bytes: slot.bytes });
+      forget(one.id);
       if (!done.ok || !done.data?.ok) return stop(`The words are saved, but image ${index + 1} did not arrive. Press Save again.`);
     }
     for (const [index, slot] of slots.entries()) {
       if (slot.now !== "gone" || !had(index)) continue;
       const done = await call("unref", { id: one.id, n: index + 1 });
+      forget(one.id);
       if (!done.ok || !done.data?.ok) return stop((done.ok ? done.data?.note : done.error) || `Image ${index + 1} was not removed. Press Save again.`);
     }
     if (!build) return onDone(built ? `Saved. Version ${latest.version} stays as it is until you ask for a new one.` : "Saved. The designer laptop will use it when it starts.");
@@ -286,7 +328,8 @@ function EditCharacter({ one, latest, onDone, onClose }: { one: VideoCharacter; 
   );
 }
 
-function CharacterRow({ one, channels, busy, act, onChange, say }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: (name: string, data: Record<string, unknown>) => Promise<boolean>; onChange: () => Promise<void>; say: (note: string) => void }) {
+// One character as a full sheet: whole-body pictures, the facts, every form side by side, then its versions.
+function CharacterSheet({ one, channels, busy, act, onChange, say }: { one: VideoCharacter; channels: VideoChannel[]; busy: boolean; act: Act; onChange: () => Promise<void>; say: (note: string) => void }) {
   const [changes, setChanges] = useState("");
   const [open, setOpen] = useState<"" | "improve" | "delete" | "edit">("");
   const [picked, setPicked] = useState(0);
@@ -297,27 +340,29 @@ function CharacterRow({ one, channels, busy, act, onChange, say }: { one: VideoC
   const state = STATE[latest.state] ?? { text: latest.state };
   const forms = one.details.forms ?? [];
   const tab = Math.min(picked, forms.length);
-  const prefix = tab ? `f${tab + 1}-` : "";
-  const shown = [...one.versions].reverse().find((version) => PICTURES.some(([kind]) => version.files.includes(prefix + kind)));
   const names = ["Normal", ...forms.map((form) => form.name)];
-  const form = tab ? forms[tab - 1] : null;
+  const prefixOf = (index: number) => (index ? `f${index + 1}-` : "");
+  // The newest version that holds a picture of that form.
+  const shownOf = (index: number) => [...one.versions].reverse().find((version) => [...WHOLE, ...CLOSE].some(([kind]) => version.files.includes(prefixOf(index) + kind)));
+  const labelOf = (label: string, version: CharacterVersion) => (version.version === latest.version ? label : `${label}, version ${version.version}`);
   const ask = where ? `In the ${where} form only: ${changes.trim()}` : changes.trim();
   const approved = [...one.versions].reverse().find((version) => version.state === "approved");
   const asking = latest.state === "check" || open === "improve";
   const percent = percentOf(latest);
+  const shown = shownOf(tab);
+  const whole = shown ? WHOLE.filter(([kind]) => shown.files.includes(prefixOf(tab) + kind)) : [];
+  const facts = [["Kind", one.details.kind], ["Age it looks", one.details.age], ["Main colours", one.details.colours], ["Power or skill", one.details.power]].filter(([, value]) => value);
+  const canAdd = forms.length < FORMS_MAX && latest.state !== "designing";
   return (
-    <li className={styles.one}>
-      <div className={styles.head}>
+    <section className={`${panel.panel} ${styles.paper}`} aria-label={one.name}>
+      <div className={styles.paperHead}>
         <div>
-          <b>{one.name}</b>
-          <small>{[one.details.kind, one.details.age].filter(Boolean).join(" · ")}</small>
-          <small>Version {latest.version} · {line(latest)}</small>
-          {latest.changes ? <small>Your changes: {latest.changes}</small> : null}
-          {latest.note ? <small>Note from the laptop: {latest.note}</small> : null}
-          {approved && approved.version !== latest.version ? <small>Version {approved.version} stays approved until you approve a newer one.</small> : null}
+          <h2 className={styles.name}>{one.name}</h2>
+          <p className={kit.note}>{[one.details.kind, one.details.age, `Version ${latest.version}`, line(latest)].filter(Boolean).join(" · ")}</p>
+          {approved && approved.version !== latest.version ? <p className={kit.note}>Version {approved.version} stays approved until you approve a newer one.</p> : null}
         </div>
         <span className={ai.row}>
-          <Chip tone={state.tone}>{state.text}</Chip>
+          <Chip tone={state.tone} dot={state.tone === "warn"}>{state.text}</Chip>
           {latest.state === "new" ? <Button small look="primary" onClick={() => void act("send", { id: one.id })} disabled={busy}>Send to design</Button> : null}
           {latest.state === "designing" ? <Button small look="quiet" onClick={() => void act("takeback", { id: one.id })} disabled={busy}>Take back</Button> : null}
           {latest.state === "approved" && open !== "improve" ? <Button small onClick={() => setOpen("improve")} disabled={busy}>Improve</Button> : null}
@@ -330,17 +375,6 @@ function CharacterRow({ one, channels, busy, act, onChange, say }: { one: VideoC
           ) : <Button small look="quiet" onClick={() => setOpen("delete")} disabled={busy}>Delete</Button>}
         </span>
       </div>
-      {percent === null ? null : <progress className={styles.bar} value={percent} max={100} aria-label={`${one.name}: ${percent}% done`} />}
-      {one.channels && channels.length ? (
-        <div className={ai.row} role="group" aria-label={`Channels that use ${one.name}`}>
-          <span className={kit.label}>Used on</span>
-          {channels.map((channel) => (
-            <label key={channel.id} className={styles.tick}>
-              <input type="checkbox" checked={one.channels?.includes(channel.id) ?? false} disabled={busy} onChange={(event) => void act("channel", { id: one.id, channelId: channel.id, on: event.target.checked })} /> {channel.title}
-            </label>
-          ))}
-        </div>
-      ) : null}
       {open === "delete" ? <p className={kit.note}>The character, every version, its pictures and its file are deleted for good.</p> : null}
       {open === "edit" && latest.state === "designing" ? (
         <p className={ai.row}>
@@ -349,64 +383,125 @@ function CharacterRow({ one, channels, busy, act, onChange, say }: { one: VideoC
         </p>
       ) : null}
       {open === "edit" && latest.state !== "designing" ? <EditCharacter one={one} latest={latest} onClose={() => setOpen("")} onDone={(text) => { setOpen(""); say(text); void onChange(); }} /> : null}
-      <div className={kit.pills} role="group" aria-label={`Forms of ${one.name}`}>
-        {forms.length ? names.map((name, index) => <button key={name} type="button" className={kit.pill} aria-pressed={index === tab} onClick={() => setPicked(index)}>{name}</button>) : null}
-        {forms.length < FORMS_MAX && latest.state !== "designing" && !adding ? <button type="button" className={kit.pill} onClick={() => setAdding(true)} disabled={busy}>+ Add form</button> : null}
-      </div>
-      {adding ? <NewForm one={one} busy={busy} act={act} onClose={() => setAdding(false)} /> : null}
-      {form ? (
-        <div className={ai.row}>
-          <span className={kit.note}>{form.when ? `Used when: ${form.when}. ` : ""}{form.look}</span>
-          {tab === forms.length && latest.state !== "designing" ? <Button small look="quiet" onClick={() => void act("remove-form", { id: one.id }).then((done) => { if (done) setPicked(0); })} disabled={busy}>Remove this form</Button> : null}
+      {forms.length ? (
+        <div className={kit.pills} role="group" aria-label={`Forms of ${one.name}`}>
+          {names.map((name, index) => <button key={name} type="button" className={kit.pill} aria-pressed={index === tab} onClick={() => setPicked(index)}>{name}</button>)}
         </div>
       ) : null}
-      <VideoModel one={one} form={tab + 1} call={call} onChange={onChange} />
-      {shown ? (
-        <div className={styles.views}>
-          {PICTURES.filter(([kind]) => shown.files.includes(prefix + kind)).map(([kind, label]) => (
-            <Picture key={`${shown.version}-${prefix}${kind}`} id={one.id} version={shown.version} kind={prefix + kind} label={shown.version === latest.version ? label : `${label}, version ${shown.version}`} at={shown.at} />
-          ))}
+      <div className={styles.paperGrid}>
+        <div className={styles.turn}>
+          {shown && whole.length ? whole.map(([kind, label]) => (
+            <Picture key={`${shown.version}-${prefixOf(tab)}${kind}`} id={one.id} version={shown.version} kind={prefixOf(tab) + kind} label={labelOf(label, shown)} at={shown.at} />
+          )) : !tab && one.refs?.length ? one.refs.map((kind, index) => (
+            <Picture key={kind} id={one.id} version={0} kind={kind} label={`Your image ${index + 1}`} at="" />
+          )) : <p className={`${kit.note} ${styles.none}`}>{tab ? "No pictures of this form yet." : "No picture yet. The laptop sends them with the first version."}</p>}
         </div>
-      ) : forms.length && tab ? <p className={kit.note}>No pictures of this form yet.</p> : null}
-      {shown?.files.includes(`${prefix}clip`) ? <Clip key={`${shown.version}-${prefix}${shown.at}`} id={one.id} version={shown.version} form={tab + 1} name={one.name} /> : null}
-      {asking ? (
-        <div className={styles.more}>
-          <label className={shared.field}>
-            <span className={kit.label}>What should change?{latest.state === "check" ? " (only if you are not happy)" : ""}</span>
-            <textarea className={`${kit.input} ${styles.text}`} value={changes} maxLength={2000} placeholder="Longer hair, softer smile" onChange={(event) => setChanges(event.target.value)} />
-          </label>
-          {forms.length ? (
-            <label className={shared.field}>
-              <span className={kit.label}>In which form</span>
-              <select className={kit.input} value={where} onChange={(event) => setWhere(event.target.value)}><option value="">All forms</option>{names.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-            </label>
+        <div className={styles.facts}>
+          <dl>
+            {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            {one.channels && channels.length ? (
+              <div>
+                <dt>Used on</dt>
+                <dd className={styles.ticks} role="group" aria-label={`Channels that use ${one.name}`}>
+                  {channels.map((channel) => (
+                    <label key={channel.id} className={styles.tick}>
+                      <input type="checkbox" checked={one.channels?.includes(channel.id) ?? false} disabled={busy} onChange={(event) => void act("channel", { id: one.id, channelId: channel.id, on: event.target.checked })} /> {channel.title}
+                    </label>
+                  ))}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+          {latest.changes ? <p className={styles.said}><span>You asked</span>{latest.changes}</p> : null}
+          {latest.note ? <p className={styles.said}><span>Note from the laptop</span>{latest.note}</p> : null}
+          {percent === null ? null : <progress className={styles.bar} value={percent} max={100} aria-label={`${one.name}: ${percent}% done`} />}
+          {asking ? (
+            <div className={styles.more}>
+              <label className={shared.field}>
+                <span className={kit.label}>What should change?{latest.state === "check" ? " (only if you are not happy)" : ""}</span>
+                <textarea className={`${kit.input} ${styles.text}`} value={changes} maxLength={2000} placeholder="Longer hair, softer smile" onChange={(event) => setChanges(event.target.value)} />
+              </label>
+              {forms.length ? (
+                <label className={shared.field}>
+                  <span className={kit.label}>In which form</span>
+                  <select className={kit.input} value={where} onChange={(event) => setWhere(event.target.value)}><option value="">All forms</option>{names.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+                </label>
+              ) : null}
+              <p className={ai.row}>
+                {latest.state === "check" ? <Button small look="primary" onClick={() => void act("approve", { id: one.id })} disabled={busy}>{forms.length ? "Approve all forms" : "Approve"}</Button> : null}
+                <Button small onClick={() => void act("changes", { id: one.id, text: ask }).then((done) => { if (done) { setChanges(""); setOpen(""); } })} disabled={busy || !changes.trim()}>Ask for version {latest.version + 1}</Button>
+                {open === "improve" ? <Button small look="quiet" onClick={() => setOpen("")} disabled={busy}>Cancel</Button> : null}
+              </p>
+            </div>
           ) : null}
-          <p className={ai.row}>
-            {latest.state === "check" ? <Button small look="primary" onClick={() => void act("approve", { id: one.id })} disabled={busy}>{forms.length ? "Approve all forms" : "Approve"}</Button> : null}
-            <Button small onClick={() => void act("changes", { id: one.id, text: ask }).then((done) => { if (done) { setChanges(""); setOpen(""); } })} disabled={busy || !changes.trim()}>Ask for version {latest.version + 1}</Button>
-            {open === "improve" ? <Button small look="quiet" onClick={() => setOpen("")} disabled={busy}>Cancel</Button> : null}
-          </p>
         </div>
-      ) : null}
-    </li>
+      </div>
+      <h3 className={styles.sub}>Forms</h3>
+      <div className={styles.formCols}>
+        {names.map((name, index) => {
+          const of = shownOf(index);
+          const close = of ? CLOSE.filter(([kind]) => of.files.includes(prefixOf(index) + kind)) : [];
+          const form = index ? forms[index - 1] : null;
+          return (
+            <section key={name} className={styles.formCol} data-on={index === tab ? "true" : undefined} aria-label={`${name} form`}>
+              <div className={styles.formHead}>
+                <h4>{name} form</h4>
+                {forms.length && index !== tab ? <Button small look="quiet" onClick={() => setPicked(index)}>Show above</Button> : null}
+              </div>
+              {form ? <p className={kit.note}>{form.when ? `Used when: ${form.when}. ` : ""}{form.look}</p> : null}
+              {of && close.length ? (
+                <div className={styles.pair}>
+                  {close.map(([kind, label]) => <Picture key={`${of.version}-${prefixOf(index)}${kind}`} id={one.id} version={of.version} kind={prefixOf(index) + kind} label={labelOf(label, of)} at={of.at} />)}
+                </div>
+              ) : null}
+              {of?.files.includes(`${prefixOf(index)}clip`) ? <Clip key={`${of.version}-${prefixOf(index)}${of.at}`} id={one.id} version={of.version} form={index + 1} name={one.name} /> : null}
+              <VideoModel one={one} form={index + 1} call={call} onChange={onChange} />
+              {form && index === forms.length && latest.state !== "designing" ? (
+                <p className={ai.row}><Button small look="quiet" onClick={() => void act("remove-form", { id: one.id }).then((done) => { if (done) setPicked(0); })} disabled={busy}>Remove this form</Button></p>
+              ) : null}
+            </section>
+          );
+        })}
+        {canAdd ? adding ? <NewForm one={one} busy={busy} act={act} onClose={() => setAdding(false)} /> : (
+          <button type="button" className={styles.addForm} onClick={() => setAdding(true)} disabled={busy}>+ Add a form<small>Made from the same face and details</small></button>
+        ) : null}
+      </div>
+      <h3 className={styles.sub}>Versions</h3>
+      <ol className={styles.line}>
+        {one.versions.map((version) => (
+          <li key={version.version} data-state={version.state === "approved" ? "ok" : version.state === "replaced" ? "old" : "now"}>
+            <i aria-hidden="true" />
+            <b>Version {version.version}</b>
+            <span>{(STATE[version.state] ?? { text: version.state }).text}</span>
+            <small>{formatDay(version.at.slice(0, 10))}</small>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
+// Three short steps instead of twenty fields at once. Every field stays in the form, so one Send reads them all.
 function NewCharacter({ laptops, onDone, onClose }: { laptops: { id: string; name: string }[]; onDone: (note: string) => void; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [step, setStep] = useState(0);
+
+  const refuse = (at: number, text: string) => { setStep(at); setNote(text); };
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    // Enter in a field of an earlier step goes on, it does not send.
+    if (step < STEPS.length - 1) return setStep(step + 1);
     const form = new FormData(event.currentTarget);
     const text = (name: string): string => String(form.get(name) ?? "").trim();
     const images = form.getAll("images").filter((one): one is File => one instanceof File && one.size > 0);
-    const details = Object.fromEntries(["kind", "age", "looks", "speaks", "style", "never", ...FIELDS.map(([name]) => name)].map((name) => [name, text(name)]));
-    if (!text("name") || !details.age) return setNote("Give a name and the age it looks.");
-    if (!details.looks && !images.length) return setNote("Say how it looks, or add a reference image.");
-    if (images.length > IMAGES_MAX) return setNote("Choose at most 3 images.");
-    if (!form.get("confirmed")) return setNote("Tick that this is your own character or that you have the right to use the images.");
+    const details = Object.fromEntries(TEXTS.map((name) => [name, text(name)]));
+    if (!text("name") || !details.age) return refuse(0, "Give a name and the age it looks.");
+    if (!details.looks && !images.length) return refuse(0, "Say how it looks, or add a reference image.");
+    if (images.length > IMAGES_MAX) return refuse(0, "Choose at most 3 images.");
+    if (!form.get("confirmed")) return refuse(2, "Tick that this is your own character or that you have the right to use the images.");
     setBusy(true);
     setNote("");
     let pictures: string[];
@@ -414,7 +509,7 @@ function NewCharacter({ laptops, onDone, onClose }: { laptops: { id: string; nam
       pictures = await Promise.all(images.map(smaller));
     } catch {
       setBusy(false);
-      return setNote("One of the images could not be read. Use a JPEG or PNG.");
+      return refuse(0, "One of the images could not be read. Use a JPEG or PNG.");
     }
     const forms = details.power && form.get("powerForm") ? [powerForm(details)] : [];
     const made = await call("create", { name: text("name"), details: { ...details, forms }, confirmed: true, laptopId: text("laptopId") });
@@ -435,21 +530,35 @@ function NewCharacter({ laptops, onDone, onClose }: { laptops: { id: string; nam
     onDone((sent.ok ? sent.data?.note : sent.error) || "Saved. Press Send to design.");
   }
 
+  const last = step === STEPS.length - 1;
   return (
-    <Panel title="New character" hint="Only the fields marked * are needed">
+    <section className={`${panel.panel} ${styles.paper}`} aria-label="New character">
+      <h2 className={styles.name}>New character</h2>
+      <ol className={styles.steps}>
+        {STEPS.map(([name], index) => (
+          <li key={name} data-on={index === step ? "true" : undefined} data-done={index < step ? "true" : undefined}>
+            <button type="button" onClick={() => { setNote(""); setStep(index); }} disabled={busy} aria-current={index === step ? "step" : undefined}><i aria-hidden="true">{index < step ? "✓" : index + 1}</i>{name}</button>
+          </li>
+        ))}
+      </ol>
+      <p className={kit.note}>{STEPS[step][1]}</p>
       <form onSubmit={(event) => void save(event)} noValidate>
-        <div className={styles.form}>
+        <div className={styles.form} hidden={step !== 0}>
           <label className={shared.field}><span className={kit.label}>Name *</span><input className={kit.input} name="name" maxLength={40} autoFocus placeholder="Meera" /></label>
           <label className={shared.field}><span className={kit.label}>Kind *</span><select className={kit.input} name="kind">{KINDS.map((one) => <option key={one}>{one}</option>)}</select></label>
           <label className={shared.field}><span className={kit.label}>Age it looks *</span><input className={kit.input} name="age" maxLength={40} placeholder="10 years" /></label>
           <label className={`${shared.field} ${styles.wide}`}><span className={kit.label}>Reference images (up to 3; a drawing is fine)</span><input className={kit.input} type="file" name="images" accept="image/png,image/jpeg,image/webp" multiple /></label>
           <label className={`${shared.field} ${styles.wide}`}><span className={kit.label}>How it looks * (needed if there is no image)</span><textarea className={`${kit.input} ${styles.text}`} name="looks" maxLength={400} placeholder="Face, hair, skin tone, body shape, height, anything special" /></label>
+        </div>
+        <div className={styles.form} hidden={step !== 1}>
           {FIELDS.map(([name, label, example]) => (
             <label key={name} className={shared.field}><span className={kit.label}>{label}</span><input className={kit.input} name={name} maxLength={400} placeholder={example} /></label>
           ))}
           <label className={shared.field}><span className={kit.label}>Speaks</span><select className={kit.input} name="speaks">{SPEAKS.map((one) => <option key={one}>{one}</option>)}</select></label>
           <label className={shared.field}><span className={kit.label}>Style</span><select className={kit.input} name="style">{STYLES.map((one) => <option key={one}>{one}</option>)}</select></label>
           <label className={`${shared.field} ${styles.wide}`}><span className={kit.label}>Never do</span><textarea className={`${kit.input} ${styles.text}`} name="never" maxLength={400} placeholder="Never angry, never gives advice" /></label>
+        </div>
+        <div className={styles.form} hidden={!last}>
           <label className={shared.field}>
             <span className={kit.label}>Designer laptop</span>
             <select className={kit.input} name="laptopId"><option value="">Any laptop that designs</option>{laptops.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select>
@@ -457,21 +566,23 @@ function NewCharacter({ laptops, onDone, onClose }: { laptops: { id: string; nam
           <label className={`${styles.tick} ${styles.wide}`}><input type="checkbox" name="powerForm" defaultChecked /> Also make a Power form, from what you write in “Power or skill”.</label>
           <label className={`${styles.tick} ${styles.wide}`}><input type="checkbox" name="confirmed" /> This is my own character, or I have the right to use these images. It is not a film or TV character or a real person.</label>
         </div>
-        <p className={shared.actions}>
-          <Button look="primary" type="submit" disabled={busy}>{busy ? "Sending…" : "Send to design"}</Button>
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <p className={styles.formEnd}>
+          {step ? <Button onClick={() => { setNote(""); setStep(step - 1); }} disabled={busy}>Back</Button> : <Button onClick={onClose} disabled={busy}>Cancel</Button>}
+          {last ? <Button look="primary" type="submit" disabled={busy}>{busy ? "Sending…" : "Send to design"}</Button> : <Button look="primary" onClick={() => { setNote(""); setStep(step + 1); }}>Next</Button>}
+          {step === 0 ? <Button look="quiet" onClick={() => { setNote(""); setStep(STEPS.length - 1); }}>Skip to send</Button> : null}
         </p>
         <p className={`${kit.note} ${ai.status}`} role="status">{note}</p>
       </form>
-    </Panel>
+    </section>
   );
 }
 
-// Characters: what the owner asked a designer laptop to build, what came back, and which laptops may design.
+// Characters: the cast as a row of faces, one character at a time as a full sheet, and the studio (movements, laptops) behind its own face.
 export default function VideoCharacters() {
   const [answer, setAnswer] = useState<CharacterAnswer | null>(null);
   const [error, setError] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [part, setPart] = useState<Part>("sheet");
+  const [chosen, setChosen] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const laptopView = useApi<RenderView>(ENDPOINTS.videoIdeas.renderLaptops);
@@ -507,46 +618,83 @@ export default function VideoCharacters() {
   if (!answer) return error ? <StateMessage kind="error" text={error} onRetry={() => void reload()} /> : <StateMessage kind="loading" text="Reading the characters…" />;
 
   const characters = answer.data?.characters ?? [];
+  const stateOf = (one: VideoCharacter) => one.versions[one.versions.length - 1]?.state ?? "";
+  // The one that waits for the owner opens first.
+  const current = characters.find((one) => one.id === chosen) ?? characters.find((one) => stateOf(one) === "check") ?? characters[0];
   const jobs = new Map((answer.data?.laptops ?? []).map((one) => [one.id, one]));
   const laptops = (laptopView.data?.data?.laptops ?? []).filter((one) => !one.cut);
+  const motions = answer.data?.motions ?? [];
+  const added = WANTED_MOTIONS.filter((name) => motions.some((one) => one.name.toLowerCase() === name.toLowerCase())).length;
+  const online = laptops.filter((one) => one.online && jobs.get(one.id)?.design).length;
+  const open = (next: Part, id = "") => { setNote(""); setPart(next); if (id) setChosen(id); };
   return (
     <Stack>
       <PageHead title="Characters" sub="Describe a character once. Your designer laptop builds it, and you tick the channels that use it.">
-        <Button look="primary" onClick={() => { setNote(""); setAdding(true); }} disabled={busy}>New character</Button>
+        <Button look="primary" onClick={() => open("new")} disabled={busy}>New character</Button>
       </PageHead>
       <VideoParts on="characters" />
-      {adding ? <NewCharacter laptops={laptops.filter((one) => jobs.get(one.id)?.design)} onClose={() => setAdding(false)} onDone={(text) => { setAdding(false); setNote(text); void reload(); }} /> : null}
-      <Panel title="Your characters" hint={characters.length ? `${characters.length}` : undefined}>
-        {characters.length === 0 ? <p className={kit.note}>No character yet.</p> : (
-          <ul className={styles.list}>{characters.map((one) => <CharacterRow key={one.id} one={one} channels={channelView.data?.channels ?? []} busy={busy} act={act} onChange={reload} say={setNote} />)}</ul>
-        )}
-        <p className={`${kit.note} ${ai.status}`} role="status">{note || error}</p>
-      </Panel>
-      <VideoMotions motions={answer.data?.motions ?? []} call={call} onChange={reload} />
-      <Panel title="Designer laptops" hint="The same keys as Render laptops">
-        {laptops.length === 0 ? <p className={kit.note}>No laptop yet. Add one under Render laptops, then tick what it may do here.</p> : (
-          <ul className={ai.list}>
-            {laptops.map((one) => {
-              const job = jobs.get(one.id) ?? { render: true, design: false };
-              return (
-                <li key={one.id}>
-                  <div><b>{one.name}</b><small>{one.online ? "Online" : "Offline"}</small></div>
-                  <label className={styles.tick}><input type="checkbox" checked={job.render} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: event.target.checked, design: job.design })} /> Video render</label>
-                  <label className={styles.tick}><input type="checkbox" checked={job.design} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: job.render, design: event.target.checked })} /> Character render</label>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
-      <div className={shared.grid}>
-        <Panel title="A designer laptop can">
-          <ul className={ai.ticks}>{CAN.map((one) => <li key={one}>{one}</li>)}</ul>
-        </Panel>
-        <Panel title="A designer laptop cannot">
-          <ul className={ai.ticks} data-no="true">{CANNOT.map((one) => <li key={one}>{one}</li>)}</ul>
-        </Panel>
-      </div>
+      <nav className={styles.faces} aria-label="Your characters">
+        {characters.map((one) => {
+          const state = stateOf(one);
+          return (
+            <button key={one.id} type="button" aria-pressed={part === "sheet" && one.id === current?.id} onClick={() => open("sheet", one.id)}>
+              <Face one={one} />
+              <b>{one.name}</b>
+              <small data-tone={STATE[state]?.tone === "warn" ? "warn" : undefined}>{STATE[state]?.text ?? state}</small>
+            </button>
+          );
+        })}
+        <button type="button" aria-pressed={part === "new"} onClick={() => open("new")} disabled={busy}>
+          <span className={styles.thumb} aria-hidden="true">+</span>
+          <b>New</b>
+          <small>&nbsp;</small>
+        </button>
+        <button type="button" className={styles.studio} aria-pressed={part === "studio"} onClick={() => open("studio")}>
+          <span className={styles.thumb} aria-hidden="true">⚙</span>
+          <b>Studio</b>
+          <small>{added} of {WANTED_MOTIONS.length} · {online} online</small>
+        </button>
+      </nav>
+      {note || error ? <p className={`${kit.note} ${ai.status}`} role="status">{note || error}</p> : null}
+      {part === "new" ? (
+        <NewCharacter laptops={laptops.filter((one) => jobs.get(one.id)?.design)} onClose={() => open("sheet")} onDone={(text) => { setPart("sheet"); setNote(text); void reload(); }} />
+      ) : part === "studio" ? (
+        <>
+          <VideoMotions motions={motions} call={call} onChange={reload} />
+          <Panel title="Designer laptops" hint="The same keys as Render laptops">
+            {laptops.length === 0 ? <p className={kit.note}>No laptop yet. Add one under Render laptops, then tick what it may do here.</p> : (
+              <ul className={ai.list}>
+                {laptops.map((one) => {
+                  const job = jobs.get(one.id) ?? { render: true, design: false };
+                  return (
+                    <li key={one.id}>
+                      <div><b>{one.name}</b><small>{one.online ? "Online" : "Offline"}</small></div>
+                      <label className={styles.tick}><input type="checkbox" checked={job.render} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: event.target.checked, design: job.design })} /> Video render</label>
+                      <label className={styles.tick}><input type="checkbox" checked={job.design} disabled={busy} onChange={(event) => void act("jobs", { laptopId: one.id, render: job.render, design: event.target.checked })} /> Character render</label>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
+          <div className={shared.grid}>
+            <Panel title="A designer laptop can">
+              <ul className={ai.ticks}>{CAN.map((one) => <li key={one}>{one}</li>)}</ul>
+            </Panel>
+            <Panel title="A designer laptop cannot">
+              <ul className={ai.ticks} data-no="true">{CANNOT.map((one) => <li key={one}>{one}</li>)}</ul>
+            </Panel>
+          </div>
+        </>
+      ) : current ? (
+        <CharacterSheet key={current.id} one={current} channels={channelView.data?.channels ?? []} busy={busy} act={act} onChange={reload} say={setNote} />
+      ) : (
+        <div className={styles.empty}>
+          <h2>No character yet</h2>
+          <p className={kit.note}>Describe your first character. A laptop builds it; you approve it.</p>
+          <Button look="primary" onClick={() => open("new")}>New character</Button>
+        </div>
+      )}
     </Stack>
   );
 }

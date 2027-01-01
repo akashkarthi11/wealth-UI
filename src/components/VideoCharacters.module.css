@@ -1,49 +1,4 @@
-/* The Characters part of Video ideas. Lists, ticks and form fields come from the other Video ideas styles. */
-.list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.one {
-  display: grid;
-  gap: 12px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-
-.one:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  align-items: center;
-}
-
-.head > div {
-  flex: 1 1 240px;
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-
-.head b {
-  font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.head small {
-  font-size: 12.5px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
+/* The Characters part of Video ideas: a row of faces, one character as a sheet. Ticks and form fields come from the other Video ideas styles. */
 .bar {
   width: 100%;
   height: 8px;
@@ -85,6 +40,13 @@
 
 .views input[type="file"] {
   display: none;
+}
+
+/* An empty image place in the edit form, which sits on the same grey. */
+.more .views figure > span {
+  background: transparent;
+  border-color: var(--line-strong);
+  border-style: dashed;
 }
 
 .clip {
@@ -205,8 +167,471 @@ textarea.text {
   }
 }
 
-/* An empty image place in the edit form, which sits on the same grey. */
-.more .views figure > span {
-  background: transparent;
-  border-style: dashed;
+.form[hidden] {
+  display: none;
+}
+
+/* The cast: one round face per character, then New and Studio. */
+.faces {
+  display: flex;
+  gap: 6px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.faces button {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  width: 92px;
+  padding: 8px 4px;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.faces button:hover {
+  background: var(--hover);
+}
+
+.faces button[aria-pressed="true"] {
+  background: var(--panel);
+}
+
+.faces b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.faces small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.faces small[data-tone="warn"] {
+  color: var(--warn);
+}
+
+.faces .studio {
+  margin-left: auto;
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--faint);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.faces button[aria-pressed="true"] .thumb {
+  border: 2px solid var(--primary-line);
+}
+
+/* One character as a sheet. */
+.paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.paperHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.paperHead > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.paperGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.turn {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.turn figure,
+.pair figure {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.turn img,
+.turn figure > span,
+.pair img,
+.pair figure > span {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+.none {
+  grid-column: 1 / -1;
+  padding: 16px;
+  background: var(--panel-2);
+  border-radius: var(--radius-2);
+}
+
+.facts {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.facts dl {
+  display: grid;
+  margin: 0;
+}
+
+.facts dl > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 36%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.facts dl > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.facts dt {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.ticks {
+  display: grid;
+  gap: 8px;
+}
+
+.said {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.said span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sub {
+  margin: 0;
+  padding-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+.formCols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.formCol {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.formCol[data-on="true"] {
+  border-color: var(--line-strong);
+}
+
+.formHead {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+}
+
+.formHead h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.addForm {
+  display: grid;
+  gap: 4px;
+  place-content: center;
+  min-height: 140px;
+  padding: 14px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+  background: none;
+  border: 1px dashed var(--line-2);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.addForm:hover {
+  border-color: var(--line-strong);
+}
+
+.addForm small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--faint);
+}
+
+/* Versions, oldest first, on one line. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line li {
+  position: relative;
+  flex: 1 1 160px;
+  display: grid;
+  gap: 2px;
+  padding: 14px 12px 12px 0;
+  font-size: 13px;
+  border-top: 2px solid var(--line-2);
+}
+
+.line i {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  background: var(--line-strong);
+  border-radius: 50%;
+}
+
+.line b {
+  font-weight: 600;
+}
+
+.line span,
+.line small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.line li[data-state="ok"] i {
+  background: var(--green);
+}
+
+.line li[data-state="now"] i {
+  background: var(--warn);
+}
+
+.line li[data-state="old"] b {
+  font-weight: 400;
+  color: var(--faint);
+}
+
+/* The new-character steps. */
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.steps button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0 10px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--faint);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid var(--line-2);
+  cursor: pointer;
+}
+
+.steps i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: 50%;
+}
+
+.steps li[data-on="true"] button {
+  color: var(--text);
+  border-color: var(--primary-line);
+}
+
+.steps li[data-done="true"] button {
+  color: var(--muted);
+  border-color: var(--primary-line);
+}
+
+.steps li[data-on="true"] i,
+.steps li[data-done="true"] i {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.formEnd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.empty {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 56px 20px;
+  text-align: center;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius);
+}
+
+.empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* A narrow web window, and a phone on its side. */
+@media (max-width: 1180px) {
+  .paperGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .turn {
+    max-width: 520px;
+  }
+
+  .formCols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .faces button {
+    width: 90px;
+  }
+
+  .faces .studio {
+    margin-left: 0;
+  }
+
+  .name {
+    font-size: 28px;
+  }
+
+  .formCols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps button {
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+    font-size: 12.5px;
+  }
+
+  .formEnd > * {
+    flex: 1 1 auto;
+  }
 }

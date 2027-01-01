@@ -11,7 +11,7 @@ import Panel from "./Panel";
 import styles from "./VideoCharacters.module.css";
 
 // The movements a studio needs first; any other .fbx file is listed under its own name.
-const WANTED = ["Idle", "Walking", "Running", "Jump", "Talking", "Looking Around", "Stand To Sit", "Sit To Stand"];
+export const WANTED_MOTIONS = ["Idle", "Walking", "Running", "Jump", "Talking", "Looking Around", "Stand To Sit", "Sit To Stand"];
 const PIECE = 1024 * 1024;
 const FILE_MAX = 5 * PIECE;
 
@@ -35,7 +35,7 @@ export default function VideoMotions({ motions, call, onChange }: { motions: Mot
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const found = (name: string) => motions.find((one) => one.name.toLowerCase() === name.toLowerCase());
-  const others = motions.filter((one) => !WANTED.some((name) => name.toLowerCase() === one.name.toLowerCase()));
+  const others = motions.filter((one) => !WANTED_MOTIONS.some((name) => name.toLowerCase() === one.name.toLowerCase()));
 
   async function send(file: File): Promise<string> {
     const name = nameOf(file.name);
@@ -89,9 +89,9 @@ export default function VideoMotions({ motions, call, onChange }: { motions: Mot
     </li>
   );
 
-  const count = WANTED.filter((name) => found(name)).length;
+  const count = WANTED_MOTIONS.filter((name) => found(name)).length;
   return (
-    <Panel title="Movements" hint="Walk, run, talk and more, from your Mixamo account. Every character uses them." aside={<><Chip>{count} of {WANTED.length} added</Chip><Button look="primary" onClick={() => input.current?.click()} disabled={busy}>Add files</Button></>}>
+    <Panel title="Movements" hint="Walk, run, talk and more, from your Mixamo account. Every character uses them." aside={<><Chip>{count} of {WANTED_MOTIONS.length} added</Chip><Button look="primary" onClick={() => input.current?.click()} disabled={busy}>Add files</Button></>}>
       <input ref={input} type="file" accept=".fbx" multiple hidden onChange={picked} />
       <div onDragOver={(event) => event.preventDefault()} onDrop={dropped}>
         {motions.length === 0 ? (
@@ -101,7 +101,7 @@ export default function VideoMotions({ motions, call, onChange }: { motions: Mot
           </div>
         ) : (
           <ul className={styles.motions}>
-            {WANTED.map((name) => tile(name, found(name)))}
+            {WANTED_MOTIONS.map((name) => tile(name, found(name)))}
             {others.map((one) => tile(one.name, one))}
           </ul>
         )}
