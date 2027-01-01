@@ -2,6 +2,7 @@
 //   node --use-system-ca cartoon/farm.js setup <site>      once per laptop; the key comes in RENDER_KEY
 //   node --use-system-ca cartoon/farm.js health            tells the app this laptop is ready
 //   node --use-system-ca cartoon/farm.js work [--once]     a helper: waits for parts and renders them
+//   node --use-system-ca cartoon/farm.js work --until-idle 10               stops by itself after 10 minutes with no part (online graphics)
 //   node --use-system-ca cartoon/farm.js render <folder> [--parts 4] [--4k] [--blur 4]
 //                                                          the main laptop: starts a video, helps, collects, joins
 //   node --use-system-ca cartoon/farm.js design next [--wait]        a designer laptop: takes the next character, writes design/<folder>
@@ -140,15 +141,17 @@ async function renderPart(job) {
 }
 
 async function work(once) {
-  say('waiting for work; stop with Ctrl+C');
-  for (let last = 0; ; ) {
+  const idleMax = flag('until-idle', 0) * 60000;
+  say(idleMax ? `waiting for work; stops after ${idleMax / 60000} minutes with none` : 'waiting for work; stop with Ctrl+C');
+  for (let last = 0, quiet = Date.now(); ; ) {
     if (Date.now() - last > 60000) { await must('health', health()); last = Date.now(); }
     const job = await must('claim');
     if (job.part) {
       await renderPart(job);
       if (once) return;
-      last = 0;
-    } else await wait(IDLE);
+      last = 0; quiet = Date.now();
+    } else if (idleMax && Date.now() - quiet > idleMax) return say('no work for a while; stopping');
+    else await wait(IDLE);
   }
 }
 

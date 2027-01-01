@@ -7,6 +7,7 @@
 //   node cartoon/render.js <folder> --part 1/2 --4k --blur 4      (the other computer: --part 2/2)
 //   node cartoon/render.js <folder> --join 2
 // --sound writes out/sfx.wav only; --no-sound never runs sound.js. RENDER_LOCKED=1 (a scene sent by farm.js) keeps Chrome off the internet.
+// RENDER_CHROME_FLAGS adds Chrome flags (space between them), for a computer whose graphics card Chrome does not find by itself.
 // The folder holds scene.html, which sets window.seek(seconds), window.seconds and window.ready.
 // Sound: <folder>/audio.wav if there is one, else <folder>/sound.js (module.exports = (file, seconds) => writes a wav).
 // It refuses a scene that does not use every effect of the kit.
@@ -62,7 +63,7 @@ async function together() {
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'finance-videos-3d-')), portFile = path.join(profile, 'DevToolsActivePort');
-  const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), ...(LOCKED ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : []), `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), ...(process.env.RENDER_CHROME_FLAGS || '').split(' ').filter(f => /^--[a-z0-9=,-]+$/i.test(f)), ...(LOCKED ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : []), `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
   try {
     let port = ''; for (let i = 0; i < 300 && !port; i++) { await wait(50); try { port = fs.readFileSync(portFile, 'utf8').split('\n')[0].trim(); } catch {} }
     const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
