@@ -33,6 +33,9 @@ const STATE: Record<Cloud["state"], { word: string; tone?: ChipTone }> = {
   problem: { word: "Needs you", tone: "neg" },
 };
 
+// The name alone, when the whole profile address or @name was pasted.
+const nameFrom = (typed: string): string => (/kaggle\.com\//i.test(typed) ? typed.trim().replace(/^.*kaggle\.com\//i, "").replace(/[/?#].*$/, "") : typed.replace(/^\s*@/, ""));
+
 const when = (at: string): string => (at ? `${formatDay(at.slice(0, 10))}, ${at.slice(11, 16)}` : "");
 const hoursOf = (minutes: number): string => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`);
 
@@ -97,6 +100,23 @@ export default function VideoRenderCloud({ onChange }: { onChange: () => void })
     setForm(which);
   }
 
+  // Kaggle's kaggle.json file pasted whole: its two values go to their boxes.
+  function typeKey(value: string) {
+    if (value.trim().startsWith("{")) {
+      try {
+        const file = JSON.parse(value) as { username?: unknown; key?: unknown };
+        if (typeof file.key === "string") {
+          if (typeof file.username === "string") setAccount(file.username);
+          setKey(file.key);
+          return;
+        }
+      } catch {
+        // Not the whole file: kept as typed.
+      }
+    }
+    setKey(value);
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -113,6 +133,8 @@ export default function VideoRenderCloud({ onChange }: { onChange: () => void })
   const cloud = answer.cloud ?? null;
   const limit = answer.hoursLimit ?? 30;
   const hoursOk = Number.isInteger(hours) && hours >= 1 && hours <= limit;
+  const nameBad = account.trim() !== "" && !ACCOUNT.test(account.trim());
+  const keyBad = key.trim() !== "" && !KEY.test(key.trim());
   const keyOk = ACCOUNT.test(account.trim()) && KEY.test(key.trim());
   const running = cloud ? cloud.state === "starting" || cloud.state === "working" : false;
   const state = cloud ? STATE[cloud.state] : null;
@@ -133,13 +155,13 @@ export default function VideoRenderCloud({ onChange }: { onChange: () => void })
             <div className={shared.grid}>
               <label className={shared.field}>
                 <span className={kit.label}>Kaggle user name</span>
-                <input className={kit.input} name="account" value={account} maxLength={50} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="asha-videos" onChange={(event) => setAccount(event.target.value)} />
-                <small>The name in your Kaggle profile address.</small>
+                <input className={kit.input} name="account" value={account} maxLength={120} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="asha-videos" onChange={(event) => setAccount(nameFrom(event.target.value))} />
+                <small data-bad={nameBad}>{nameBad ? "A Kaggle user name has no spaces: only letters, numbers and dashes, 3 or more. It is the last part of your profile address, kaggle.com/your-name." : "The last part of your Kaggle profile address, kaggle.com/your-name."}</small>
               </label>
               <label className={shared.field}>
                 <span className={kit.label}>Kaggle key</span>
-                <input className={kit.input} name="kaggleKey" type="password" value={key} maxLength={200} autoComplete="new-password" spellCheck={false} onChange={(event) => setKey(event.target.value)} />
-                <small>On Kaggle: your picture, Settings, API, Create new token. It is kept locked on the server and never shown again.</small>
+                <input className={kit.input} name="kaggleKey" type="password" value={key} maxLength={200} autoComplete="new-password" spellCheck={false} onChange={(event) => typeKey(event.target.value)} />
+                <small data-bad={keyBad}>{keyBad ? "A Kaggle key has no spaces: 20 or more letters and numbers. Paste it again." : "On Kaggle: your picture, Settings, API, Create new token. It is kept locked on the server and never shown again."}</small>
               </label>
             </div>
           ) : null}
