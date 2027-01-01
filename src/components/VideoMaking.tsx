@@ -29,18 +29,33 @@ export interface MakeVideo {
   id: string; channelId: string; channel: string; title: string; format: string; plannedOn: string | null; ways: MakeWay[]; makeAs: MakeWay; filmOn: string[]; devicesGone: number;
   deviceOff: boolean; filmAt: string | null; joinIn: "app" | "maker"; aiMark: boolean; aiMarkFixed: boolean; state: MakeState; job?: MakeJob;
   fps?: number; characters?: MakePerson[]; charactersBy?: "you" | "name";
+  // The wanted total length in seconds; 0 = as long as the story needs.
+  lengthSeconds?: number;
 }
 interface MakeData { channels?: MakeChannel[]; devices?: MakeDevice[]; videos?: MakeVideo[]; watchMax?: number }
 interface MakeAnswer { ok: boolean; note?: string | null; data?: MakeData & { bytes?: string; size?: number } }
-// fps 0 = the usual rate. characters and charactersByName are sent only when the owner changed them.
-export interface MakeChoice { makeAs: string; filmOn: string[]; filmAt: string; joinIn: "app" | "maker"; aiMark: boolean; fps?: number; characters?: string[]; charactersByName?: boolean }
+// fps 0 = the usual rate. lengthSeconds 0 = as long as the story needs. characters and charactersByName are sent only when the owner changed them.
+export interface MakeChoice { makeAs: string; filmOn: string[]; filmAt: string; joinIn: "app" | "maker"; aiMark: boolean; fps?: number; lengthSeconds?: number; characters?: string[]; charactersByName?: boolean }
 
 export const WAY_TEXT: Record<MakeWay, string> = { cartoon: "Cartoon", ai_video: "AI video", explainer: "Explainer" };
 const FORMAT_TEXT: Record<string, string> = { long: "Long", short: "Short" };
 // Pictures a second each way of making allows, and its usual one. The server refuses any other.
-const RATES: Partial<Record<MakeWay, number[]>> = { cartoon: [2, 12, 24, 30, 60], ai_video: [24, 30, 60] };
+const RATES: Partial<Record<MakeWay, number[]>> = { cartoon: [2, 12, 24, 30, 60], ai_video: [2, 12, 24, 30, 60] };
 const RATE_USUAL: Partial<Record<MakeWay, number>> = { cartoon: 60, ai_video: 24 };
 const RATE_WORD: Record<number, string> = { 2: "2 · quick draft", 12: "12", 24: "24 · film look", 30: "30", 60: "60 · smoothest" };
+// A video's wanted total length in seconds: the ready choices, the shortest, and the longest for each way of making. The server refuses any other.
+const LENGTHS = [15, 30, 60, 120, 300, 600];
+const LENGTH_MIN = 10;
+const LENGTH_MAX: Partial<Record<MakeWay, number>> = { cartoon: 3600, ai_video: 600 };
+const SHORT_MAX = 180;
+const SHOT_SECONDS = 5;
+
+// "2 min", "1 min 30 s" or "45 s".
+export function lengthText(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return [minutes ? `${minutes} min` : "", rest || !minutes ? `${rest} s` : ""].filter(Boolean).join(" ");
+}
 
 // Where a character's name stands: "in the title, 3 times in the story", or "not named".
 function named(person: MakePerson): string {
@@ -122,17 +137,22 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
   const [cast, setCast] = useState<string[]>(ticked);
   const [byName, setByName] = useState(video.charactersBy !== "you");
   const [fps, setFps] = useState(video.fps ?? 0);
+  const [length, setLength] = useState(video.lengthSeconds ?? 0);
+  const [ownLength, setOwnLength] = useState(Boolean(video.lengthSeconds) && !LENGTHS.includes(video.lengthSeconds ?? 0));
   const ai = makeAs === "ai_video";
   // An older server sends no rate: the choice is hidden then.
   const rates = video.fps === undefined ? [] : RATES[makeAs] ?? [];
   const usual = RATE_USUAL[makeAs] ?? 0;
   const rate = rates.includes(fps) ? fps : usual;
+  // An older server sends no length: the choice is hidden then.
+  const longest = video.lengthSeconds === undefined ? 0 : LENGTH_MAX[makeAs] ?? 0;
+  const lengthOk = length === 0 || (length >= LENGTH_MIN && length <= longest);
   const mark = ai || aiMark;
   const start = timed ? filmAt : "";
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
   const castChanged = byName !== (video.charactersBy !== "you") || (!byName && !same(cast, ticked));
   const changed = makeAs !== video.makeAs || !same(filmOn, video.filmOn) || start !== (video.filmAt ?? "") || joinIn !== video.joinIn || mark !== video.aiMark || video.devicesGone > 0
-    || (rates.length > 0 && rate !== video.fps) || castChanged;
+    || (rates.length > 0 && rate !== video.fps) || (longest > 0 && length !== video.lengthSeconds) || castChanged;
   const lacking = people.filter((one) => cast.includes(one.id) && (ai ? one.aiRefs === 0 : !one.built)).map((one) => one.name);
   const weak = ai ? devices.filter((one) => filmOn.includes(one.id) && !one.cloud && one.card !== undefined && !/nvidia/i.test(one.card)).map((one) => one.name) : [];
   const clouds = devices.some((one) => one.cloud && filmOn.includes(one.id));
@@ -140,6 +160,7 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
   function save() {
     const choice: MakeChoice = { makeAs: video.ways.length > 1 ? makeAs : "", filmOn, filmAt: start, joinIn, aiMark: mark };
     if (rates.length > 0) choice.fps = rate === usual ? 0 : rate;
+    if (longest > 0) choice.lengthSeconds = length;
     if (castChanged && byName) choice.charactersByName = true;
     else if (castChanged) choice.characters = cast;
     void onSave(choice).then((ok) => { if (ok && onClose) onClose(); });
@@ -166,6 +187,26 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
             </select>
             <small>{ai ? "Kept for the AI video maker, which is not built yet." : rate === 2 ? "A quick draft to check the story. It films about 30 times faster and has no motion blur. Not for YouTube." : rate === 60 ? "The smoothest, and the slowest to film." : `Films about ${Math.round(60 / rate)} times faster than 60.`}{!ai && rate !== 60 ? " A laptop with an older kit films only at 60: get the kit again on it first." : ""}</small>
           </label>
+        ) : null}
+        {longest > 0 ? (
+          <div className={own.f}>
+            <label className={kit.label} htmlFor={`${id}-length`}>Video length</label>
+            <select className={kit.input} id={`${id}-length`} name="length" value={ownLength ? "own" : length} disabled={busy} onChange={(event) => { const mine = event.target.value === "own"; setOwnLength(mine); setLength(mine ? length || 60 : Number(event.target.value)); }}>
+              <option value={0}>As long as the story needs</option>
+              {LENGTHS.filter((one) => one <= longest).map((one) => <option key={one} value={one}>{lengthText(one)}</option>)}
+              <option value="own">My own length</option>
+            </select>
+            {ownLength ? (
+              <span className={own.pair}>
+                <input className={kit.input} type="number" name="lengthMinutes" aria-label="Minutes" min={0} max={Math.floor(longest / 60)} value={Math.floor(length / 60)} disabled={busy} onChange={(event) => setLength(Math.max(0, Math.floor(Number(event.target.value) || 0)) * 60 + (length % 60))} /> min
+                <input className={kit.input} type="number" name="lengthSeconds" aria-label="Seconds" min={0} max={59} value={length % 60} disabled={busy} onChange={(event) => setLength(Math.floor(length / 60) * 60 + Math.min(59, Math.max(0, Math.floor(Number(event.target.value) || 0))))} /> s
+              </span>
+            ) : null}
+            <small>
+              {!lengthOk ? `${ai ? "An AI video" : "A video"} can be from ${LENGTH_MIN} seconds to ${lengthText(longest)} long.` : length === 0 ? "The total time of the finished video. The maker laptop makes it as long as the story needs." : ai ? `The total time of the finished video: about ${Math.ceil(length / SHOT_SECONDS)} shots of ${SHOT_SECONDS} seconds. Kept for the AI video maker, which is not built yet.` : `The total time of the finished video. The maker laptop writes the story to end near it. ${(length * rate).toLocaleString("en-IN")} pictures to film at ${rate} a second.`}
+              {lengthOk && video.format === "short" && length > SHORT_MAX ? " A Short on YouTube is at most 3 minutes." : ""}
+            </small>
+          </div>
         ) : null}
         <div className={own.f}>
           <label className={kit.label} htmlFor={`${id}-start`}>Start filming</label>
@@ -232,7 +273,7 @@ export function MakeChoices({ video, devices, busy, note, onSave, onClose }: { v
         <small>{ai ? "Always on for an AI video: YouTube is told it is AI-made." : "YouTube needs it only when AI-made content looks real. A cartoon does not need it."}</small>
       </div>
       <p className={own.row}>
-        <Button look="primary" disabled={busy || !changed || (timed && filmAt.length !== 16)} onClick={save}>{busy ? "Saving…" : "Save choices"}</Button>
+        <Button look="primary" disabled={busy || !changed || !lengthOk || (timed && filmAt.length !== 16)} onClick={save}>{busy ? "Saving…" : "Save choices"}</Button>
         {onClose ? <Button onClick={onClose} disabled={busy}>Cancel</Button> : null}
         <span className={kit.note} role="status">{note}</span>
       </p>
@@ -385,7 +426,7 @@ export function VideosWaiting({ making }: { making: Making }) {
               </div>
             ) : (
               <p className={own.row}>
-                <span className={own.sum}>Film on: {makeDevices(video, devices)} · Start: {video.filmAt ? makeWhen(video.filmAt) : "when written"} · Join: {video.joinIn === "app" ? "in the app" : "on the maker laptop"}{video.fps ? ` · ${video.fps} pictures a second` : ""}{video.aiMark ? " · AI mark" : ""}{castLine(video)}</span>
+                <span className={own.sum}>Film on: {makeDevices(video, devices)} · Start: {video.filmAt ? makeWhen(video.filmAt) : "when written"} · Join: {video.joinIn === "app" ? "in the app" : "on the maker laptop"}{video.fps ? ` · ${video.fps} pictures a second` : ""}{video.lengthSeconds ? ` · ${lengthText(video.lengthSeconds)} long` : ""}{video.aiMark ? " · AI mark" : ""}{castLine(video)}</span>
                 <Button onClick={() => setOpenId(video.id)} disabled={busy}>Change</Button>
               </p>
             )}

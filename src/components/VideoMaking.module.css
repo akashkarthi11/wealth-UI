@@ -24,6 +24,20 @@
   overflow-wrap: anywhere;
 }
 
+/* Minutes and seconds of a length the owner types. */
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pair input {
+  width: 76px;
+}
+
 .picks {
   display: flex;
   flex-wrap: wrap;
