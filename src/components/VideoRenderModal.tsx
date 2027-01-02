@@ -112,7 +112,7 @@ export default function VideoRenderModal({ onChange }: { onChange: () => void })
     event.preventDefault();
     if (busy) return;
     const which = { ...(cloud ? { id: cloud.id } : {}), moneyMax: money, video };
-    const ok = form === "key" ? await run("modalSave", { ...which, account: account.trim(), key: key.trim() }) : await run("settings", which);
+    const ok = form === "key" ? await run("modal-save", { ...which, account: account.trim(), key: key.trim() }) : await run("settings", which);
     if (ok) {
       // The key leaves the page as soon as it is saved.
       setKey("");
