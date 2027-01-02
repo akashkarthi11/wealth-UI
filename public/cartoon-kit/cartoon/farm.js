@@ -482,6 +482,12 @@ function ffmpegPath() {
 }
 const SHOT_RATES = [2, 12, 24, 30, 60];
 
+// The pictures a second of a video file, or 0 when ffmpeg does not say.
+function rawRate(file) {
+  const told = spawnSync(ffmpegPath(), ['-hide_banner', '-i', file], { encoding: 'utf8' }).stderr || '';
+  return +(/, ([\d.]+) fps/.exec(told) || [])[1] || 0;
+}
+
 // Makes one shot: the brief and the reference images go into shots/<job>/shot-<n>, the maker writes raw.mp4 there, and the clip is sent in the size, rate and length the app asked for.
 async function makeShot(job) {
   const whole = x => Number.isInteger(x) && x > 0;
@@ -502,7 +508,7 @@ async function makeShot(job) {
     characters.push({ name: one.name, details: one.details, images });
   }
   fs.writeFileSync(path.join(folder, 'shot.json'), JSON.stringify({ title: job.title, shot: job.part, shots: job.parts, seconds: job.seconds, fps: job.fps, width: job.width, height: job.height,
-    action: job.action, say: job.say, form: job.form, characters }, null, 2));
+    action: job.action, say: job.say, form: job.form, quality: job.quality === 'high' ? 'high' : 'low', characters }, null, 2));
   say('shot ' + job.part + ' of ' + job.parts + ': ' + String(job.action).slice(0, 80));
   const [program, ...args] = shotMaker(), about = { jobId: job.jobId, part: job.part };
   let lost = false, cut = null, child, last = '';
@@ -532,9 +538,14 @@ async function makeShot(job) {
   let why = code ? 'The shot maker stopped: ' + (last.trim().split('\n').pop() || 'no reason given') : !fs.existsSync(raw) || !fs.statSync(raw).size ? 'The shot maker wrote no raw.mp4.' : '';
   if (!why) {
     // Every clip gets the same size, rate, length and coding, so the app can join them without making them again.
-    const made = spawnSync(ffmpegPath(), ['-y', '-loglevel', 'error', '-i', raw, '-vf', 'scale=' + job.width + ':' + job.height + ':force_original_aspect_ratio=increase,crop=' + job.width + ':' + job.height
-      + ',setsar=1,fps=' + job.fps + ',tpad=stop_mode=clone:stop_duration=' + job.seconds, '-t', String(job.seconds), '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+    const size = 'scale=' + job.width + ':' + job.height + ':force_original_aspect_ratio=increase,crop=' + job.width + ':' + job.height + ',setsar=1,fps=' + job.fps + ',tpad=stop_mode=clone:stop_duration=' + job.seconds;
+    const finish = filter => spawnSync(ffmpegPath(), ['-y', '-loglevel', 'error', '-i', raw, '-vf', filter, '-t', String(job.seconds), '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
       '-profile:v', 'high', '-level', '4.0', '-video_track_timescale', '90000', '-movflags', '+faststart', clip], { encoding: 'utf8' });
+    // A clip made at fewer pictures a second gets the pictures in between worked out; if that fails they are repeated.
+    const rate = rawRate(raw), smooth = job.fps >= 24 && rate > 0 && rate * 1.2 < job.fps;
+    if (smooth) say('shot ' + job.part + ': smoothing from ' + rate + ' to ' + job.fps + ' pictures a second');
+    let made = smooth ? finish('minterpolate=fps=' + job.fps + ':mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,setpts=PTS-STARTPTS,' + size) : finish(size);
+    if (smooth && (made.status !== 0 || !fs.existsSync(clip) || !fs.statSync(clip).size)) made = finish(size);
     if (made.status !== 0 || !fs.existsSync(clip) || !fs.statSync(clip).size) why = 'The clip could not be brought to size: ' + String(made.stderr || made.error?.message || '').trim().split('\n').pop();
   }
   if (why) {
@@ -542,23 +553,28 @@ async function makeShot(job) {
     await must('shot-fail', { ...about, note: why.slice(0, 300) });
     return;
   }
+  let word = '';
+  try { word = fs.readFileSync(path.join(folder, 'progress.txt'), 'utf8').trim().slice(0, 200); } catch { /* the maker wrote none */ }
+  if (word) { say('shot ' + job.part + ': ' + word); try { await call('shot-progress', { ...about, text: word }); } catch (e) { if (e.stop) throw e; } }
   await sendFile('chunk', 'part-done', about, clip);
   say('shot ' + job.part + ': sent');
 }
 
 async function shots() {
-  if (target !== 'work') throw new Error('usage: farm.js shots work [--once]');
-  const once = process.argv.includes('--once');
-  say('waiting for AI shots; stop with Ctrl+C');
-  for (let last = 0; ; ) {
+  if (target !== 'work') throw new Error('usage: farm.js shots work [--once | --until-idle <minutes>]');
+  const once = process.argv.includes('--once'), idleMax = flag('until-idle', 0) * 60000;
+  say(idleMax ? `waiting for AI shots; stops after ${idleMax / 60000} minutes with none` : 'waiting for AI shots; stop with Ctrl+C');
+  for (let last = 0, quiet = Date.now(); ; ) {
     if (Date.now() - last > 60000) { await must('health', health()); last = Date.now(); }
     const reply = await call('shot-next');
     if (!reply.ok) throw new Error(reply.note || reply.code);
     if (reply.data?.part) {
       await makeShot(reply.data);
       last = 0;
+      quiet = Date.now();
     } else if (once) return say(reply.note || 'no shot is waiting');
     if (once) return;
+    if (idleMax && Date.now() - quiet > idleMax) return say('no shot is waiting; stopped');
     if (!reply.data?.part) await wait(IDLE);
   }
 }

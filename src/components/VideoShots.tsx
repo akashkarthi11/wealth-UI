@@ -13,12 +13,13 @@ import own from "./VideoMaking.module.css";
 const REFRESH_MS = 20000;
 const SENDING_MS = 5000;
 
-interface Shot { n: number; seconds: number; who: string[]; form: number; action: string; say: string }
+interface Shot { n: number; seconds: number; who: string[]; form: number; action: string; say: string; quality?: "low" | "high" }
 interface ShotPart { n: number; state: "waiting" | "rendering" | "sent" | "failed"; laptop: string; bytes: number; tries: number; note: string }
 interface ShotJob { id: string; status: "open" | "joined"; parts: number; videoBytes: number; note: string; list: ShotPart[] }
 interface ShotCast { id: string; name: string; aiRefs: number; forms: string[]; on: boolean }
 interface ShotLimits { shots: number; secondsMin: number; secondsMax: number; action: number; say: number; who: number }
-interface ShotView { ideaId: string; aiVideo: boolean; fps: number; lengthSeconds: number; voice: boolean; canWrite: boolean; seconds: number; shots: Shot[]; cast: ShotCast[]; limits: ShotLimits; job?: ShotJob }
+interface ShotModal { state: "ready" | "starting" | "working" | "problem"; starts: boolean; note: string; leftCents: number; costCents: number; minutes: number }
+interface ShotView { modal?: ShotModal; auto?: boolean; autoNote?: string; ideaId: string; aiVideo: boolean; fps: number; lengthSeconds: number; voice: boolean; canWrite: boolean; seconds: number; shots: Shot[]; cast: ShotCast[]; limits: ShotLimits; job?: ShotJob }
 interface Answer<T> { ok: boolean; note?: string | null; data?: T }
 interface Piece { bytes?: string; size?: number }
 interface Texts { title: string; description: string; tags: string[]; thumbnailText: string; texts: Record<string, { title: string; description: string }> }
@@ -29,6 +30,18 @@ export interface MakeUpload { state: string; by: string; note: string; sending: 
 const ask = <T,>(call: string, data: Record<string, unknown>) => apiPost<Answer<T>>(ENDPOINTS.videoIdeas.renderCloud, { call, data });
 const timeOf = (seconds: number): string => (seconds < 60 ? `${seconds} seconds` : `${Math.floor(seconds / 60)} min${seconds % 60 ? ` ${seconds % 60} s` : ""}`);
 const PART: Record<ShotPart["state"], { word: string; tone?: ChipTone }> = { waiting: { word: "Waiting" }, rendering: { word: "Being made", tone: "pos" }, sent: { word: "Here", tone: "pos" }, failed: { word: "Failed", tone: "neg" } };
+
+// What Modal does for this video: its time and price before the start, then how it stands.
+function modalLine(modal: ShotModal, job: ShotJob | undefined, count: number): string {
+  const open = job?.status === "open" && job.list.some((one) => one.state === "waiting" || one.state === "rendering");
+  const money = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
+  if (job && !open) return "";
+  if (open && modal.state === "working") return "Modal is on and makes the shots one after the other.";
+  if (open && modal.state === "starting") return "Modal is starting. The first shot begins in a few minutes.";
+  if (!modal.starts) return `Modal does not start now${modal.note ? `: ${modal.note}` : ". Look at Render laptops."}`;
+  if (open) return `Modal starts by itself two minutes after no laptop took a shot, when it is allowed under "Film on".${modal.note ? ` Last time: ${modal.note}` : ""}`;
+  return count === 0 ? "" : `Modal makes the shots when no laptop does: about ${timeOf(modal.minutes * 60)} and ${money(modal.costCents)} of its free credit for these shots. ${money(modal.leftCents)} is left this month.`;
+}
 
 // One shot's clip, fetched in pieces only when the owner asks to watch it.
 function ShotClip({ ideaId, n }: { ideaId: string; n: number }) {
@@ -103,7 +116,7 @@ export function Shots({ video, onChanged, onClose }: { video: { id: string; titl
   const noRefs = cast.filter((one) => one.aiRefs === 0 && shots.some((shot) => shot.who.includes(one.id))).map((one) => one.name);
   const failed = job?.list.filter((one) => one.state === "failed").length ?? 0;
   const here = job?.list.filter((one) => one.state === "sent").length ?? 0;
-  const save = () => call("shots-save", { shots: shots.map(({ seconds, who, form, action, say }) => ({ seconds, who, form, action: action.trim(), say: say.trim() })) });
+  const save = () => call("shots-save", { shots: shots.map(({ seconds, who, form, action, say, quality }) => ({ seconds, who, form, action: action.trim(), say: say.trim(), quality: quality === "high" ? "high" : "low" })) });
 
   return (
     <div data-shots={video.id}>
@@ -122,12 +135,20 @@ export function Shots({ video, onChanged, onClose }: { video: { id: string; titl
           <span className={own.sum}>{view.canWrite ? "The app's AI cuts the story into shots of 5 seconds. You can change every one." : "The app's AI is not set up. Write the shots yourself."}</span>
         </p>
       )}
+      {view.modal && view.aiVideo && modalLine(view.modal, job, view.shots.length) ? <p className={kit.note} data-modal>{modalLine(view.modal, job, view.shots.length)}</p> : null}
       <div className={own.f}>
         <span className={kit.label}>Voice</span>
         <span className={kit.pills} role="group" aria-label="Voice">
           {[true, false].map((on) => <button key={String(on)} type="button" className={kit.pill} aria-pressed={view.voice === on} disabled={working} onClick={() => void call("shots-voice", { voice: on })}>{on ? "On" : "Off"}</button>)}
         </span>
         <small>{view.voice ? "A computer voice says each shot's line. It is added when the clips are joined." : "The video is joined without sound."}</small>
+      </div>
+      <div className={own.f}>
+        <span className={kit.label}>Make by itself</span>
+        <span className={kit.pills} role="group" aria-label="Make by itself">
+          {[true, false].map((on) => <button key={String(on)} type="button" className={kit.pill} aria-pressed={Boolean(view.auto) === on} disabled={working || !view.aiVideo} onClick={() => { if (!on || window.confirm("Make this video by itself? The app writes the shots, has the clips made, joins them and uploads the video to YouTube as Private. It goes public at the time the app sets, without asking you again.")) void call("shots-auto", { auto: on }); }}>{on ? "On" : "Off"}</button>)}
+        </span>
+        <small data-auto>{view.auto ? `The app takes one step every few minutes.${view.autoNote ? ` Last step: ${view.autoNote}` : ""}` : view.autoNote ? `Off. Last step: ${view.autoNote}` : "You press each step yourself: write the shots, start, upload."}</small>
       </div>
       {shots.map((shot, index) => {
         const part = job?.list.find((one) => one.n === shot.n);
@@ -139,6 +160,12 @@ export function Shots({ video, onChanged, onClose }: { video: { id: string; titl
               <label className={own.pair}>
                 <select className={kit.input} aria-label={`Seconds of shot ${shot.n}`} value={shot.seconds} disabled={working} onChange={(event) => change(index, { seconds: Number(event.target.value) })}>
                   {Array.from({ length: limits.secondsMax - limits.secondsMin + 1 }, (_, at) => at + limits.secondsMin).map((one) => <option key={one} value={one}>{one} s</option>)}
+                </select>
+              </label>
+              <label className={own.pair}>
+                <select className={kit.input} aria-label={`Model for shot ${shot.n}`} value={shot.quality === "high" ? "high" : "low"} disabled={working} onChange={(event) => change(index, { quality: event.target.value === "high" ? "high" : "low" })}>
+                  <option value="low">Simple scene</option>
+                  <option value="high">Hard scene: better model</option>
                 </select>
               </label>
               {part ? <Chip tone={PART[part.state].tone}>{PART[part.state].word}{part.state === "rendering" && part.laptop ? ` on ${part.laptop}` : ""}</Chip> : null}
