@@ -29,6 +29,8 @@ const POLL_MS = 4000;
 const NOTE_MS = 6000;
 const TITLE_MAX = 100;
 const ANGLE_MAX = 400;
+// A cartoon channel takes the whole story. The server has the same limit.
+const STORY_MAX = 30000;
 const URGENCY_TEXT = { this_week: "Best this week", this_month: "Best this month", evergreen: "Good any time" } as const;
 const FORMAT_TEXT = { long: "Long video", short: "Short" } as const;
 // Until a channel says otherwise.
@@ -149,6 +151,9 @@ interface IdeaProps {
   onToggle: () => void;
   onDecide: (id: string, decision: Decision) => void;
   onPlan: (id: string, day: string) => Promise<Outcome>;
+  onEdit: (id: string, title: string, angle: string) => Promise<Outcome>;
+  // The channel makes cartoons: the text may be the whole story.
+  cartoon: boolean;
   // How and where a planned video is made; absent while the server is older than this screen.
   making?: MakeVideo;
   devices: MakeDevice[];
@@ -193,9 +198,50 @@ function DayPicker({ idea, today, free, busy, onPlan, onClose }: { idea: VideoId
   );
 }
 
+// The owner's own words for an idea not yet made: its title and what it will say.
+function EditIdea({ idea, cartoon, busy, onEdit, onClose }: { idea: VideoIdea; cartoon: boolean; busy: boolean; onEdit: IdeaProps["onEdit"]; onClose: () => void }) {
+  const most = cartoon ? STORY_MAX : ANGLE_MAX;
+  const [title, setTitle] = useState(idea.title);
+  const [angle, setAngle] = useState(idea.angle ?? "");
+  const [problem, setProblem] = useState("");
+  const same = title.trim() === idea.title && angle.trim() === (idea.angle ?? "");
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !title.trim() || same) return;
+    const outcome = await onEdit(idea.id, title.trim(), angle.trim());
+    if (outcome.done) onClose();
+    else setProblem(outcome.problem);
+  }
+
+  return (
+    <form className={styles.move} data-edit={idea.id} noValidate onSubmit={save}>
+      <b>Edit this idea</b>
+      <div className={formStyles.row}>
+        <label className={formStyles.label} htmlFor={`edit-title-${idea.id}`}>Title of the video</label>
+        <input id={`edit-title-${idea.id}`} className={formStyles.input} value={title} maxLength={TITLE_MAX} onChange={(event) => setTitle(event.target.value)} />
+      </div>
+      <div className={formStyles.row}>
+        <label className={formStyles.label} htmlFor={`edit-angle-${idea.id}`}>What it will say</label>
+        <textarea id={`edit-angle-${idea.id}`} className={`${formStyles.input} ${styles.area}`} rows={cartoon ? 14 : 6} value={angle} maxLength={most} aria-describedby={`edit-left-${idea.id}`} onChange={(event) => setAngle(event.target.value)} />
+        <p className={formStyles.hint} id={`edit-left-${idea.id}`}>{cartoon ? "Write the whole story: scenes, characters and what they say. " : ""}{angle.length.toLocaleString("en-IN")} of {most.toLocaleString("en-IN")} characters</p>
+      </div>
+      {problem ? <p className={`${cardStyles.error} ${styles.problem}`} role="alert">{problem}</p> : null}
+      <div className={styles.actions}>
+        <Button look="primary" type="submit" disabled={busy || !title.trim() || same}>Save</Button>
+        <Button look="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
 // One idea as a row: its title, demand and day, with the main buttons beside it. Opened, it shows what it will say and the evidence.
-function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan, making, devices, makeBusy, makeNote, onMake }: IdeaProps) {
+function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan, onEdit, cartoon, making, devices, makeBusy, makeNote, onMake }: IdeaProps) {
   const [moving, setMoving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  // Only an idea still to decide or planned; a made or rejected one keeps its words.
+  const canEdit = idea.status === "proposed" || idea.status === "approved";
+  const edit = canEdit && !editing ? <Button onClick={() => setEditing(true)} disabled={busy}>Edit</Button> : null;
   const own = idea.origin === "manual";
   const trend = idea.trend ?? null;
   const details = `idea-${idea.id}`;
@@ -235,7 +281,8 @@ function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan, makin
               <MakeChoices key={JSON.stringify([making.makeAs, making.filmOn, making.filmAt, making.joinIn, making.aiMark, making.devicesGone, making.fps, making.lengthSeconds, making.charactersBy, making.characters])} video={making} devices={devices} busy={makeBusy} note={makeNote} onSave={(choice) => onMake(idea.id, choice)} />
             </div>
           ) : null}
-          {idea.angle ? <p className={styles.angle}>{idea.angle}</p> : null}
+          {editing && canEdit ? <EditIdea idea={idea} cartoon={cartoon} busy={busy} onEdit={onEdit} onClose={() => setEditing(false)} />
+            : idea.angle ? idea.angle.length > ANGLE_MAX ? <details className={styles.story}><summary>Read the whole story</summary><p className={styles.angle}>{idea.angle}</p></details> : <p className={styles.angle}>{idea.angle}</p> : null}
           {idea.whyNow ? <p className={styles.why}><b>Why now</b> {idea.whyNow}</p> : null}
           {trend ? <Trend trend={trend} /> : null}
           {trend?.topVideoUrl || idea.sources.length > 0 ? (
@@ -254,8 +301,10 @@ function Idea({ idea, today, free, open, busy, onToggle, onDecide, onPlan, makin
           ) : null}
           <p className={styles.sub}>{own ? "Added" : "Found"} {formatDay(idea.foundOn)}</p>
           {idea.status === "uploaded" && idea.videoId ? <p><a className={styles.link} href={`${VIDEO_LINK}${idea.videoId}`} target="_blank" rel="noopener noreferrer">Open on YouTube</a></p> : null}
+          {idea.status === "proposed" && edit ? <div className={styles.actions}>{edit}</div> : null}
           {idea.status === "approved" ? (
             <div className={styles.actions}>
+              {edit}
               <Button onClick={() => onDecide(idea.id, "reopen")} disabled={busy}>Back to ideas</Button>
               {reject}
             </div>
@@ -380,6 +429,19 @@ export default function VideoIdeas() {
     return { done: result.ok && !said, problem: said };
   }
 
+  // The owner's new title and text for an idea; the owner route of Render laptops carries the call.
+  async function edit(id: string, title: string, angle: string): Promise<Outcome> {
+    setBusy(true);
+    setActionError("");
+    setNote("");
+    const result = await apiPost<{ ok?: boolean; note?: string }>(ENDPOINTS.videoIdeas.renderCloud, { call: "idea-edit", data: { ideaId: id, title, angle } });
+    setBusy(false);
+    const done = result.ok && result.data?.ok === true;
+    if (done) setNote(`Saved: ${title}`);
+    reload();
+    return { done, problem: done ? "" : (result.ok ? result.data?.note : result.error) || "It was not saved. Try again." };
+  }
+
   // The channel with its new focus countries; everything else on it stays as it is.
   async function focus(next: VideoChannel) {
     setBusy(true);
@@ -479,7 +541,7 @@ export default function VideoIdeas() {
             {shown.ideas.map((idea) => (
               <Idea key={`${idea.id}:${idea.status}`} idea={idea} today={data.today} busy={busy} open={openId === idea.id}
                 free={idea.status === "approved" ? freeDays(data.ideas, data.today, idea.format, FREE_DAYS_SHOWN, slots) : []}
-                onToggle={() => setOpenId((now) => (now === idea.id ? "" : idea.id))} onDecide={decide} onPlan={plan}
+                onToggle={() => setOpenId((now) => (now === idea.id ? "" : idea.id))} onDecide={decide} onPlan={plan} onEdit={edit} cartoon={channel.cartoon}
                 making={made.get(idea.id)} devices={devices} makeBusy={making.busy} makeNote={openId === idea.id ? making.note : ""} onMake={(id, choice) => making.run("make-save", { ideaId: id, ...choice })} />
             ))}
           </ul>

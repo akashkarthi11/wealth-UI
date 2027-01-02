@@ -107,6 +107,19 @@
   max-width: 66ch;
   font-size: 15px;
   line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.story summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 6px 0;
+}
+
+.story summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 
 .why {
